@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, X, BookOpen, ChevronRight, ChevronLeft, Loader, SlidersHorizontal, Asterisk, History } from "lucide-react"
+import { Search, X, BookOpen, ChevronRight, ChevronLeft, Loader, SlidersHorizontal, Asterisk, History, Eye } from "lucide-react"
 import { useApp } from "../AppContext"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { normHarf } from "../data/okumaKayit"
@@ -9,6 +9,9 @@ import KapsamSecici from "../components/KapsamSecici"
 import { KopruDugmesi } from "../components/DonusDugmesi"
 import { kategoriler } from "../data/kitaplar"
 import { gecmisAramaEkle, ARAMA_BASLAT_ANAHTAR } from "../data/gecmis"
+import AramaOnizleme from "../components/AramaOnizleme"
+import SureOnizleme from "../components/SureOnizleme"
+import { AYET_SAYILARI } from "../data/kuranDinle"
 
 // ════════════════════════════════════════════════════════════════
 // Kur'an sure adları (Türkçe) — arama sadece isim üzerinden; gidiş no ile
@@ -267,7 +270,7 @@ export default function Arama() {
             const bas = Math.max(0, idx - 30)
             const son = idx + uzunluk + 55
             const onizleme = (bas > 0 ? "…" : "") + satir.slice(bas, son).trim() + (satir.length > son ? "…" : "")
-            sonuclar.push({ kitapId: k.id, kitapAd: k.baslik, yazar: k.yazar, sayfaNo: sayfa.sayfa, satirIdx: si, onizleme })
+            sonuclar.push({ kitapId: k.id, kitapAd: k.baslik, yazar: k.yazar, dosya: k.dosya, sayfaNo: sayfa.sayfa, satirIdx: si, onizleme })
           }
         }
         if (sonuclar.length) gruplar.push({ kitapId: k.id, kitapAd: k.baslik, yazar: k.yazar, sonuclar })
@@ -294,6 +297,47 @@ export default function Arama() {
   }, [sorgu, kapsam, filtreAktif, tamArama])
 
   const acikGrup = kitapGruplar.find(g => g.kitapId === secilenKitap) || null
+
+  // ÖNİZLEME — sonuç kartında kitabın içi gibi kaydırılan kutu (components/AramaOnizleme)
+  const [onizleme, setOnizleme] = useState(null)   // { anahtar, r, sayfalar }
+  useEffect(() => { setOnizleme(null) }, [secilenKitap, sorgu, tamArama, kapsam])
+  const sonucAnahtar = (r) => `${r.kitapId}-${r.sayfaNo}-${r.satirIdx}`
+  const onizlemeBul = useMemo(() => {
+    const q = sorgu.trim()
+    if (!q) return null
+    if (tamArama) return (satir) => { const i = satir.indexOf(q); return i === -1 ? null : { bas: i, son: i + q.length } }
+    const h = esnekHazirla(q, trLower)
+    return (satir) => esnekBul(satir, h, trLower)
+  }, [sorgu, tamArama])
+  // SÛRE ÖNİZLEMESİ — sûre satırında âyet seçilir, sûre kutuda Arapça + meal okunur
+  const [sureAyet, setSureAyet] = useState({})          // { sûreNo: yazılan âyet }
+  const [sureOnizleme, setSureOnizleme] = useState(null) // { no, ayet }
+  useEffect(() => { setSureAyet({}); setSureOnizleme(null) }, [sorgu])
+  const sureAyetNo = (s) => {
+    const n = parseInt(sureAyet[s.no] ?? s.ayetNo ?? "", 10)
+    return n >= 1 && n <= AYET_SAYILARI[s.no - 1] ? n : null
+  }
+  function sureOnizlemeAc(s) {
+    setSureOnizleme({ no: s.no, ayet: sureAyetNo(s) || 1 })
+    requestAnimationFrame(() => document.getElementById(`arama-sure-${s.no}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))
+  }
+  function sureOnizlemeKucult(no) {
+    setSureOnizleme(null)
+    requestAnimationFrame(() => document.getElementById(`arama-sure-${no}`)?.scrollIntoView({ block: "nearest" }))
+  }
+
+  async function onizlemeAc(r) {
+    const sayfalar = r.dosya ? await kitapYukle(r.dosya) : []
+    if (!sayfalar.length) { kitabaGit(r); return }
+    const anahtar = sonucAnahtar(r)
+    setOnizleme({ anahtar, r, sayfalar })
+    requestAnimationFrame(() => document.getElementById(`arama-sonuc-${anahtar}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))
+  }
+  function onizlemeKucult() {
+    const anahtar = onizleme?.anahtar
+    setOnizleme(null)
+    requestAnimationFrame(() => document.getElementById(`arama-sonuc-${anahtar}`)?.scrollIntoView({ block: "nearest" }))
+  }
   const toplamSonuc = kitapGruplar.reduce((t, g) => t + g.sonuclar.length, 0)
 
   // GEÇMİŞE YAZ — aramanın kısa özeti ("Kur'ân 2 sûre · 103 sonuç / 9 kitap")
@@ -480,18 +524,51 @@ export default function Arama() {
               KUR'ÂN-I KERÎM · SÛRELER
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              {sureSonuc.map(s => (
-                <button key={s.no} onClick={() => sureyeGit(s)}
-                  style={{
-                    display: "flex", alignItems: "center", gap: "10px", textAlign: "left",
-                    padding: "10px 14px", borderRadius: "10px", cursor: "pointer",
-                    background: `${theme.accent}08`, border: `1px solid ${theme.border}`, color: theme.text,
-                  }}>
-                  <span style={{ fontSize: "11px", color: theme.accent, minWidth: "26px", fontWeight: 700 }}>{s.no}</span>
-                  <span style={{ flex: 1, fontSize: "15px" }}>{s.ad} Sûresi{s.ayetNo ? <span style={{ color: theme.textSecondary, fontSize: "13px" }}> · {s.ayetNo}. âyet</span> : null}</span>
-                  <ChevronRight size={16} color={theme.accent} />
-                </button>
-              ))}
+              {sureSonuc.map(s => {
+                const kenar = { scrollMarginTop: `calc(${42 + ustYuk + 8}px + env(safe-area-inset-top))` }
+                if (sureOnizleme && sureOnizleme.no === s.no) {
+                  return (
+                    <div key={s.no} id={`arama-sure-${s.no}`} style={kenar}>
+                      <SureOnizleme theme={theme} isMobile={isMobile} sure={s} ayet={sureOnizleme.ayet} ayetSayisi={AYET_SAYILARI[s.no - 1]}
+                        onKucult={() => sureOnizlemeKucult(s.no)} onAc={(n) => sureyeGit({ ...s, ayetNo: n })} />
+                    </div>
+                  )
+                }
+                const secAyet = sureAyetNo(s)
+                return (
+                  <div key={s.no} id={`arama-sure-${s.no}`} role="button" tabIndex={0}
+                    onClick={() => sureyeGit({ ...s, ayetNo: secAyet })}
+                    onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) sureyeGit({ ...s, ayetNo: secAyet }) }}
+                    style={{
+                      ...kenar,
+                      display: "flex", alignItems: "center", gap: "8px", textAlign: "left",
+                      padding: "10px 14px", borderRadius: "10px", cursor: "pointer",
+                      background: `${theme.accent}08`, border: `1px solid ${theme.border}`, color: theme.text,
+                    }}>
+                    <span style={{ fontSize: "11px", color: theme.accent, minWidth: "22px", fontWeight: 700 }}>{s.no}</span>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: "15px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.ad} Sûresi</span>
+                    {/* Âyet seçimi + önizleme (satıra dokunmak yine Kur'an'ı açar) */}
+                    <span onClick={e => e.stopPropagation()} style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                      <input type="number" inputMode="numeric" min="1" max={AYET_SAYILARI[s.no - 1]}
+                        value={sureAyet[s.no] ?? (s.ayetNo ? String(s.ayetNo) : "")}
+                        onChange={e => setSureAyet(m => ({ ...m, [s.no]: e.target.value }))}
+                        onKeyDown={e => { if (e.key === "Enter") sureOnizlemeAc(s) }}
+                        placeholder="Âyet" aria-label={`${s.ad} Sûresi âyet numarası (1–${AYET_SAYILARI[s.no - 1]})`}
+                        title={`1–${AYET_SAYILARI[s.no - 1]}`}
+                        style={{ width: "62px", padding: "5px 7px", borderRadius: "8px", border: `1px solid ${secAyet ? theme.accent : theme.border}`, background: theme.background, color: theme.text, fontSize: "13px", fontFamily: "inherit" }} />
+                      <button onClick={() => sureOnizlemeAc(s)} title="Sûreyi önizle"
+                        style={{
+                          display: "inline-flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "999px",
+                          border: `1px solid ${theme.accent}55`, background: `${theme.accent}10`, color: theme.accent,
+                          fontSize: "11.5px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
+                        }}>
+                        <Eye size={13} /> Önizle
+                      </button>
+                    </span>
+                    <ChevronRight size={16} color={theme.accent} />
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}
@@ -573,21 +650,46 @@ export default function Arama() {
                 }}>{acikGrup.sonuclar.length} sonuç</span>
               </button>
 
-              {acikGrup.sonuclar.slice(0, gosterilen).map((r, i) => (
-                <button key={i} onClick={() => kitabaGit(r)}
-                  style={{
-                    display: "flex", flexDirection: "column", gap: "4px", textAlign: "left",
-                    padding: "11px 14px", borderRadius: "10px", cursor: "pointer",
-                    background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text,
-                  }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: theme.accent }}>
-                    <BookOpen size={12} />
-                    <span style={{ fontWeight: 600 }}>{r.kitapAd}</span>
-                    <span style={{ color: theme.textSecondary, marginLeft: "auto" }}>s. {r.sayfaNo}</span>
+              {acikGrup.sonuclar.slice(0, gosterilen).map((r, i) => {
+                const anahtar = sonucAnahtar(r)
+                const kenar = { scrollMarginTop: `calc(${42 + ustYuk + 52}px + env(safe-area-inset-top))` }
+                if (onizleme && onizleme.anahtar === anahtar) {
+                  return (
+                    <div key={i} id={`arama-sonuc-${anahtar}`} style={kenar}>
+                      <AramaOnizleme theme={theme} isMobile={isMobile} sayfalar={onizleme.sayfalar} sonuc={r} bul={onizlemeBul}
+                        onKucult={onizlemeKucult} onAc={() => kitabaGit(r)} />
+                    </div>
+                  )
+                }
+                return (
+                  <div key={i} id={`arama-sonuc-${anahtar}`} role="button" tabIndex={0}
+                    onClick={() => kitabaGit(r)}
+                    onKeyDown={(e) => { if (e.key === "Enter") kitabaGit(r) }}
+                    style={{
+                      ...kenar,
+                      display: "flex", flexDirection: "column", gap: "4px", textAlign: "left",
+                      padding: "11px 14px", borderRadius: "10px", cursor: "pointer",
+                      background: theme.surface, border: `1px solid ${theme.border}`, color: theme.text,
+                    }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: theme.accent }}>
+                      <BookOpen size={12} />
+                      <span style={{ fontWeight: 600 }}>{r.kitapAd}</span>
+                      <span style={{ color: theme.textSecondary, marginLeft: "auto" }}>s. {r.sayfaNo}</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "flex-end", gap: "10px" }}>
+                      <div style={{ flex: 1, minWidth: 0, fontSize: "13px", color: theme.textSecondary, lineHeight: 1.5 }}>{r.onizleme}</div>
+                      <button onClick={(e) => { e.stopPropagation(); onizlemeAc(r) }} title="Kitabın içinde önizle"
+                        style={{
+                          display: "inline-flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "999px", flexShrink: 0,
+                          border: `1px solid ${theme.accent}55`, background: `${theme.accent}10`, color: theme.accent,
+                          fontSize: "11.5px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
+                        }}>
+                        <Eye size={13} /> Önizle
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ fontSize: "13px", color: theme.textSecondary, lineHeight: 1.5 }}>{r.onizleme}</div>
-                </button>
-              ))}
+                )
+              })}
 
               {acikGrup.sonuclar.length > gosterilen && (
                 <button onClick={() => setGosterilen(n => n + SAYFA_ADIM)}

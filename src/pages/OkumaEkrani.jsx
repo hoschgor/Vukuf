@@ -5,6 +5,7 @@ import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
+import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
 import LugatArama from "../components/LugatArama"
@@ -1670,6 +1671,8 @@ const [vurguRengi, setVurguRengi] = useState(VURGU_RENKLERI[0].renk)
 // ── Arama
 const [aramaMetni, setAramaMetni]           = useState("")
 const [aramaEslesmeler, setAramaEslesmeler] = useState([])
+// Arama sonucu önizlemesi (sonucun sırası) — metin değişince ya da panel kapanınca kapanır
+const [aramaOnizleme, setAramaOnizleme] = useState(null)
 const [tamArama, setTamArama]               = useState(false)  // * : birebir (tam) arama — normalize yok
 const [aramaIndeks, setAramaIndeks]         = useState(0)
 
@@ -2208,7 +2211,17 @@ useEffect(() => {
   }
   setAramaEslesmeler(eslesmeler)
   setAramaIndeks(0)
+  setAramaOnizleme(null)
 }, [aramaMetni, kitapMetni, tamArama])
+useEffect(() => { if (!aramaAcik) setAramaOnizleme(null) }, [aramaAcik])
+// Önizlemede aranan sözü işaretlemek için (aramayla aynı kural)
+const aramaBul = useMemo(() => {
+  const q = aramaMetni.trim()
+  if (!q) return null
+  if (tamArama) return (satir) => { const i = satir.indexOf(q); return i === -1 ? null : { bas: i, son: i + q.length } }
+  const h = esnekHazirla(q, trLower)
+  return (satir) => esnekBul(satir, h, trLower)
+}, [aramaMetni, tamArama])
 
 useEffect(() => { localStorage.setItem("vukuf-yazi-boyutu", yaziBoyutu) }, [yaziBoyutu])
 useEffect(() => { localStorage.setItem("vukuf-satir-araligi", satirAraligi) }, [satirAraligi])
@@ -3914,10 +3927,21 @@ const OzelTemaPanel = ozelTemaPanelAcik && (
 // ARAMA PANELİ
 // ════════════════════════════════════════════════════════════════
 
+// Arama sonucuna git (dönüş düğmesi bırakılır, bulunan söz vurgulanır)
+function aramaSonucunaGit(es) {
+  const sf = kitapMetni.find(s => s.sayfa === es.sayfaNo)
+  const ls = sf ? Math.max(1, sf.metin.split("\n").length) : 1
+  const oran = Math.max(0, Math.min(0.95, (es.satirIdx || 0) / ls))
+  const aranan = aramaMetni
+  donusBirak("arama", es.sayfaNo)
+  elemanaGit(es.sayfaNo, () => document.querySelector(`[data-satir="${es.sayfaNo}-${es.satirIdx}"]`), oran, false,
+    (el) => aramaVurgula(es.sayfaNo, el, aranan))
+  setAramaAcik(false)
+}
 const AramaPanel = aramaAcik && (
   <>
     <div onClick={() => setAramaAcik(false)} style={{ position: "fixed", inset: 0, zIndex: 95 }} />
-    <div className="okuma-panel yp-panel" style={{ ...panelStil("center"), width: olcekliEn(300) }}>
+    <div className="okuma-panel yp-panel" style={{ ...panelStil("center"), width: olcekliEn(aramaOnizleme != null ? 440 : 300) }}>
       <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "10px" }}>
         <Search size={14} color={theme.textSecondary} />
         <input
@@ -3948,29 +3972,32 @@ const AramaPanel = aramaAcik && (
           <div style={{ fontSize: "11px", color: theme.textSecondary, marginBottom: "6px" }}>
             {aramaEslesmeler.length}{aramaEslesmeler.length >= 300 ? "+" : ""} sonuç
           </div>
+          {aramaOnizleme != null && aramaEslesmeler[aramaOnizleme] ? (
+            <AramaOnizleme theme={theme} isMobile={isMobile} sayfalar={kitapMetni}
+              sonuc={{ kitapAd: (kitap && kitap.baslik) || "", sayfaNo: aramaEslesmeler[aramaOnizleme].sayfaNo, satirIdx: aramaEslesmeler[aramaOnizleme].satirIdx }}
+              bul={aramaBul} acEtiket="Oraya git" yukseklik="min(50vh, 440px)"
+              onKucult={() => { const i = aramaOnizleme; setAramaOnizleme(null); requestAnimationFrame(() => document.getElementById(`okuma-arama-${i}`)?.scrollIntoView({ block: "nearest" })) }}
+              onAc={() => aramaSonucunaGit(aramaEslesmeler[aramaOnizleme])} />
+          ) : (
           <div style={{ maxHeight: "230px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px" }}>
             {aramaEslesmeler.map((es, i) => (
-              <button key={i}
-                onClick={() => {
-                  const sf = kitapMetni.find(s => s.sayfa === es.sayfaNo)
-                  const ls = sf ? Math.max(1, sf.metin.split("\n").length) : 1
-                  const oran = Math.max(0, Math.min(0.95, (es.satirIdx || 0) / ls))
-                  const aranan = aramaMetni
-                  donusBirak("arama", es.sayfaNo)
-                  elemanaGit(es.sayfaNo, () => document.querySelector(`[data-satir="${es.sayfaNo}-${es.satirIdx}"]`), oran, false,
-                    (el) => aramaVurgula(es.sayfaNo, el, aranan))
-                  setAramaAcik(false)
-                }}
+              <div key={i} id={`okuma-arama-${i}`} role="button" tabIndex={0} className="vk-onizle-kart"
+                onClick={() => aramaSonucunaGit(es)}
+                onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) aramaSonucunaGit(es) }}
                 style={{
                   textAlign: "left", padding: "8px 10px", borderRadius: "8px",
                   background: `${theme.accent}08`, border: `1px solid ${theme.border}`,
                   color: theme.text, cursor: "pointer",
                 }}>
                 <div style={{ fontSize: "10px", color: theme.accent, marginBottom: "2px" }}>Sayfa {es.sayfaNo}</div>
-                <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: "1.5" }}>{es.onizleme}</div>
-              </button>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
+                  <div style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.textSecondary, lineHeight: "1.5" }}>{es.onizleme}</div>
+                  <OnizleDugmesi theme={theme} onClick={() => setAramaOnizleme(i)} title="Bu yeri önizle" />
+                </div>
+              </div>
             ))}
           </div>
+          )}
         </>
       ) : aramaMetni ? (
         <div style={{ fontSize: "12px", color: theme.textSecondary, textAlign: "center", padding: "8px 0" }}>Eşleşme bulunamadı</div>

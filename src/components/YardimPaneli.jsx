@@ -598,6 +598,7 @@ const KONULAR = [
     nerede: "Kitap → bardaki büyüteç",
     metin: [
       "Büyüteç simgesi eserin içinde arama yapar; sonuçlar çevresindeki cümleyle birlikte listelenir ve birine dokunulduğunda o yere gidilir.",
+      "Sonucun yanındaki göz simgesi o yeri aynı pencerede önizler: öncesi ve sonrası kaydırılarak okunabilir. \"Küçült\" ile sonuçlara dönülür, \"Oraya git\" ile o yere gidilir. Bilgisayarda göz simgesi sonucun üzerine gelince görünür.",
       "Aramada büyük/küçük harf, şapka, tire, kesme ve noktalama işaretleri (virgül, nokta, noktalı virgül, iki nokta, soru, ünlem, tırnak, parantez) fark etmez: \"kalb ruh\" yazıldığında \"kalb, ruh\" da, \"lisan ı hal\" yazıldığında \"lisan-ı hâl\" de bulunur. Yazıldığı gibi aramak için yıldız (*) düğmesiyle birebir arama açılabilir.",
     ],
     anahtar: "bul ara kelime metin içi virgül nokta noktalama",
@@ -634,8 +635,8 @@ const KONULAR = [
       "Arama sayfası eserlerin ve Kur'ân'ın içinde kelime aramaya imkân verir. Kapsam seçiciyle aramanın hangi kitaplarda yapılacağı belirlenebilir.",
       "Aramada büyük/küçük harf, şapka, tire, kesme ve noktalama işaretleri (virgül, nokta, noktalı virgül, iki nokta, soru, ünlem, tırnak, parantez) fark etmez: \"kalb ruh\" yazıldığında \"kalb, ruh\" da, \"lisan ı hal\" yazıldığında \"lisan-ı hâl\" de bulunur. Yazıldığı gibi aramak için yıldız (*) düğmesiyle birebir arama açılabilir.",
       "Bir sonuca dokunulduğunda o yere gidilir; okuma ekranında beliren \"Aramaya dön\" düğmesiyle sonuçlara geri dönülebilir.",
-      "Kitap sonuçlarındaki \"Önizle\" düğmesi o yeri sonucun içinde, kitap açılmış gibi gösterir: yukarı ve aşağı kaydırılarak öncesi ve sonrası okunabilir. \"Küçült\" ile sonuçlara dönülür, \"Kitapta aç\" ile kitap o yerde açılır.",
-      "Sûre adı yazıldığında çıkan sûre satırına âyet numarası yazılabilir (ya da \"Bakara, 255\" gibi aranabilir). \"Önizle\" sûreyi Arapça ve mealiyle o âyetten gösterir; önizlemenin başındaki kutudan başka âyete geçilebilir. \"Kur'an'da aç\" Kur'ân-ı Kerîm'i seçilen âyette açar.",
+      "Kitap sonuçlarındaki göz simgesi (bilgisayarda sonucun üzerine gelince görünür) o yeri sonucun içinde, kitap açılmış gibi gösterir: yukarı ve aşağı kaydırılarak öncesi ve sonrası okunabilir. \"Küçült\" ile sonuçlara dönülür, \"Kitapta aç\" ile kitap o yerde açılır.",
+      "Sûre adı yazıldığında çıkan sûre satırına âyet numarası yazılabilir (ya da \"Bakara, 255\" gibi aranabilir). Göz simgesi sûreyi Arapça ve mealiyle o âyetten gösterir; önizlemenin başındaki kutudan başka âyete geçilebilir. \"Kur'an'da aç\" Kur'ân-ı Kerîm'i seçilen âyette açar.",
     ],
     anahtar: "ara bul kelime kapsam sonuç virgül nokta noktalama önizle sûre âyet",
   },

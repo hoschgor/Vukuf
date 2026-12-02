@@ -6,12 +6,13 @@
    sayfası ve komşu sayfalar aynı kutuda okunur; kutunun başına / sonuna yaklaşınca önceki
    ve sonraki sayfalar eklenir (başa eklemede okunan yer kaymaz). Bulunan satır vurgulu,
    aranan söz her satırda işaretli.
-   Düğmeler: "Küçült" (önizleme kapanır, sonuç listesine devam) · "Kitapta aç".
+   Düğmeler: "Küçült" (önizleme kapanır, sonuç listesine devam) · "Kitapta aç" (okuma ekranının
+   kendi aramasında "Oraya git"). Kartlardaki göz düğmesi: OnizleDugmesi (aşağıda).
    Dipnot satırları (§…) ve okuma ekranının biçim işaretleri (⟦C⟧, ⟦H1⟧ …) gösterilmez.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { BookOpen, Minimize2 } from "lucide-react"
+import { BookOpen, Minimize2, Eye } from "lucide-react"
 
 const EK = 2                 // kenara yaklaşınca eklenen sayfa sayısı
 const KENAR_PX = 260         // kenara bu kadar yaklaşınca yeni sayfa gelir
@@ -37,9 +38,37 @@ function Satir({ metin, bul, hedef, theme }) {
   )
 }
 
+/* GÖZ DÜĞMESİ — sonuç kartında önizlemeyi açar. Fareli cihazda kartın üzerine gelinince
+   (ya da klavyeyle odaklanınca) belirir, göz yormasın; dokunmatikte hep görünür.
+   Kart öğesine `className="vk-onizle-kart"` verilir. */
+const STIL_ID = "vk-onizle-stil"
+function stilKur() {
+  if (typeof document === "undefined" || document.getElementById(STIL_ID)) return
+  const st = document.createElement("style")
+  st.id = STIL_ID
+  st.textContent = `@media (hover: hover) and (pointer: fine) {
+  .vk-onizle-kart .vk-onizle-dugme { opacity: 0; transition: opacity .15s ease; }
+  .vk-onizle-kart:hover .vk-onizle-dugme, .vk-onizle-kart:focus-within .vk-onizle-dugme { opacity: 1; }
+}`
+  document.head.appendChild(st)
+}
+export function OnizleDugmesi({ theme, onClick, title = "Önizle" }) {
+  stilKur()
+  return (
+    <button className="vk-onizle-dugme" onClick={(e) => { e.stopPropagation(); onClick() }} title={title} aria-label={title}
+      style={{
+        display: "inline-flex", alignItems: "center", justifyContent: "center", width: "44px", height: "28px",
+        borderRadius: "999px", flexShrink: 0, padding: 0, cursor: "pointer",
+        border: `1px solid ${theme.accent}55`, background: `${theme.accent}12`, color: theme.accent,
+      }}>
+      <Eye size={18} />
+    </button>
+  )
+}
+
 /** sayfalar: kitabın [{ sayfa, metin }] dizisi · sonuc: { kitapAd, sayfaNo, satirIdx }
-    bul(satir) → { bas, son } | null · onKucult · onAc */
-export default function AramaOnizleme({ theme, sayfalar, sonuc, bul, onKucult, onAc, isMobile }) {
+    bul(satir) → { bas, son } | null · onKucult · onAc · acEtiket · yukseklik (kutu boyu) */
+export default function AramaOnizleme({ theme, sayfalar, sonuc, bul, onKucult, onAc, isMobile, acEtiket = "Kitapta aç", yukseklik }) {
   const kutuRef = useRef(null)
   const hedefIdx = Math.max(0, sayfalar.findIndex(s => s.sayfa === sonuc.sayfaNo))
   const [aralik, setAralik] = useState(() => [Math.max(0, hedefIdx - 1), Math.min(sayfalar.length - 1, hedefIdx + 1)])
@@ -96,13 +125,15 @@ export default function AramaOnizleme({ theme, sayfalar, sonuc, bul, onKucult, o
         <button onClick={onKucult} style={dugme(false)} title="Önizlemeyi küçült, sonuçlara devam">
           <Minimize2 size={14} /> Küçült
         </button>
-        <button onClick={onAc} style={dugme(true)} title="Kitabı bu yerde aç">
-          <BookOpen size={14} /> Kitapta aç
+        <button onClick={onAc} style={dugme(true)} title="Bu yere git">
+          <BookOpen size={14} /> {acEtiket}
         </button>
       </div>
       <div ref={kutuRef} onScroll={kaydir}
         style={{
-          height: isMobile ? "58vh" : "min(62vh, 560px)", overflowY: "auto", overscrollBehavior: "contain",
+          // relative: satırların offsetTop'u bu kutuya göre ölçülür (bulunan satıra kaydırma)
+          position: "relative",
+          height: yukseklik || (isMobile ? "58vh" : "min(62vh, 560px)"), overflowY: "auto", overscrollBehavior: "contain",
           padding: "14px 16px 24px", fontSize: "15px", lineHeight: 1.75, color: theme.text,
           overflowWrap: "anywhere", WebkitOverflowScrolling: "touch",
         }}>

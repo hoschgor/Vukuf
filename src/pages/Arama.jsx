@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, X, BookOpen, ChevronRight, ChevronLeft, Loader, SlidersHorizontal, Asterisk, History, Eye } from "lucide-react"
+import { Search, X, BookOpen, ChevronRight, ChevronLeft, Loader, SlidersHorizontal, Asterisk, History } from "lucide-react"
 import { useApp } from "../AppContext"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { normHarf } from "../data/okumaKayit"
@@ -9,7 +9,7 @@ import KapsamSecici from "../components/KapsamSecici"
 import { KopruDugmesi } from "../components/DonusDugmesi"
 import { kategoriler } from "../data/kitaplar"
 import { gecmisAramaEkle, ARAMA_BASLAT_ANAHTAR } from "../data/gecmis"
-import AramaOnizleme from "../components/AramaOnizleme"
+import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SureOnizleme from "../components/SureOnizleme"
 import { AYET_SAYILARI } from "../data/kuranDinle"
 
@@ -536,7 +536,7 @@ export default function Arama() {
                 }
                 const secAyet = sureAyetNo(s)
                 return (
-                  <div key={s.no} id={`arama-sure-${s.no}`} role="button" tabIndex={0}
+                  <div key={s.no} id={`arama-sure-${s.no}`} role="button" tabIndex={0} className="vk-onizle-kart"
                     onClick={() => sureyeGit({ ...s, ayetNo: secAyet })}
                     onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) sureyeGit({ ...s, ayetNo: secAyet }) }}
                     style={{
@@ -556,14 +556,7 @@ export default function Arama() {
                         placeholder="Âyet" aria-label={`${s.ad} Sûresi âyet numarası (1–${AYET_SAYILARI[s.no - 1]})`}
                         title={`1–${AYET_SAYILARI[s.no - 1]}`}
                         style={{ width: "62px", padding: "5px 7px", borderRadius: "8px", border: `1px solid ${secAyet ? theme.accent : theme.border}`, background: theme.background, color: theme.text, fontSize: "13px", fontFamily: "inherit" }} />
-                      <button onClick={() => sureOnizlemeAc(s)} title="Sûreyi önizle"
-                        style={{
-                          display: "inline-flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "999px",
-                          border: `1px solid ${theme.accent}55`, background: `${theme.accent}10`, color: theme.accent,
-                          fontSize: "11.5px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-                        }}>
-                        <Eye size={13} /> Önizle
-                      </button>
+                      <OnizleDugmesi theme={theme} onClick={() => sureOnizlemeAc(s)} title="Sûreyi önizle" />
                     </span>
                     <ChevronRight size={16} color={theme.accent} />
                   </div>
@@ -662,7 +655,7 @@ export default function Arama() {
                   )
                 }
                 return (
-                  <div key={i} id={`arama-sonuc-${anahtar}`} role="button" tabIndex={0}
+                  <div key={i} id={`arama-sonuc-${anahtar}`} role="button" tabIndex={0} className="vk-onizle-kart"
                     onClick={() => kitabaGit(r)}
                     onKeyDown={(e) => { if (e.key === "Enter") kitabaGit(r) }}
                     style={{
@@ -678,14 +671,7 @@ export default function Arama() {
                     </div>
                     <div style={{ display: "flex", alignItems: "flex-end", gap: "10px" }}>
                       <div style={{ flex: 1, minWidth: 0, fontSize: "13px", color: theme.textSecondary, lineHeight: 1.5 }}>{r.onizleme}</div>
-                      <button onClick={(e) => { e.stopPropagation(); onizlemeAc(r) }} title="Kitabın içinde önizle"
-                        style={{
-                          display: "inline-flex", alignItems: "center", gap: "5px", padding: "5px 10px", borderRadius: "999px", flexShrink: 0,
-                          border: `1px solid ${theme.accent}55`, background: `${theme.accent}10`, color: theme.accent,
-                          fontSize: "11.5px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-                        }}>
-                        <Eye size={13} /> Önizle
-                      </button>
+                      <OnizleDugmesi theme={theme} onClick={() => onizlemeAc(r)} title="Kitabın içinde önizle" />
                     </div>
                   </div>
                 )

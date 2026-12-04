@@ -3042,6 +3042,9 @@ const mevcutKisimYolu = (() => {
   return path.filter(Boolean)
 })()
 const mevcutKisim = mevcutKisimYolu.length ? mevcutKisimYolu[mevcutKisimYolu.length - 1] : null
+// Bar ve bilgi şeridinde içten dışa yazılır (en alttaki kısım başta, kitap adı en sonda) →
+// kısalınca kesilen kitap adı olur, okunan kısım görünür kalır
+const kisimYazisi = [...mevcutKisimYolu].reverse().map(b => b.baslik).join(" / ")
 
 // ── GÖRSEL OLUŞTUR: seçili metinden paylaşım görseli
 // Kullanıcı metni parmağıyla seçer (uzun basıp tutamakları kaydırarak), sonra
@@ -4442,10 +4445,10 @@ const Bar = (
         <Settings size={bIkon(15)} />
       </button>
       {!ortaSerit && gorunurMu("kisim") && mevcutKisim && (
-        <span onClick={(e) => { const yol = mevcutKisimYolu.map(b => b.baslik).join(" / "); dipnotTikla(mevcutKisim.aciklama || yol, e, yol) }}
-          title={mevcutKisimYolu.map(b => b.baslik).join(" / ")}
+        <span onClick={(e) => dipnotTikla(mevcutKisim.aciklama || kisimYazisi, e, kisimYazisi)}
+          title={kisimYazisi}
           style={{ fontSize: `${Math.round(11 * barOlcegi)}px`, color: theme.accent, padding: "4px 6px", maxWidth: isMobile ? "150px" : "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: "pointer", ...barOge("kisim") }}>
-          {mevcutKisimYolu.map(b => b.baslik).join(" / ")}
+          {kisimYazisi}
         </span>
       )}
       {!ortaSerit && gorunurMu("sure") && (
@@ -4493,9 +4496,9 @@ const BilgiSeridiOgesi = ortaSerit && (
     gorunurMu("kisim") && mevcutKisim ? (
       // Dokununca kısmın açıklaması açılır (bardaki kısım bilgisiyle aynı)
       <span role="button" title="Kısım bilgisi"
-        onClick={(e) => { e.stopPropagation(); const yol = mevcutKisimYolu.map(b => b.baslik).join(" / "); dipnotTikla(mevcutKisim.aciklama || yol, e, yol) }}
+        onClick={(e) => { e.stopPropagation(); dipnotTikla(mevcutKisim.aciklama || kisimYazisi, e, kisimYazisi) }}
         style={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: isMobile ? "46vw" : "360px", pointerEvents: "auto", cursor: "pointer", textDecoration: "underline dotted", textUnderlineOffset: "3px" }}>
-        {mevcutKisimYolu.map(b => b.baslik).join(" / ")}
+        {kisimYazisi}
       </span>
     ) : null,
     gorunurMu("sayfa") && sayfaGosterim !== "ikon" ? (

@@ -30,7 +30,7 @@ import IosSwitch from "../components/IosSwitch"
 import HarekeRenkAyarlari from "../components/HarekeRenkAyarlari"
 import { kelimeRengiEkle } from "../data/harekeRenk"
 import { useMealGorunum, mealGorunumYaz } from "../data/mealGorunum"
-import { useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim } from "../data/hooks/useOtoKaydirma"
+import { otoKurulduMu, otoKurulduYaz, OTO_ILK_IPUCU, useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim } from "../data/hooks/useOtoKaydirma"
 import OtoPopupTakip from "../components/OtoPopupTakip"
 import { useEkranUyanik } from "../data/ekranUyanik"
 import { useBarOlcegi } from "../data/arayuzOlcegi"
@@ -1753,13 +1753,20 @@ const maxWidth = useMemo(() =>
   // Başlatınca (16 Kasım 2026, kullanıcı: "orta menü kapanıp alt menü kısa süreliğine açık kalmalı"):
   // orta menü kapanır, kayma hemen başlar, kaydırma menüsü kısa süre görünüp kendiliğinden gizlenir.
   const [kaydirmaKisa, setKaydirmaKisa] = useState(false)
+  // İLK KURULUM: hiç ayarlanmadıysa duraklatılmış başlar, menü açık kalır (hız seçilip ▶ ile başlatılır)
+  const [otoIlk, setOtoIlk] = useState(false)
   useEffect(() => {
     setOtoDurdu(false)
     if (otomatikKaydirma) {
       try { ortaMenu && ortaMenu.hemenKapat && ortaMenu.hemenKapat() } catch { /* yoksay */ }
-      setKaydirmaKisa(true); setKaydirmaMenu(true)
-    } else setKaydirmaMenu(false)
+      if (!otoKurulduMu()) { setOtoIlk(true); setOtoDurdu(true); setKaydirmaKisa(false); setKaydirmaMenu(true) }
+      else { setKaydirmaKisa(true); setKaydirmaMenu(true) }
+    } else { setKaydirmaMenu(false); setOtoIlk(false) }
   }, [otomatikKaydirma]) // eslint-disable-line react-hooks/exhaustive-deps
+  // İlk kurulumda ▶ ile başlatılınca ayar tamam sayılır
+  useEffect(() => {
+    if (otoIlk && otomatikKaydirma && !otoDurdu) { otoKurulduYaz(); setOtoIlk(false) }
+  }, [otoDurdu]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!kaydirmaMenu) setKaydirmaKisa(false) }, [kaydirmaMenu])
 
   // menuAcik useEffect — dışarı tıklayınca kapat
@@ -5444,7 +5451,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       {/* KAYDIRMA MENÜSÜ (16 Kasım 2026) — otomatik kaydırma açıkken altta (bar/oynatıcı üstünde) */}
       <KaydirmaMenusu acik={otomatikKaydirma && kaydirmaMenu} hiz={kaydirmaHizi} setHiz={setKaydirmaHizi}
         durdu={otoDurdu} setDurdu={setOtoDurdu} gizlemeMs={kaydirmaKisa ? 2500 : 6000}
-        onGizle={() => setKaydirmaMenu(false)} onModuKapat={() => setOtomatikKaydirma(false)}
+        onGizle={() => setKaydirmaMenu(false)} onModuKapat={() => setOtomatikKaydirma(false)} ipucu={otoIlk ? OTO_ILK_IPUCU : null}
         etkilesim={otoEtkAcik} setEtkilesim={otoEtkVar ? setOtoEtkilesim : null}
         theme={theme} olcek={barUiOlcegi} altPay={altBarDolu} />
 

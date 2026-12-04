@@ -38,7 +38,7 @@ import { useOrtaMenu, useOrtaBilgi, OrtaMenuCercevesi, OrtaIpucu, BilgiSeridi, B
 import { AyarCekmecesi, AltCekmece, AltBaslik } from "../components/AyarCekmecesi"
 import DonusDugmesi, { KopruDugmesi, hapKonumlariniSifirla } from "../components/DonusDugmesi"
 import { History as GecmisIkon } from "lucide-react"
-import { useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim, OTO_EN_COK } from "../data/hooks/useOtoKaydirma"
+import { otoKurulduMu, otoKurulduYaz, OTO_ILK_IPUCU, useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim, OTO_EN_COK } from "../data/hooks/useOtoKaydirma"
 import OtoPopupTakip from "../components/OtoPopupTakip"
 import { useEkranUyanik } from "../data/ekranUyanik"
 import { useBarOlcegi } from "../data/arayuzOlcegi"
@@ -2149,13 +2149,20 @@ const { hedefRef: otoHedefRef } = useOtoKaydirma({
 // Başlatınca (16 Kasım 2026, kullanıcı: "orta menü kapanıp alt menü kısa süreliğine açık kalmalı"):
 // orta menü kapanır, kayma hemen başlar, kaydırma menüsü kısa süre görünüp kendiliğinden gizlenir.
 const [kaydirmaKisa, setKaydirmaKisa] = useState(false)
+// İLK KURULUM: hiç ayarlanmadıysa duraklatılmış başlar, menü açık kalır (hız seçilip ▶ ile başlatılır)
+const [otoIlk, setOtoIlk] = useState(false)
 useEffect(() => {
   setOtoDurdu(false)
   if (otomatikKaydirma) {
     try { ortaMenu && ortaMenu.hemenKapat && ortaMenu.hemenKapat() } catch { /* yoksay */ }
-    setKaydirmaKisa(true); setKaydirmaMenu(true)
-  } else setKaydirmaMenu(false)
+    if (!otoKurulduMu()) { setOtoIlk(true); setOtoDurdu(true); setKaydirmaKisa(false); setKaydirmaMenu(true) }
+    else { setKaydirmaKisa(true); setKaydirmaMenu(true) }
+  } else { setKaydirmaMenu(false); setOtoIlk(false) }
 }, [otomatikKaydirma]) // eslint-disable-line react-hooks/exhaustive-deps
+// İlk kurulumda ▶ ile başlatılınca ayar tamam sayılır
+useEffect(() => {
+  if (otoIlk && otomatikKaydirma && !otoDurdu) { otoKurulduYaz(); setOtoIlk(false) }
+}, [otoDurdu]) // eslint-disable-line react-hooks/exhaustive-deps
 useEffect(() => { if (!kaydirmaMenu) setKaydirmaKisa(false) }, [kaydirmaMenu])
 
 // ════════════════════════════════════════════════════
@@ -5110,7 +5117,7 @@ return (
     {/* KAYDIRMA MENÜSÜ (16 Kasım 2026) — otomatik kaydırma açıkken altta */}
     <KaydirmaMenusu acik={otomatikKaydirma && kaydirmaMenu && !kitapModu} hiz={kaydirmaHizi} setHiz={setKaydirmaHizi}
       durdu={otoDurdu} setDurdu={setOtoDurdu} etkilesim={otoEtkilesim} setEtkilesim={setOtoEtkilesim} gizlemeMs={kaydirmaKisa ? 2500 : 6000}
-      onGizle={() => setKaydirmaMenu(false)} onModuKapat={() => setOtomatikKaydirma(false)}
+      onGizle={() => setKaydirmaMenu(false)} onModuKapat={() => setOtomatikKaydirma(false)} ipucu={otoIlk ? OTO_ILK_IPUCU : null}
       theme={theme} olcek={barUiOlcegi} altPay={(barKonum === "alt" && barGorunur ? barYuk : 0) + seritPay} />
 
     {donusTip && (

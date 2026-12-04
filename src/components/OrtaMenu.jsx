@@ -138,6 +138,52 @@ export function useOrtaBilgi() {
   return [acik, setAcik]
 }
 
+// ── BİLGİ ŞERİDİ OTOMATİK GİZLEME ──────────────────────────────────────────
+// Açıkken şerit gizli durur; boş bir yere dokunulunca ya da hızlı kaydırılınca birkaç saniye
+// görünüp yine solar. İki okuma ekranında ortak, cihazda saklanır (varsayılan kapalı).
+const BILGI_GIZLE_ANAHTAR = "vukuf-orta-bilgi-oto-gizle"
+const BILGI_GORUNME_MS = 3000
+const bilgiGizleDinleyici = new Set()
+const bilgiGizleOku = () => { try { return localStorage.getItem(BILGI_GIZLE_ANAHTAR) === "1" } catch { return false } }
+export function useOrtaBilgiGizle() {
+  const v = useSyncExternalStore(f => { bilgiGizleDinleyici.add(f); return () => bilgiGizleDinleyici.delete(f) }, bilgiGizleOku, () => false)
+  const yaz = useCallback((y) => {
+    try { localStorage.setItem(BILGI_GIZLE_ANAHTAR, y ? "1" : "0") } catch { /* yoksay */ }
+    bilgiGizleDinleyici.forEach(f => f())
+  }, [])
+  return [v, yaz]
+}
+// Şerit görünsün mü: otomatik gizleme kapalıysa hep; açıksa dokunuş / hızlı kaydırmadan sonra bir süre
+function useSeritGorunur(otoGizle) {
+  const [gorunur, setGorunur] = useState(true)
+  useEffect(() => {
+    if (!otoGizle) { setGorunur(true); return }
+    let t = 0
+    const goster = () => { setGorunur(true); clearTimeout(t); t = setTimeout(() => setGorunur(false), BILGI_GORUNME_MS) }
+    goster()                                                   // açılışta kısa süre görünür
+    const dokun = (e) => { if (!e.target?.closest?.(DISARI)) goster() }
+    let son = null                                             // { el, ust, t }
+    const kaydir = (e) => {
+      const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
+      if (!el || typeof el.scrollTop !== "number") return
+      const simdi = performance.now(), ust = el.scrollTop
+      if (son && son.el === el) {
+        const dt = simdi - son.t
+        if (dt > 0 && dt < 250 && Math.abs(ust - son.ust) / dt > 1.6) goster()   // ~1600 px/sn üstü
+      }
+      son = { el, ust, t: simdi }
+    }
+    document.addEventListener("click", dokun, true)
+    window.addEventListener("scroll", kaydir, { capture: true, passive: true })
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener("click", dokun, true)
+      window.removeEventListener("scroll", kaydir, { capture: true })
+    }
+  }, [otoGizle])
+  return gorunur
+}
+
 // ── SEÇİM VURGUSU (CSS Custom Highlight; desteklemeyen tarayıcıda sessizce yok) ──
 function vurgula(aralik) {
   try {
@@ -783,6 +829,8 @@ export function OrtaIpucu({ menu, theme, metin = "Menüyü açmak için metne do
  */
 export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik }) {
   const { bilgi: bilgiOpak } = useOrtaOpaklik()
+  const [otoGizle] = useOrtaBilgiGizle()
+  const gorunur = useSeritGorunur(otoGizle)
   const ref = useRef(null)
   const dolu = (ogeler || []).filter(Boolean)
   const cbRef = useRef(onYukseklik)
@@ -829,6 +877,9 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
       display: "flex", alignItems: "center", gap: "8px", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box",
       color: theme.accent, fontSize: `${Math.round(11 * olcek)}px`, whiteSpace: "nowrap",
       pointerEvents: "none",
+      // Otomatik gizlemede solarak kaybolur; gizliyken içindeki öğeler de dokunuş almaz (visibility)
+      opacity: gorunur ? 1 : 0, visibility: gorunur ? "visible" : "hidden",
+      transition: gorunur ? "opacity .25s ease, visibility 0s" : "opacity .4s ease, visibility 0s linear .4s",
     }}>
       {dolu.map((o, i) => (
         <span key={i} style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
@@ -855,6 +906,7 @@ function MenuSimgesi({ boy }) {
  * "Alt bilgi şeridi" anahtarı. Simgeler ekranın kendi Ust/Alt simgeleri olarak verilir.
  */
 export function BarKonumSecici({ theme, deger, onSec, UstIkon, AltIkon, ikonBoy = 13, yaziBoy = 13, bilgiAcik, onBilgi }) {
+  const [otoGizle, setOtoGizle] = useOrtaBilgiGizle()
   const SECENEK = [
     { k: "ust", ad: "Üst", Ikon: UstIkon },
     { k: "alt", ad: "Alt", Ikon: AltIkon },
@@ -895,6 +947,21 @@ export function BarKonumSecici({ theme, deger, onSec, UstIkon, AltIkon, ikonBoy 
             </span>
             <IosSwitch acik={bilgiAcik} theme={theme} boyut={0.82} />
           </div>
+          {bilgiAcik && (
+            <div onClick={() => setOtoGizle(!otoGizle)} role="button" aria-pressed={otoGizle} style={{
+              width: "100%", padding: "6px 10px 7px 22px", borderRadius: "8px", fontSize: `${yaziBoy}px`,
+              color: theme.text, boxSizing: "border-box", borderLeft: `2px solid ${theme.accent}33`,
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
+            }}>
+              <span>
+                Otomatik gizle
+                <span style={{ display: "block", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginTop: "2px", lineHeight: 1.4 }}>
+                  Şerit gizli durur; boş bir yere dokununca ya da hızlı kaydırınca birkaç saniye görünür.
+                </span>
+              </span>
+              <IosSwitch acik={otoGizle} theme={theme} boyut={0.82} />
+            </div>
+          )}
         </>
       )}
     </>

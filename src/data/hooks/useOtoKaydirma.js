@@ -41,6 +41,13 @@ export function otoHizPx(kademe) {
   return 36 * Math.pow(1.045, k - 20)
 }
 
+/* İLK KURULUM: kaydırma ilk kez açılınca duraklatılmış hâlde menü gösterilir; kullanıcı hızı
+   seçip ▶ ile başlatınca işaretlenir, sonraki açılışlarda kayma o hızla hemen başlar. */
+const KURULUM_ANAHTAR = "vukuf-oto-kaydirma-kuruldu"
+export const otoKurulduMu = () => { try { return localStorage.getItem(KURULUM_ANAHTAR) === "1" } catch { return true } }
+export const otoKurulduYaz = () => { try { localStorage.setItem(KURULUM_ANAHTAR, "1") } catch { /* yoksay */ } }
+export const OTO_ILK_IPUCU = "Hızı seçip ▶ ile başlatabilirsiniz; sonraki seferlerde bu hızla hemen başlar."
+
 /** Hız (iki ekranda ortak, cihazda saklanır) */
 export function useOtoKaydirmaHizi() {
   const [hiz, setHizD] = useState(() => { try { return otoHizSinirla(localStorage.getItem(HIZ_ANAHTAR) || 5) } catch { return 5 } })

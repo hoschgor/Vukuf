@@ -24,7 +24,8 @@ const GIZLEME_MS = 6000
  * altPay: alttaki bar vb. için boşluk (px) · olcek: arayüz ölçeği
  */
 // gizlemeMs: dokunulmazsa gizlenme süresi (başlangıçta kısa gösterim için ekran daha kısa verir)
-export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesim = false, setEtkilesim, onGizle, onModuKapat, theme, altPay = 0, olcek = 1, gizlemeMs = GIZLEME_MS }) {
+// ipucu: menünün üstünde küçük not (ilk kurulumda)
+export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesim = false, setEtkilesim, onGizle, onModuKapat, theme, altPay = 0, olcek = 1, gizlemeMs = GIZLEME_MS, ipucu = null }) {
   const ac = theme.accent
   const [yazi, setYazi] = useState(String(hiz))
   const odakRef = useRef(false)
@@ -72,6 +73,14 @@ export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDu
 .vk-km-surgu::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin); box-shadow: 0 1px 4px rgba(0,0,0,.3) }
 .vk-km-sayi::-webkit-inner-spin-button, .vk-km-sayi::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
 .vk-km-surgu::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin) }`}</style>
+      {ipucu && (
+        <div role="note" style={{
+          position: "absolute", left: "50%", bottom: `calc(100% + ${px(8)})`, transform: "translateX(-50%)",
+          width: "max-content", maxWidth: "100%", boxSizing: "border-box", textAlign: "center",
+          padding: `${px(6)} ${px(12)}`, borderRadius: px(12), fontSize: px(12), lineHeight: 1.4,
+          background: theme.surface, color: theme.text, border: `1px solid ${ac}66`, boxShadow: "0 4px 14px rgba(0,0,0,0.16)",
+        }}>{ipucu}</div>
+      )}
       {/* DURAKLAT / DEVAM */}
       <button onClick={() => setDurdu && setDurdu(!durdu)} aria-label={durdu ? "Kaydırmaya devam et" : "Kaydırmayı duraklat"} title={durdu ? "Devam et" : "Duraklat"}
         style={{

@@ -1751,7 +1751,7 @@ const maxWidth = useMemo(() =>
   })
   // Başlatınca menü kapalı, kayma hemen başlar; kapatınca her şey sıfırlanır
   // Başlatınca (16 Kasım 2026, kullanıcı: "orta menü kapanıp alt menü kısa süreliğine açık kalmalı"):
-  // orta menü kapanır, kayma hemen başlar, kaydırma menüsü kısa süre görünüp kendiliğinden gizlenir.
+  // orta menü kapanır, kayma hemen başlar; kaydırma menüsü yalnız ilk kurulumda görünür.
   const [kaydirmaKisa, setKaydirmaKisa] = useState(false)
   // İLK KURULUM: hiç ayarlanmadıysa duraklatılmış başlar, menü açık kalır (hız seçilip ▶ ile başlatılır)
   const [otoIlk, setOtoIlk] = useState(false)
@@ -1760,7 +1760,7 @@ const maxWidth = useMemo(() =>
     if (otomatikKaydirma) {
       try { ortaMenu && ortaMenu.hemenKapat && ortaMenu.hemenKapat() } catch { /* yoksay */ }
       if (!otoKurulduMu()) { setOtoIlk(true); setOtoDurdu(true); setKaydirmaKisa(false); setKaydirmaMenu(true) }
-      else { setKaydirmaKisa(true); setKaydirmaMenu(true) }
+      else setKaydirmaMenu(false)   // ayarlıysa menü görünmeden hemen kayar
     } else { setKaydirmaMenu(false); setOtoIlk(false) }
   }, [otomatikKaydirma]) // eslint-disable-line react-hooks/exhaustive-deps
   // İlk kurulumda ▶ ile başlatılınca ayar tamam sayılır

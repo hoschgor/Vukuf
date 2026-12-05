@@ -198,8 +198,9 @@ function ataletBaslat(el, hiz) {   // hiz: px/ms, kaydırma yönünde
 /* Sürüklenebilir hap konumu.
    yan: "sol" | "sag" | "orta" (varsayılan yatay yer) · altta: varsayılan alt mı üst mü
    altPay / ustPay: alttaki / üstteki DOLU alanın yüksekliği (bar + oynatıcı)
-   ek: varsayılan yerde ek kayma (iki hap üst üste gelmesin) */
-export function useHapKonumu({ ad, yan, altta, altPay = 0, ustPay = 0, ek = 0, kaydirGecir = false }) {
+   ek: varsayılan yerde ek kayma (iki hap üst üste gelmesin)
+   olceksiz: düğme boyutu zoom'u uygulanmaz (kendi ölçeğini taşıyan öğe — kaydırma menüsü) */
+export function useHapKonumu({ ad, yan, altta, altPay = 0, ustPay = 0, ek = 0, kaydirGecir = false, olceksiz = false }) {
   const ref = useRef(null)
   const [boyut, setBoyut] = useState({ w: 0, h: 0 })
   /* DÜĞME BOYUTU (17 Kasım 2026, Ayarlar → Düğme boyutu; data/arayuzOlcegi.js): hap CSS zoom
@@ -207,7 +208,7 @@ export function useHapKonumu({ ad, yan, altta, altPay = 0, ustPay = 0, ek = 0, k
      boyut ekrandaki gerçek boy olarak tutulur (eski WebKit zoom'unda ölçü ölçekle çarpılır). */
   const olcekAyar = useHapOlcegi()
   const zb = zoomDurumu()
-  const z = zb.var ? olcekAyar : 1
+  const z = zb.var && !olceksiz ? olcekAyar : 1
   const zRef = useRef(z); zRef.current = z
   const olcRef = useRef(null)
   // Ekran ölçüsü HER ÇİZİMDE pencereden okunur (bkz. aşağıdaki "dönme" notu);

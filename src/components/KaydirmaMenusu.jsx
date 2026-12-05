@@ -10,12 +10,15 @@
    Kullanan: KuranOkuma, OkumaEkrani (motor: data/hooks/useOtoKaydirma.js).
    16 Kasım 2026 (2) — soldaki süs yerine DURAKLAT / DEVAM düğmesi. Duraklatılmışken menü
    kendiliğinden gizlenmez.
+   SÜRÜKLENİR (5 Aralık 2026): öbür haplar gibi tutulup taşınabilir, yeri hatırlanır
+   (DonusDugmesi.jsx useHapKonumu, ad "kaydirma-menu"; sürgü ve rakam kutusu sürüklemez).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X, Pause, Play, Pointer, PointerOff } from "lucide-react"
 import { OTO_EN_AZ, OTO_EN_COK, otoHizSinirla } from "../data/hooks/useOtoKaydirma"
+import { useHapKonumu } from "./DonusDugmesi"
 
 const GIZLEME_MS = 6000
 
@@ -25,7 +28,12 @@ const GIZLEME_MS = 6000
  */
 // gizlemeMs: dokunulmazsa gizlenme süresi (başlangıçta kısa gösterim için ekran daha kısa verir)
 // ipucu: menünün üstünde küçük not (ilk kurulumda)
-export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesim = false, setEtkilesim, onGizle, onModuKapat, theme, altPay = 0, olcek = 1, gizlemeMs = GIZLEME_MS, ipucu = null }) {
+// Konum kancası her açılışta yeniden kurulsun (ölçü menü görünürken alınır) → içerik ayrı bileşen
+export default function KaydirmaMenusu(p) {
+  if (!p.acik || typeof document === "undefined") return null
+  return <KaydirmaMenusuIc {...p} />
+}
+function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesim = false, setEtkilesim, onGizle, onModuKapat, theme, altPay = 0, olcek = 1, gizlemeMs = GIZLEME_MS, ipucu = null }) {
   const ac = theme.accent
   const [yazi, setYazi] = useState(String(hiz))
   const odakRef = useRef(false)
@@ -44,7 +52,7 @@ export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDu
     sayacYenile()
     return () => { if (zamanRef.current) clearTimeout(zamanRef.current) }
   }, [acik, durdu]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!acik || typeof document === "undefined") return null
+  const k = useHapKonumu({ ad: "kaydirma-menu", yan: "orta", altta: true, altPay: altPay + 4, olceksiz: true })
   const px = (n) => `${Math.round(n * olcek)}px`
   const yuzde = ((hiz - OTO_EN_AZ) / (OTO_EN_COK - OTO_EN_AZ)) * 100
   const uygula = () => { const v = otoHizSinirla(yazi); setHiz(v); setYazi(String(v)) }
@@ -56,17 +64,21 @@ export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDu
   const iki = en < gerek
 
   return createPortal(
-    <div role="dialog" aria-label="Otomatik kaydırma"
-      onPointerDown={(e) => { e.stopPropagation(); etkRef.current = true; sayacYenile() }}
+    <div ref={k.ref} role="dialog" aria-label="Otomatik kaydırma"
+      onPointerDown={(e) => {
+        e.stopPropagation(); etkRef.current = true; sayacYenile()
+        // Sürgü ve rakam kutusu kendi işini yapar; menünün geri kalanından tutulup taşınır
+        if (!e.target.closest("input")) k.olaylar.onPointerDown(e)
+      }}
+      onClickCapture={k.olaylar.onClickCapture}
       onClick={(e) => e.stopPropagation()}
       style={{
-        position: "fixed", left: 0, right: 0, margin: "0 auto", zIndex: 480,
-        bottom: `calc(${altPay + 12}px + env(safe-area-inset-bottom))`,
+        ...k.stil, zIndex: 480,
         width: `min(${Math.round(440 * olcek)}px, calc(100vw - 24px))`, boxSizing: "border-box",
         display: "flex", alignItems: "center", gap: px(10), flexWrap: iki ? "wrap" : "nowrap", rowGap: px(8),
         padding: `${px(8)} ${px(8)} ${px(iki ? 12 : 8)} ${px(iki ? 8 : 14)}`, borderRadius: iki ? px(24) : "999px",
         background: theme.surface, color: theme.text, border: `1.5px solid ${ac}`,
-        boxShadow: "0 8px 26px rgba(0,0,0,0.22)", animation: "vk-km-gir .18s ease-out",
+        boxShadow: k.surukleniyor ? "0 12px 32px rgba(0,0,0,0.32)" : "0 8px 26px rgba(0,0,0,0.22)", animation: "vk-km-gir .18s ease-out",
       }}>
       <style>{`@keyframes vk-km-gir { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 .vk-km-surgu { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; outline: none; cursor: pointer; touch-action: none }
@@ -75,7 +87,8 @@ export default function KaydirmaMenusu({ acik, hiz, setHiz, durdu = false, setDu
 .vk-km-surgu::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin) }`}</style>
       {ipucu && (
         <div role="note" style={{
-          position: "absolute", left: "50%", bottom: `calc(100% + ${px(8)})`, transform: "translateX(-50%)",
+          position: "absolute", left: "50%", transform: "translateX(-50%)",
+          ...(k.yukari ? { bottom: `calc(100% + ${px(8)})` } : { top: `calc(100% + ${px(8)})` }),
           width: "max-content", maxWidth: "100%", boxSizing: "border-box", textAlign: "center",
           padding: `${px(6)} ${px(12)}`, borderRadius: px(12), fontSize: px(12), lineHeight: 1.4,
           background: theme.surface, color: theme.text, border: `1px solid ${ac}66`, boxShadow: "0 4px 14px rgba(0,0,0,0.16)",

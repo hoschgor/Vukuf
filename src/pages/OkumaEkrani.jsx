@@ -437,6 +437,32 @@ function arapParcaRender(p, anahtar) {
     return tk
   })}</span>
 }
+/* TÜRKÇE SATIR İÇİNDEKİ ARAPÇA KOŞU: ardışık (en az iki) Arapça kelime tek parça olarak dizilir.
+   Satıra sığıyorsa bölünmez, sığmazsa bütünüyle alt satıra geçer; satırdan uzunsa kendi içinde
+   sağdan sola sarar. Böylece Arapçanın bir kısmı satır sonunda, kalanı alt satırın başında
+   ters sırada kalmaz. Aradaki noktalama/işaret jetonları koşuyu bölmez, Latin harfli jeton böler. */
+function arapKosulari(kelimeler) {
+  const tur = kelimeler.map(k => {
+    const t = k.replace(/⟦H\d+⟧/g, "")
+    return ARAP_RE.test(t) ? "a" : (/[\p{L}\p{N}]/u.test(t) ? "l" : "n")
+  })
+  const bas = new Map(), son = new Set()
+  let i = 0
+  while (i < tur.length) {
+    if (tur[i] !== "a") { i++; continue }
+    let j = i, adet = 1
+    for (let k = i + 1; k < tur.length; k++) {
+      if (tur[k] === "a") { j = k; adet++ } else if (tur[k] === "l") break
+    }
+    if (adet >= 2) { bas.set(i, j); son.add(j) }
+    i = j + 1
+  }
+  return { bas, son }
+}
+const ARAP_KOSU_STIL = {
+  display: "inline-block", maxWidth: "100%", direction: "rtl", unicodeBidi: "isolate",
+  textAlign: "right", textIndent: 0,
+}
 const HASIYE_RE = /\u27E6H(\d+)\u27E7/g
 // Ba\u015Fl\u0131k metni normalizasyonu (DOM aramas\u0131 i\u00E7in): k\u00FC\u00E7\u00FCk harf + bo\u015Fluk sadele\u015Ftir + sondaki noktalama
 const bnormR = (s) => (s || "").toLowerCase().replace(/\s+/g, " ").trim().replace(/[:.\-\u2013\u2014\u2022*\u00B7\s]+$/, "")
@@ -688,6 +714,21 @@ function MetinParcasi({
         }
 
         const kelimeler = gosterilecek.replace(/\[\s*(\d+)\s*\]/g, "[$1]").split(" ")
+        const kosu = arapKosulari(kelimeler)
+        const arapYazi = { fontSize: `${fontSize + arapBoyut}px`, ...(arapcaFont ? { fontFamily: arapcaFont } : {}) }
+        // Koşu sarmalayıcısı; son kelimenin boşluğu dışarıda kalır (satır orada kırılabilsin)
+        const kosuSar = (ogeler) => {
+          if (!kosu.bas.size) return ogeler
+          const cikti = []
+          for (let ki = 0; ki < ogeler.length; ki++) {
+            const e = kosu.bas.get(ki)
+            if (e == null) { cikti.push(ogeler[ki]); continue }
+            cikti.push(<span key={"ak" + ki} style={ARAP_KOSU_STIL}>{ogeler.slice(ki, e + 1)}</span>)
+            if (e < ogeler.length - 1) cikti.push(" ")
+            ki = e
+          }
+          return cikti
+        }
         const pStil = {
           marginBottom: "10px", lineHeight: satirAraligi,
           letterSpacing: `${harfAraligi}px`,
@@ -702,7 +743,13 @@ function MetinParcasi({
         }
         // Hafif mod: aynı <p> stiliyle düz metin → tam moda geçişte YÜKSEKLİK DEĞİŞMEZ
         if (hafif) {
-          return <p key={si} data-satir={`${sayfaNo}-${si}`} style={pStil}>{gosterilecek.replace(/⟦H\d+⟧/g, "")}</p>
+          // Arapça kelimeler tam moddaki boyda; koşular aynı sarmalayıcıda (yükseklik tutsun)
+          const sade = kelimeler.map(w => w.replace(/⟦H\d+⟧/g, ""))
+          const ogeler = sade.map((w, ki) => {
+            const bos = ki < sade.length - 1 && !kosu.son.has(ki) ? " " : ""
+            return ARAP_RE.test(w) ? <span key={ki} style={arapYazi}>{w}{bos}</span> : w + bos
+          })
+          return <p key={si} data-satir={`${sayfaNo}-${si}`} style={pStil}>{kosuSar(ogeler)}</p>
         }
         // İZAFET birleşik ön-tarama: "şahsiyet-i beşeriye" gibi eşleşen kısmı işaretle.
         // rol "bas": ilk kelime (tam kırmızı); rol "ek": sonraki kelimede eşleşen ÖN kısım
@@ -747,14 +794,14 @@ function MetinParcasi({
         const birlesikTikla = (sec, e) => onKelimeTikla(sec[0].kelime, sec[0].anlam, sec[0].kavram, e, sec.length > 1 ? sec : null)
         return (
           <p key={si} data-satir={`${sayfaNo}-${si}`} style={pStil}>
-            {kelimeler.map((kelime, ki) => {
+            {kosuSar(kelimeler.map((kelime, ki) => {
               if (!kelime.trim()) return " "
               // Haşiye işaretlerini (⟦Hn⟧) ayıkla — kelimenin sonuna gömülüdür
               const hasNosRaw = []
               const temiz = kelime.replace(/⟦H(\d+)⟧/g, (_, n) => { hasNosRaw.push(n); return "" })
               const hasNos = [...new Set(hasNosRaw)]   // aynı haşiye tek işaret
               const hasHasiye = hasNos.length > 0
-              const bosluk = ki < kelimeler.length - 1 ? " " : ""
+              const bosluk = ki < kelimeler.length - 1 && !kosu.son.has(ki) ? " " : ""
               const hasiyeEk = hasHasiye ? hasNos.map((n, hi) => (
                 hasiyeMap[n]
                   ? <HasiyeSup key={"h" + hi} metin={hasiyeMap[n]} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
@@ -850,7 +897,7 @@ function MetinParcasi({
                     cursor: vurguModu ? "text" : (lugatliMi ? "pointer" : "default"),
                     padding: vurgulu ? "0 1px" : "0",
                     userSelect: "text",
-                    ...(arapKelime ? { fontSize: `${fontSize + arapBoyut}px`, ...(arapcaFont ? { fontFamily: arapcaFont } : {}) } : {}),
+                    ...(arapKelime ? arapYazi : {}),
                   }}
                 >
                   {/* Boşluğu vurgulanan kelimenin içine al ki ardışık vurgular birleşsin */}
@@ -865,7 +912,7 @@ function MetinParcasi({
                 {hasiyeEk}{(hasHasiye || altA) ? bosluk : ""}
               </span>
             )
-            })}
+            }))}
           </p>
         )
       })}

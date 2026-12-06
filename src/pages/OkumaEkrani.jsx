@@ -5,7 +5,7 @@ import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
-import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam } from "../data/risaleAnlam"
+import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi } from "../data/risaleAnlam"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
@@ -3698,9 +3698,18 @@ const AyarlarPanel = ayarlarAcik && (
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Kelime altında anlam</span>
               <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
-                {altAnlamAcik && anlamHata ? "Anlamlar yüklenemedi; bağlantı varken anahtar kapatılıp açılarak yeniden denenebilir."
-                  : altAnlamAcik && !anlamVeri ? "Anlamlar yükleniyor…"
-                  : "Lügatli kelimelerin bu yerdeki ilk anlamı kelimenin altında yazar; dokunmaya gerek kalmaz."}
+                Lügatli kelimelerin bu yerdeki ilk anlamı kelimenin altında yazar; dokunmaya gerek kalmaz.
+              </span>
+              {/* Durum: veri yüklendi mi, okunan sayfa veride bulundu mu (sorun olursa nedeni görünsün) */}
+              <span style={{ display: "block", fontSize: "10.5px", color: anlamHata ? "#c0392b" : theme.accent, lineHeight: 1.35, marginTop: "3px" }}>
+                {anlamHata ? `Anlamlar yüklenemedi: ${anlamYuklemeHatasi() || "bilinmeyen hata"}`
+                  : !anlamGerek ? "Lügat ya da bu anahtar açılınca anlamlar yüklenir."
+                  : !anlamVeri ? "Anlamlar yükleniyor…"
+                  : (() => {
+                      const sf = kitapMetni.find(x => x.sayfa === mevcutSayfa)
+                      const l = sf ? sayfaAnlamlari(anlamVeri, sf.sayfa, sf.metin) : null
+                      return l ? `Anlamlar hazır · bu sayfada ${l.length} söz eşlendi` : `Anlamlar hazır · ${mevcutSayfa}. sayfa veride bulunamadı`
+                    })()}
               </span>
             </span>
             <IosSwitch acik={altAnlamAcik} theme={theme} boyut={0.82} />

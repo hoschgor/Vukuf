@@ -38,14 +38,17 @@ export function useAltAnlam() {
 // ── VERİ ────────────────────────────────────────────────────────────────────
 const YUKLEYICILER = import.meta.glob("./risale-anlam/*.json")
 const bellek = new Map()      // kitapId → Promise<veri|null>
+let sonHata = ""
+/** Son yükleme hatasının metni (ayar satırında gösterilir) */
+export const anlamYuklemeHatasi = () => sonHata
 export function risaleAnlamYukle(kitapId) {
   const yukle = RISALE_ANLAM.has(kitapId) && YUKLEYICILER[`./risale-anlam/${kitapId}.json`]
-  if (!yukle) return Promise.resolve(null)
+  if (!yukle) { sonHata = `veri dosyası pakette yok (src/data/risale-anlam/${kitapId}.json)`; return Promise.resolve(null) }
   if (!bellek.has(kitapId)) {
     bellek.set(kitapId, yukle()
       .then(m => m.default || m)
       .then(v => (v && v.s ? { a: v.a, s: v.s, _sayfa: new Map() } : null))
-      .catch(() => { bellek.delete(kitapId); return null }))
+      .catch((e) => { sonHata = String((e && e.message) || e); bellek.delete(kitapId); return null }))
   }
   return bellek.get(kitapId)
 }

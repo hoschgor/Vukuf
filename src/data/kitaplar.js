@@ -22,7 +22,7 @@ export const kategoriler = [
         kitaplar: [
           { id: "d_meallihizbulhakaik", baslik: "Meaili Büyük Cevşen",     yazar: "", dosya: "d_meallihizbulhakaik-metin.json", gorsel: "/kitap-kapak/d_meallihizbulhakaik.png", aciklama: "Büyük Cevşen'in meâlli neşri." },
           { id: "cevsen",               baslik: "Cevşen",                  yazar: "", dosya: "cevsen-metin.json",               gorsel: "/kitap-kapak/cevsen.png",               aciklama: "Cevşenü'l-Kebîr münâcâtı." },
-          { id: "hizbulhakaik",         baslik: "Hizb'ul Hakaik",          yazar: "", dosya: "hizbulhakaik-metin.json",         gorsel: "/kitap-kapak/hizbulhakaik.png",         aciklama: "Risale-i Nur'dan derlenen hizb ve münâcâtlar." },
+          { id: "hizbulhakaik",         baslik: "Hizb'ul Hakaik",          yazar: "", lugatYok: true, dosya: "hizbulhakaik-metin.json",         gorsel: "/kitap-kapak/hizbulhakaik.png",         aciklama: "Risale-i Nur'dan derlenen hizb ve münâcâtlar." },
           { id: "tesbihat",             baslik: "Tesbihat",                yazar: "", dosya: "tesbihat-metin.json",             gorsel: "/kitap-kapak/tesbihat.png",             aciklama: "Namaz sonrası tesbihat ve virdler." },
           { id: "hizbkuran",            baslik: "Hizb-ül Kur'an",          yazar: "", dosya: "hizbkuran-metin.json",            gorsel: "/kitap-kapak/hizbkuran.png",            aciklama: "Kur'ân-ı Kerîm'den seçme âyetlerden oluşan hizb." },
           { id: "hizbkuranmeal",        baslik: "Hizb-ül Kur'an (Mealli)", yazar: "", dosya: "hizbkuranmeal-metin.json",        gorsel: "/kitap-kapak/hizbkuranmeal.png",        aciklama: "Hizb-ül Kur'an'ın meâlli neşri." },

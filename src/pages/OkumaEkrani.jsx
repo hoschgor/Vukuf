@@ -5,6 +5,7 @@ import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
+import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur } from "../data/risaleAnlam"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
@@ -499,6 +500,8 @@ function MetinParcasi({
   // Açık lügat baloncuğunun anahtarı. Öbeğin BÜTÜN kelimeleri aynı anahtarı taşır
   // (lgKey `...-c-<grup>`), o yüzden vurgu tek kelimeye değil öbeğin tamamına iner.
   aktifLugatKey = null, onLugatSecim,
+  // KELİME ALTINDA ANLAM (Risale; data/risaleAnlam.js): sayfanın [[söz, ilkAnlam]] listesi
+  altAnlam = null, anlamRenk,
 }) {
   const [secimBaslangic, setSecimBaslangic] = useState(null)
   // VURGU ARTIK ZAMANLAYICIYLA DEĞİL, BALONCUĞUN ÖMRÜYLE YAŞIYOR.
@@ -527,6 +530,19 @@ function MetinParcasi({
     : null)
   const satirlar = metin.split("\n")
   const hasiyeMap = hasiyeler || {}
+  const anlamHaritasi = useMemo(() => (altAnlam ? anlamHaritasiKur(metin.split("\n"), altAnlam) : null), [altAnlam, metin])
+  // Anlamlı kelime: kelime üstte, ilk anlamı altında küçük ve ayrı renkte (dokunmadan okunur).
+  // Boşluk sütunun DIŞINDA kalır (esnek kutuda sondaki boşluk yutulur, kelimeler bitişirdi).
+  const altAnlamli = (anlam, kelimeEl) => (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "baseline" }}>
+      {kelimeEl}
+      <span aria-hidden="true" data-secim-disi="" style={{
+        fontSize: "0.56em", lineHeight: 1.15, marginTop: "-0.1em", maxWidth: "10em", textAlign: "center",
+        whiteSpace: "normal", color: anlamRenk || theme.accent, fontStyle: "italic", letterSpacing: 0,
+        userSelect: "none", pointerEvents: "none", opacity: 0.92,
+      }}>{anlam}</span>
+    </span>
+  )
 
   const basliklarMap = useMemo(() => {
     const m = {}
@@ -761,14 +777,20 @@ function MetinParcasi({
                 const on = temiz.slice(0, bil.kesim)
                 const kalan = temiz.slice(bil.kesim)
                 const lgKey = `${sayfaNo}-${si}-c-${bil.grup}`   // satır+grup: benzersiz
-                return (
-                  <span key={ki}>
+                const ekEl = (
+                  <span>
                     <span className="lugat-kelime"
                       onClick={e => { if (!vurguModu && !kayitModu) { basiliYak(lgKey); birlesikTikla(bil.secenekler, e) } }}
                       style={{ color: lugatRenk, cursor: vurguModu ? "text" : "pointer", userSelect: "text", ...basiliZemin(lgKey) }}>
                       {on}
                     </span>
                     {kalan && <span style={{ color: "inherit" }}>{kalan}</span>}
+                  </span>
+                )
+                const ekAnlam = anlamHaritasi && anlamHaritasi.get(`${si}-${ki}`)
+                return (
+                  <span key={ki}>
+                    {ekAnlam ? altAnlamli(ekAnlam, ekEl) : ekEl}
                     {hasiyeEk}{bosluk}
                   </span>
                 )
@@ -790,8 +812,8 @@ function MetinParcasi({
               const lugatliMi = (anlam || kavram || secenekler) && lugatAktif
               const vurgulu  = vurgulananMi(si, ki)
               const lgKey = (bil && bil.rol === "tam") ? `${sayfaNo}-${si}-c-${bil.grup}` : `${sayfaNo}-${si}-w-${ki}`
-              return (
-              <span key={ki}>
+              const altA = anlamHaritasi && anlamHaritasi.get(`${si}-${ki}`)
+              const kelimeEl = (
                 <span
                   className={lugatliMi ? "lugat-kelime" : ""}
                   data-vurgu={vurgulu ? vurgulu.id : undefined}
@@ -819,9 +841,13 @@ function MetinParcasi({
                   {/* Boşluğu vurgulanan kelimenin içine al ki ardışık vurgular birleşsin */}
                   {kok
                     ? <><span style={{ color: lugatRenk }}>{temiz.slice(0, kok.son)}</span>{temiz.slice(kok.son)}</>
-                    : temiz}{hasHasiye ? "" : bosluk}
+                    : temiz}{(hasHasiye || altA) ? "" : bosluk}
                 </span>
-                {hasiyeEk}{hasHasiye ? bosluk : ""}
+              )
+              return (
+              <span key={ki}>
+                {altA ? altAnlamli(altA, kelimeEl) : kelimeEl}
+                {hasiyeEk}{(hasHasiye || altA) ? bosluk : ""}
               </span>
             )
             })}
@@ -1213,6 +1239,21 @@ const {
 const [kitapMetni, setKitapMetni] = useState([])
 const [yukleniyor, setYukleniyor] = useState(true)
 const kitap = kitaplar.find(k => k.id === id)
+// Lügat bu eserde kapalı (ör. dua mecmuaları: kitaplar.js → lugatYok)
+const lugatYok = !!(kitap && kitap.lugatYok)
+const lugatEtkin = lugatActive && !lugatYok
+// KELİME ALTINDA ANLAM (Risale) — ayar ortak, veri kitap açılınca ve ayar açıkken yüklenir
+const anlamVar = RISALE_ANLAM.has(id)
+const altAnlamAcik = useAltAnlam()
+const [anlamVeri, setAnlamVeri] = useState(null)
+useEffect(() => {
+  setAnlamVeri(null)
+  if (!anlamVar || !altAnlamAcik) return
+  let iptal = false
+  risaleAnlamYukle(id).then(v => { if (!iptal) setAnlamVeri(v) })
+  return () => { iptal = true }
+}, [id, anlamVar, altAnlamAcik])
+const sayfaAltAnlam = (no) => (altAnlamAcik && anlamVeri ? sayfaAnlamlari(anlamVeri, no) : null)
 const kitapIsaretleri = isaretler[id] || []
 
 // Son/Sık Okunanlar rafları için okuma kaydı
@@ -3626,6 +3667,25 @@ const AyarlarPanel = ayarlarAcik && (
           <IosSwitch acik={kitapModu} theme={theme} boyut={0.82} />
         </div>
 
+        {/* KELİME ALTINDA ANLAM — yalnız anlamı eşlenmiş Risale eserlerinde */}
+        {anlamVar && (
+          <div onClick={() => altAnlamYaz(!altAnlamAcik)} role="button" aria-pressed={altAnlamAcik} style={{
+            display: "flex", alignItems: "center", gap: "9px", padding: "9px 10px", borderRadius: "9px",
+            cursor: "pointer", color: theme.text,
+            background: altAnlamAcik ? `${theme.accent}12` : "transparent",
+            border: `1px solid ${altAnlamAcik ? `${theme.accent}44` : theme.border}`,
+          }}>
+            <BookA size={16} color={theme.accent} style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Kelime altında anlam</span>
+              <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
+                {altAnlamAcik && !anlamVeri ? "Anlamlar yükleniyor…" : "Lügatli kelimelerin bu yerdeki ilk anlamı kelimenin altında yazar; dokunmaya gerek kalmaz."}
+              </span>
+            </span>
+            <IosSwitch acik={altAnlamAcik} theme={theme} boyut={0.82} />
+          </div>
+        )}
+
         {/* Otomatik kaydırma hızı — yalnız otomatik kaydırma açıkken */}
         {otomatikKaydirma && (
           <div>
@@ -4125,29 +4185,40 @@ const icindekilerListesi = () => {
     return sonuc.map(dizinSatiriRender)
   }
   if (icSira === "dizin") return agaciDizinle(agac).map(dizinSatiriRender)
+  // Tek kök (yalnız kitap adı) varsa o kök açık başlar → içindekiler hemen görünür
+  tekKokIdx = agac.length === 1 && agac[0].cocuklar && agac[0].cocuklar.length ? agac[0].idx : null
   return (icSira === "alfabe" ? agaciSirala(agac) : agac).map(menuDugumRender)
 }
+let tekKokIdx = null
 
-const menuDugumRender = (node) => {
+// kardesler: map'in 3. bağımsız değişkeni — aynı düzeyde alt dalı olan yoksa sol boşluk dar
+const menuDugumRender = (node, _i, kardesler) => {
   const mo = barUiOlcegi
-  const acik = menuAcikDugum.has(node.idx)
+  // Tek kökte küme "kapatıldı" anlamına gelir (varsayılan açık); öbürlerinde "açıldı"
+  const acik = node.idx === tekKokIdx ? !menuAcikDugum.has(node.idx) : menuAcikDugum.has(node.idx)
   const cocukVar = node.cocuklar && node.cocuklar.length > 0
   return (
     <div key={node.idx}>
       <div style={{ display: "flex", alignItems: "stretch", borderBottom: `1px solid ${theme.border}` }}>
         {cocukVar ? (
+          // Alt dalı açan düğme parmakla rahat dokunulsun diye geniş (≈44 px) ve satır boyu
           <button onClick={() => setMenuAcikDugum(s => { const n = new Set(s); n.has(node.idx) ? n.delete(node.idx) : n.add(node.idx); return n })}
-            style={{ padding: `0 ${Math.round(6 * mo)}px`, background: "transparent", border: "none", cursor: "pointer", color: theme.textSecondary, display: "flex", alignItems: "center", flexShrink: 0 }}>
-            {acik ? <ChevronDown size={Math.round(15 * mo)} /> : <ChevronRight size={Math.round(15 * mo)} />}
+            aria-expanded={acik} aria-label={acik ? "Alt başlıkları kapat" : "Alt başlıkları aç"}
+            style={{
+              width: `${Math.round(42 * mo)}px`, minHeight: `${Math.round(40 * mo)}px`, padding: 0, flexShrink: 0,
+              background: acik ? `${theme.accent}0d` : "transparent", border: "none", borderRight: `1px solid ${theme.border}`,
+              cursor: "pointer", color: acik ? theme.accent : theme.textSecondary, display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+            {acik ? <ChevronDown size={Math.round(19 * mo)} /> : <ChevronRight size={Math.round(19 * mo)} />}
           </button>
         ) : (
-          <span style={{ width: `${Math.round(20 * mo)}px`, flexShrink: 0 }} />
+          <span style={{ width: `${Math.round((kardesler && kardesler.some(k => k.cocuklar && k.cocuklar.length) ? 42 : 6) * mo)}px`, flexShrink: 0 }} />
         )}
         <button onClick={() => icindekilerdenGit(node)}
           title={node.aciklama || ""}
           style={{
             flex: 1, textAlign: "left", background: "transparent", border: "none", cursor: "pointer",
-            padding: `${Math.round(8 * mo)}px ${Math.round(10 * mo)}px ${Math.round(8 * mo)}px 0`,
+            padding: `${Math.round(8 * mo)}px ${Math.round(10 * mo)}px ${Math.round(8 * mo)}px ${Math.round(10 * mo)}px`,
             color: theme.text, fontSize: `${Math.round(((node.seviye || 1) === 1 ? 14 : 13) * mo)}px`,
             fontWeight: (node.seviye || 1) === 1 ? 600 : 400,
             fontFamily: (node.seviye || 1) === 1 ? "'Souvenir', 'Souvenir Medium', serif" : "inherit",
@@ -4156,7 +4227,7 @@ const menuDugumRender = (node) => {
         </button>
       </div>
       {cocukVar && acik && (
-        <div style={{ paddingLeft: `${Math.round(14 * mo)}px` }}>
+        <div style={{ paddingLeft: `${Math.round(12 * mo)}px` }}>
           {node.cocuklar.map(menuDugumRender)}
         </div>
       )}
@@ -4332,7 +4403,7 @@ const Bar = (
       </button>
     )}
 
-    {gorunurMu("lugat") && (
+    {gorunurMu("lugat") && !lugatYok && (
       <button onClick={() => setLugatActive(!lugatActive)} style={{ ...barButonStil(lugatActive), ...barOge("lugat") }} title="Lügat">
         <svg width={bIkon(15)} height={bIkon(15)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z" />
@@ -4907,7 +4978,8 @@ return (
                     hafif={mod === "hafif"}
                     metin={sayfa.metin}
                     sayfaNo={sayfa.sayfa}
-                    lugatAktif={lugatActive}
+                    lugatAktif={lugatEtkin}
+                    altAnlam={sayfaAltAnlam(sayfa.sayfa)}
                     kayitModu={kayitKonumModu}
                     onKelimeTikla={kelimeTikla}
                     aktifLugatKey={aktifLugatKey}
@@ -5021,7 +5093,8 @@ return (
                     <MetinParcasi
                       metin={sayfa.metin}
                       sayfaNo={sayfa.sayfa}
-                      lugatAktif={lugatActive}
+                      lugatAktif={lugatEtkin}
+                      altAnlam={sayfaAltAnlam(sayfa.sayfa)}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={kelimeTikla}
                       aktifLugatKey={aktifLugatKey}

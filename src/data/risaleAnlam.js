@@ -3,9 +3,10 @@
    src/data/risaleAnlam.js
 
    Risale-i Nur'un 15 büyük eserinde kelimelerin o geçişteki anlamı, kelimeye eşlenmiş
-   olarak hazır (public/risale-anlam/<kitapId>.json — araçla Söz neşrinin veritabanından
+   olarak hazır (src/data/risale-anlam/<kitapId>.json — araçla Söz neşrinin veritabanından
    üretildi: { a: [anlamlar], s: { sayfaNo: [söz, anlamNo, söz, anlamNo, …] } }, sayfa
-   içi sırayla). "Kelime altında anlam" açıkken her eşlenmiş kelimenin altına ilk anlamı
+   içi sırayla). Dosyalar paketle birlikte derlenir, her eser ayrı parça olarak yalnız
+   gerektiğinde yüklenir (public klasörü / sunucu yönlendirmesi / önbellek sorunu olmaz). "Kelime altında anlam" açıkken her eşlenmiş kelimenin altına ilk anlamı
    yazılır (OkumaEkrani → MetinParcasi). Ayar cihazda saklanır, iki taraf da bu modülü okur.
 
    Eşleme metindeki konumla değil, SIRAYLA yapılır: sayfadaki sözler okuma ekranının
@@ -35,13 +36,15 @@ export function useAltAnlam() {
 }
 
 // ── VERİ ────────────────────────────────────────────────────────────────────
+const YUKLEYICILER = import.meta.glob("./risale-anlam/*.json")
 const bellek = new Map()      // kitapId → Promise<veri|null>
 export function risaleAnlamYukle(kitapId) {
-  if (!RISALE_ANLAM.has(kitapId)) return Promise.resolve(null)
+  const yukle = RISALE_ANLAM.has(kitapId) && YUKLEYICILER[`./risale-anlam/${kitapId}.json`]
+  if (!yukle) return Promise.resolve(null)
   if (!bellek.has(kitapId)) {
-    bellek.set(kitapId, fetch(`/risale-anlam/${kitapId}.json`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(v => (v && v.s ? { ...v, _sayfa: new Map() } : null))
+    bellek.set(kitapId, yukle()
+      .then(m => m.default || m)
+      .then(v => (v && v.s ? { a: v.a, s: v.s, _sayfa: new Map() } : null))
       .catch(() => { bellek.delete(kitapId); return null }))
   }
   return bellek.get(kitapId)

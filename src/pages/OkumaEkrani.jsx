@@ -1246,11 +1246,12 @@ const lugatEtkin = lugatActive && !lugatYok
 const anlamVar = RISALE_ANLAM.has(id)
 const altAnlamAcik = useAltAnlam()
 const [anlamVeri, setAnlamVeri] = useState(null)
+const [anlamHata, setAnlamHata] = useState(false)
 useEffect(() => {
-  setAnlamVeri(null)
+  setAnlamVeri(null); setAnlamHata(false)
   if (!anlamVar || !altAnlamAcik) return
   let iptal = false
-  risaleAnlamYukle(id).then(v => { if (!iptal) setAnlamVeri(v) })
+  risaleAnlamYukle(id).then(v => { if (iptal) return; if (v) setAnlamVeri(v); else setAnlamHata(true) })
   return () => { iptal = true }
 }, [id, anlamVar, altAnlamAcik])
 const sayfaAltAnlam = (no) => (altAnlamAcik && anlamVeri ? sayfaAnlamlari(anlamVeri, no) : null)
@@ -3679,7 +3680,9 @@ const AyarlarPanel = ayarlarAcik && (
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Kelime altında anlam</span>
               <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
-                {altAnlamAcik && !anlamVeri ? "Anlamlar yükleniyor…" : "Lügatli kelimelerin bu yerdeki ilk anlamı kelimenin altında yazar; dokunmaya gerek kalmaz."}
+                {altAnlamAcik && anlamHata ? "Anlamlar yüklenemedi; bağlantı varken anahtar kapatılıp açılarak yeniden denenebilir."
+                  : altAnlamAcik && !anlamVeri ? "Anlamlar yükleniyor…"
+                  : "Lügatli kelimelerin bu yerdeki ilk anlamı kelimenin altında yazar; dokunmaya gerek kalmaz."}
               </span>
             </span>
             <IosSwitch acik={altAnlamAcik} theme={theme} boyut={0.82} />

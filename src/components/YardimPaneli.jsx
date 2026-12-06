@@ -540,7 +540,8 @@ const KONULAR = [
     metin: [
       "Göz simgesi lügati açıp kapatır. Açıkken anlamı bilinen kelimeler renkli görünür; dokunulduğunda anlamı ve varsa kavram açıklaması açılır.",
       "Ek almış kelimelerde anlamı bilinen kök kısmı renklendirilir; kelime bölünmeden bütün hâliyle okunur.",
-      "Risale-i Nur'un büyük eserlerinde Ayarlar → Okuma Düzeni → \"Kelime altında anlam\" açılırsa kelimelerin o yerdeki ilk anlamı kelimenin altında küçük ve ayrı renkte yazar; okurken dokunmaya gerek kalmaz. Dokununca lügat yine açılır.",
+      "Risale-i Nur'un büyük eserlerinde lügat sözlükten tahminle değil, kelimelere tek tek eşlenmiş anlamlardan çalışır: yalnız eşlenmiş sözler renklenir ve anlam o yere göre verilir (\"hakkında\" gibi ek almış bir kelimede yanlış kök işaretlenmez).",
+      "Bu eserlerde Ayarlar → Okuma Düzeni → \"Kelime altında anlam\" açılırsa kelimelerin o yerdeki ilk anlamı kelimenin altında küçük ve ayrı renkte yazar; okurken dokunmaya gerek kalmaz. Dokununca lügat yine açılır.",
       "Dua mecmualarında (ör. Hizb'ul Hakaik) lügat kullanılmaz; göz simgesi bu eserlerde görünmez.",
     ],
     anahtar: "lügat sözlük anlam kelime kavram osmanlıca altında anlam risale",

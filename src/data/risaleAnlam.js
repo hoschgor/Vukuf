@@ -49,32 +49,80 @@ export function risaleAnlamYukle(kitapId) {
   }
   return bellek.get(kitapId)
 }
-/** Sayfanın [[söz, ilkAnlam], …] listesi (aynı dizi döner → bileşenlerde useMemo tutar) */
-export function sayfaAnlamlari(veri, sayfaNo) {
+// "çok, fazla" → "çok" · "gerçek; bir şeyin asıl mahiyeti" → "gerçek"
+export const ilkAnlam = (a) => String(a).split(/[,;]/)[0].trim()
+
+// ── KATLAMA ─────────────────────────────────────────────────────────────────
+// Karşılaştırma için: işaretler, baştaki/sondaki noktalama atılır; şapka ve noktalı/noktasız
+// harf farkı yok sayılır (iki kaynağın yazım ayrıntıları eşlemeyi bozmasın)
+const katla = (s) => String(s || "")
+  .replace(/⟦[^⟧]*⟧/g, "")
+  .replace(/[’‘ʼ`´]/g, "'")
+  .replace(/^[\s"'“”«»(\[{.,;:!?…–—-]+|[\s"“”«»)\]}.,;:!?…–—]+$/g, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLocaleLowerCase("tr").replace(/ı/g, "i")
+
+/* ── SAYFA BULMA ────────────────────────────────────────────────────────────
+   Veri Söz neşrinin sayfa numaralarıyla tutuluyor; okuma metninin numaraları kayık olabilir
+   (ör. kapak/önsöz sayfaları farklı sayılmış). Önce bilinen kaymayla bakılır; tutmazsa
+   yakın sayfalar, o da tutmazsa geniş bir aralık denenir. Ölçüt: aday sayfanın ilk
+   sözlerinin kaçı okuma sayfasında geçiyor. Bulunan kayma kitap için hatırlanır. */
+const ESIK = 0.55
+function puan(veri, adayNo, katliMetin) {
+  const ham = veri.s[String(adayNo)]
+  if (!ham || !ham.length) return 0
+  let bak = 0, var_ = 0
+  for (let i = 0; i < ham.length && bak < 14; i += 2) {
+    const ilk = katla(String(ham[i]).split(/\s+/)[0])
+    if (ilk.length < 3) continue
+    bak++
+    if (katliMetin.includes(ilk)) var_++
+  }
+  return bak >= 3 ? var_ / bak : 0
+}
+function sayfaBul(veri, sayfaNo, metin) {
+  const katli = katla(metin.replace(/\n/g, " ")).replace(/[⟦⟧]/g, "")
+  const kayma = veri._kayma ?? 0
+  const dene = (araliklar) => {
+    let en = null, enP = 0
+    for (const d of araliklar) {
+      const p = puan(veri, sayfaNo + d, katli)
+      if (p > enP) { enP = p; en = d }
+    }
+    return enP >= ESIK ? en : null
+  }
+  const yakin = [], genis = []
+  for (let d = -3; d <= 3; d++) yakin.push(kayma + d)
+  for (let d = -120; d <= 120; d++) genis.push(d)
+  const bulunan = dene([kayma]) ?? dene(yakin) ?? dene(genis)
+  if (bulunan == null) return null
+  veri._kayma = bulunan
+  return sayfaNo + bulunan
+}
+
+/** Okuma sayfasının [[söz, anlam], …] listesi (sayfa başına bir kez kurulur, aynı dizi döner) */
+export function sayfaAnlamlari(veri, sayfaNo, metin = "") {
   if (!veri) return null
   const k = String(sayfaNo)
   if (veri._sayfa.has(k)) return veri._sayfa.get(k)
-  const ham = veri.s[k]
+  const no = metin ? sayfaBul(veri, Number(sayfaNo), metin) : Number(sayfaNo)
+  const ham = no != null ? veri.s[String(no)] : null
   let liste = null
   if (ham && ham.length) {
     liste = []
-    for (let i = 0; i + 1 < ham.length; i += 2) liste.push([ham[i], ilkAnlam(veri.a[ham[i + 1]] || "")])
+    for (let i = 0; i + 1 < ham.length; i += 2) liste.push([ham[i], veri.a[ham[i + 1]] || ""])
   }
   veri._sayfa.set(k, liste)
   return liste
 }
-// "çok, fazla" → "çok" · "gerçek; bir şeyin asıl mahiyeti" → "gerçek"
-export const ilkAnlam = (a) => String(a).split(/[,;]/)[0].trim()
 
 // ── EŞLEME ──────────────────────────────────────────────────────────────────
 const PENCERE = 60            // bir söz için en çok bu kadar kelime ileri bakılır
-const katla = (s) => String(s || "")
-  .replace(/⟦H\d+⟧/g, "")
-  .replace(/[’‘ʼ`´]/g, "'")
-  .replace(/^[\s"'“”«»(\[{.,;:!?…–—-]+|[\s"“”«»)\]}.,;:!?…–—]+$/g, "")
-  .toLocaleLowerCase("tr")
 
-/** Okuma ekranının satırları + sayfanın anlam listesi → Map("satır-kelime" → anlam).
+/** Okuma ekranının satırları + sayfanın anlam listesi →
+    Map("satır-kelime" → { soz, anlam, kok, ilk, son, uzunluk }). kok: sözün ilk kelimesinin anahtarı.
+    ilk: sözün ilk kelimesi (alttaki anlam buna yazılır) · son: son kelimesi ·
+    uzunluk: son kelimede sözün kapladığı harf sayısı (ek kısmı renklenmez).
     Kelimeler MetinParcasi ile aynı biçimde bölünür (⟦C⟧ ayıklanır, [n] birleştirilir, " "). */
 export function anlamHaritasiKur(satirlar, liste) {
   const harita = new Map()
@@ -88,14 +136,21 @@ export function anlamHaritasiKur(satirlar, liste) {
   let j = 0
   for (const [soz, anlam] of liste) {
     if (!anlam) continue
-    const parca = soz.split(/\s+/).map(katla).filter(Boolean)
-    if (!parca.length) continue
+    const parcaHam = soz.split(/\s+/).filter(Boolean)
+    const parca = parcaHam.map(katla)
+    if (!parca.length || parca.some(x => !x)) continue
     const son = Math.min(jetonlar.length - parca.length, j + PENCERE)
     for (let i = j; i <= son; i++) {
       let tutar = true
-      for (let p = 0; p < parca.length && tutar; p++) tutar = jetonlar[i + p].k.startsWith(parca[p])
+      for (let p = 0; p < parca.length && tutar; p++) {
+        // Son kelime ek alabilir ("kâinat" → "kâinatın"); öncekiler tam tutmalı
+        tutar = p === parca.length - 1 ? jetonlar[i + p].k.startsWith(parca[p]) : jetonlar[i + p].k === parca[p]
+      }
       if (tutar) {
-        if (!harita.has(jetonlar[i].anahtar)) harita.set(jetonlar[i].anahtar, anlam)
+        for (let p = 0; p < parca.length; p++) {
+          const a = jetonlar[i + p].anahtar
+          if (!harita.has(a)) harita.set(a, { soz, anlam, kok: jetonlar[i].anahtar, ilk: p === 0, son: p === parca.length - 1, uzunluk: parcaHam[p].replace(/[.,;:!?]+$/, "").length })
+        }
         j = i + parca.length
         break
       }

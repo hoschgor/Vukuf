@@ -5,7 +5,7 @@ import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
-import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur } from "../data/risaleAnlam"
+import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam } from "../data/risaleAnlam"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
@@ -500,8 +500,10 @@ function MetinParcasi({
   // Açık lügat baloncuğunun anahtarı. Öbeğin BÜTÜN kelimeleri aynı anahtarı taşır
   // (lgKey `...-c-<grup>`), o yüzden vurgu tek kelimeye değil öbeğin tamamına iner.
   aktifLugatKey = null, onLugatSecim,
-  // KELİME ALTINDA ANLAM (Risale; data/risaleAnlam.js): sayfanın [[söz, ilkAnlam]] listesi
-  altAnlam = null, anlamRenk,
+  // EŞLEMELİ LÜGAT (Risale; data/risaleAnlam.js): sayfanın [[söz, anlam]] listesi. Verilince
+  // lügat sözlükten tahminle değil bu eşlemeden çalışır (yalnız eşlenmiş sözler renkli, anlam o
+  // yere göre); altAnlamGoster: ilk anlam kelimenin altında yazar
+  eslemeli = null, altAnlamGoster = false, anlamRenk,
 }) {
   const [secimBaslangic, setSecimBaslangic] = useState(null)
   // VURGU ARTIK ZAMANLAYICIYLA DEĞİL, BALONCUĞUN ÖMRÜYLE YAŞIYOR.
@@ -530,7 +532,7 @@ function MetinParcasi({
     : null)
   const satirlar = metin.split("\n")
   const hasiyeMap = hasiyeler || {}
-  const anlamHaritasi = useMemo(() => (altAnlam ? anlamHaritasiKur(metin.split("\n"), altAnlam) : null), [altAnlam, metin])
+  const anlamHaritasi = useMemo(() => (eslemeli ? anlamHaritasiKur(metin.split("\n"), eslemeli) : null), [eslemeli, metin])
   // Anlamlı kelime: kelime üstte, ilk anlamı altında küçük ve ayrı renkte (dokunmadan okunur).
   // Boşluk sütunun DIŞINDA kalır (esnek kutuda sondaki boşluk yutulur, kelimeler bitişirdi).
   const altAnlamli = (anlam, kelimeEl) => (
@@ -706,7 +708,7 @@ function MetinParcasi({
         // rol "bas": ilk kelime (tam kırmızı); rol "ek": sonraki kelimede eşleşen ÖN kısım
         // kırmızı+tıklanabilir, kalan ek siyah. secenekler = [birleşik, (ilk), (sonraki)].
         const birlesikMap = {}
-        if (lugatAktif) {
+        if (lugatAktif && !anlamHaritasi) {
           const sadeleş = (w) => (w || "").replace(/⟦H\d+⟧/g, "").replace(/[.,!?;:'"()\[\]]/g, "").trim()
           const sade = kelimeler.map(sadeleş)
           for (let wi = 0; wi < sade.length - 1; wi++) {
@@ -787,7 +789,7 @@ function MetinParcasi({
                     {kalan && <span style={{ color: "inherit" }}>{kalan}</span>}
                   </span>
                 )
-                const ekAnlam = anlamHaritasi && anlamHaritasi.get(`${si}-${ki}`)
+                const ekAnlam = null
                 return (
                   <span key={ki}>
                     {ekAnlam ? altAnlamli(ekAnlam, ekEl) : ekEl}
@@ -796,9 +798,11 @@ function MetinParcasi({
                 )
               }
               const arapKelime = ARAP_RE.test(temiz)
+              // EŞLEMELİ: bu kelime eşlenmiş bir sözün parçası mı (Risale)
+              const es = anlamHaritasi ? anlamHaritasi.get(`${si}-${ki}`) : null
               // Haşiyeli kelimeyi lügat sayma (H + kuş tüyü ile karışmasın)
-              let anlam    = (arapKelime || hasHasiye) ? null : kelimeAra(temiz)
-              let kavram   = (arapKelime || hasHasiye) ? null : kavramAra(temiz)
+              let anlam    = anlamHaritasi ? (es ? es.anlam : null) : ((arapKelime || hasHasiye) ? null : kelimeAra(temiz))
+              let kavram   = (arapKelime || hasHasiye) ? null : kavramAra(es ? es.soz : temiz)
               // İZAFET birleşiğin TAM (son olmayan) kelimeleri: tam kırmızı, tıklayınca birleşik anlam
               let secenekler = null
               if (bil && bil.rol === "tam") {
@@ -806,13 +810,23 @@ function MetinParcasi({
                 if (!anlam) anlam = secenekler[0].anlam
                 if (!kavram) kavram = secenekler[0].kavram
               }
-              // Tam eşleşme yoksa EKLİ kelimede kökü ara (kelime bölünmeden, yalnız kök renkli)
-              const kok = (!anlam && !kavram && !secenekler && lugatAktif && !arapKelime && !hasHasiye) ? kokBul(temiz) : null
-              if (kok) { anlam = kok.anlam; kavram = kok.kavram }
+              // Tam eşleşme yoksa EKLİ kelimede kökü ara (kelime bölünmeden, yalnız kök renkli).
+              // Eşlemeli modda tahmin yok; sözün son kelimesinde yalnız sözün kendisi renklenir (ek değil).
+              let kok = null
+              if (es) {
+                if (es.son && lugatAktif) {
+                  const bas = (temiz.match(/^[^\p{L}]*/u) || [""])[0].length
+                  const n = bas + es.uzunluk
+                  if (n > 0 && n < temiz.length) kok = { son: n }
+                }
+              } else if (!anlamHaritasi) {
+                kok = (!anlam && !kavram && !secenekler && lugatAktif && !arapKelime && !hasHasiye) ? kokBul(temiz) : null
+                if (kok) { anlam = kok.anlam; kavram = kok.kavram }
+              }
               const lugatliMi = (anlam || kavram || secenekler) && lugatAktif
               const vurgulu  = vurgulananMi(si, ki)
-              const lgKey = (bil && bil.rol === "tam") ? `${sayfaNo}-${si}-c-${bil.grup}` : `${sayfaNo}-${si}-w-${ki}`
-              const altA = anlamHaritasi && anlamHaritasi.get(`${si}-${ki}`)
+              const lgKey = es ? `${sayfaNo}-e-${es.kok}` : (bil && bil.rol === "tam") ? `${sayfaNo}-${si}-c-${bil.grup}` : `${sayfaNo}-${si}-w-${ki}`
+              const altA = altAnlamGoster && es && es.ilk ? ilkAnlam(es.anlam) : null
               const kelimeEl = (
                 <span
                   className={lugatliMi ? "lugat-kelime" : ""}
@@ -824,6 +838,7 @@ function MetinParcasi({
                     // Birleşikte pop-up başlığı = EŞLEŞEN kısım (secenekler[0].kelime), tüm kelime değil
                     if (secenekler && secenekler.length > 1) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e, secenekler)
                     else if (secenekler) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e)
+                    else if (es) onKelimeTikla(es.soz, anlam, kavram, e)
                     else if (kok) onKelimeTikla(temiz.slice(0, kok.son), anlam, kavram, e)
                     else onKelimeTikla(temiz, anlam, kavram, e)
                   } }}
@@ -1242,19 +1257,22 @@ const kitap = kitaplar.find(k => k.id === id)
 // Lügat bu eserde kapalı (ör. dua mecmuaları: kitaplar.js → lugatYok)
 const lugatYok = !!(kitap && kitap.lugatYok)
 const lugatEtkin = lugatActive && !lugatYok
-// KELİME ALTINDA ANLAM (Risale) — ayar ortak, veri kitap açılınca ve ayar açıkken yüklenir
+// EŞLEMELİ LÜGAT + KELİME ALTINDA ANLAM (Risale) — veri lügat ya da alt anlam açıkken yüklenir;
+// yüklenince lügat bu eşlemeden çalışır (sözlükten kök tahmini yapılmaz)
 const anlamVar = RISALE_ANLAM.has(id)
 const altAnlamAcik = useAltAnlam()
+const anlamGerek = anlamVar && (altAnlamAcik || lugatEtkin)
 const [anlamVeri, setAnlamVeri] = useState(null)
 const [anlamHata, setAnlamHata] = useState(false)
 useEffect(() => {
-  setAnlamVeri(null); setAnlamHata(false)
-  if (!anlamVar || !altAnlamAcik) return
+  if (!anlamGerek) return
   let iptal = false
+  setAnlamHata(false)
   risaleAnlamYukle(id).then(v => { if (iptal) return; if (v) setAnlamVeri(v); else setAnlamHata(true) })
   return () => { iptal = true }
-}, [id, anlamVar, altAnlamAcik])
-const sayfaAltAnlam = (no) => (altAnlamAcik && anlamVeri ? sayfaAnlamlari(anlamVeri, no) : null)
+}, [id, anlamGerek])
+useEffect(() => { setAnlamVeri(null) }, [id])
+const sayfaEslemeli = (sf) => (anlamGerek && anlamVeri ? sayfaAnlamlari(anlamVeri, sf.sayfa, sf.metin) : null)
 const kitapIsaretleri = isaretler[id] || []
 
 // Son/Sık Okunanlar rafları için okuma kaydı
@@ -4982,7 +5000,8 @@ return (
                     metin={sayfa.metin}
                     sayfaNo={sayfa.sayfa}
                     lugatAktif={lugatEtkin}
-                    altAnlam={sayfaAltAnlam(sayfa.sayfa)}
+                    eslemeli={sayfaEslemeli(sayfa)}
+                    altAnlamGoster={altAnlamAcik}
                     kayitModu={kayitKonumModu}
                     onKelimeTikla={kelimeTikla}
                     aktifLugatKey={aktifLugatKey}
@@ -5097,7 +5116,8 @@ return (
                       metin={sayfa.metin}
                       sayfaNo={sayfa.sayfa}
                       lugatAktif={lugatEtkin}
-                      altAnlam={sayfaAltAnlam(sayfa.sayfa)}
+                      eslemeli={sayfaEslemeli(sayfa)}
+                      altAnlamGoster={altAnlamAcik}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={kelimeTikla}
                       aktifLugatKey={aktifLugatKey}

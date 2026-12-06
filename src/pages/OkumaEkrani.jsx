@@ -716,16 +716,74 @@ function MetinParcasi({
         const kelimeler = gosterilecek.replace(/\[\s*(\d+)\s*\]/g, "[$1]").split(" ")
         const kosu = arapKosulari(kelimeler)
         const arapYazi = { fontSize: `${fontSize + arapBoyut}px`, ...(arapcaFont ? { fontFamily: arapcaFont } : {}) }
-        // Koşu sarmalayıcısı; son kelimenin boşluğu dışarıda kalır (satır orada kırılabilsin)
+        // KELİME ALTINDA ANLAM öbekleri: sözün bütün kelimeleri tek parça, anlam öbeğin ortasında.
+        // ki → { son, anlam } (öbek bu satırda bitmiyorsa satır sonuna kadar)
+        const anlamGrup = new Map(), anlamGrupSon = new Set()
+        if (altAnlamGoster && anlamHaritasi) {
+          for (let ki = 0; ki < kelimeler.length; ki++) {
+            const e = anlamHaritasi.get(`${si}-${ki}`)
+            if (!e || !e.ilk) continue
+            let j = ki
+            if (!e.son) {
+              // noktalama jetonlarının eşlemesi yok; aynı sözün kelimeleri arasında atlanır
+              for (let k = ki + 1; k < kelimeler.length && k - ki <= 10; k++) {
+                const f = anlamHaritasi.get(`${si}-${k}`)
+                if (!f) continue
+                if (f.kok !== e.kok) break
+                j = k
+                if (f.son) break
+              }
+            }
+            anlamGrup.set(ki, { son: j, anlam: ilkAnlam(e.anlam) })
+            anlamGrupSon.add(j)
+            ki = j
+          }
+        }
+        // Anlam satırı öbeğin genişliğini artırmaz (width 0 + min-width 100%): kelime aralıkları
+        // olağan kalır, uzun anlam öbek genişliğinde alt satıra sarar.
+        const anlamSar = (dilim, anlam, key) => (
+          <span key={key} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "baseline", maxWidth: "100%" }}>
+            <span style={{ display: "block", whiteSpace: "nowrap" }}>{dilim}</span>
+            <span aria-hidden="true" data-secim-disi="" style={{ display: "flex", justifyContent: "center", width: 0, minWidth: "100%", pointerEvents: "none", userSelect: "none" }}>
+              <span style={{
+                fontSize: "0.56em", lineHeight: 1.15, marginTop: "-0.1em", textAlign: "center", whiteSpace: "normal",
+                // kısa kelimede anlam çok satıra bölünmesin: biraz taşabilir (genişlik etkilenmez)
+                flexShrink: 0, maxWidth: "max(100%, 6.5em)",
+                color: anlamRenk || theme.accent, fontStyle: "italic", letterSpacing: 0, wordSpacing: 0, opacity: 0.92,
+              }}>{anlam}</span>
+            </span>
+          </span>
+        )
+        // Arapça koşular ve anlam öbekleri sarılır; sarmalayıcının son boşluğu dışarıda kalır
+        // (satır orada kırılabilsin)
         const kosuSar = (ogeler) => {
-          if (!kosu.bas.size) return ogeler
+          if (!kosu.bas.size && !anlamGrup.size) return ogeler
+          const n = ogeler.length
+          const ic = (bas, son, kosuIci) => {
+            const o = []
+            for (let ki = bas; ki <= son; ki++) {
+              const g = anlamGrup.get(ki)
+              if (!g) { o.push(ogeler[ki]); continue }
+              const gs = Math.min(g.son, son)
+              o.push(anlamSar(ogeler.slice(ki, gs + 1), g.anlam, "ag" + ki))
+              if (gs < son || (!kosuIci && gs < n - 1)) o.push(" ")
+              ki = gs
+            }
+            return o
+          }
           const cikti = []
-          for (let ki = 0; ki < ogeler.length; ki++) {
+          for (let ki = 0; ki < n;) {
             const e = kosu.bas.get(ki)
-            if (e == null) { cikti.push(ogeler[ki]); continue }
-            cikti.push(<span key={"ak" + ki} style={ARAP_KOSU_STIL}>{ogeler.slice(ki, e + 1)}</span>)
-            if (e < ogeler.length - 1) cikti.push(" ")
-            ki = e
+            if (e != null) {
+              cikti.push(<span key={"ak" + ki} style={ARAP_KOSU_STIL}>{ic(ki, e, true)}</span>)
+              if (e < n - 1) cikti.push(" ")
+              ki = e + 1
+              continue
+            }
+            let son = ki
+            while (son + 1 < n && !kosu.bas.has(son + 1)) son++
+            cikti.push(...ic(ki, son, false))
+            ki = son + 1
           }
           return cikti
         }
@@ -801,7 +859,7 @@ function MetinParcasi({
               const temiz = kelime.replace(/⟦H(\d+)⟧/g, (_, n) => { hasNosRaw.push(n); return "" })
               const hasNos = [...new Set(hasNosRaw)]   // aynı haşiye tek işaret
               const hasHasiye = hasNos.length > 0
-              const bosluk = ki < kelimeler.length - 1 && !kosu.son.has(ki) ? " " : ""
+              const bosluk = ki < kelimeler.length - 1 && !kosu.son.has(ki) && !anlamGrupSon.has(ki) ? " " : ""
               const hasiyeEk = hasHasiye ? hasNos.map((n, hi) => (
                 hasiyeMap[n]
                   ? <HasiyeSup key={"h" + hi} metin={hasiyeMap[n]} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
@@ -873,22 +931,24 @@ function MetinParcasi({
               const lugatliMi = (anlam || kavram || secenekler) && lugatAktif
               const vurgulu  = vurgulananMi(si, ki)
               const lgKey = es ? `${sayfaNo}-e-${es.kok}` : (bil && bil.rol === "tam") ? `${sayfaNo}-${si}-c-${bil.grup}` : `${sayfaNo}-${si}-w-${ki}`
-              const altA = altAnlamGoster && es && es.ilk ? ilkAnlam(es.anlam) : null
+              const lugatTikla = (e) => { if (!vurguModu && !kayitModu && lugatliMi) {
+                basiliYak(lgKey)
+                // Birleşikte pop-up başlığı = EŞLEŞEN kısım (secenekler[0].kelime), tüm kelime değil
+                if (secenekler && secenekler.length > 1) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e, secenekler)
+                else if (secenekler) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e)
+                else if (es) onKelimeTikla(es.soz, anlam, kavram, e)
+                else if (kok) onKelimeTikla(temiz.slice(0, kok.son), anlam, kavram, e)
+                else onKelimeTikla(temiz, anlam, kavram, e)
+              } }
+              // Çok kelimeli öbekte ("Kadîr-i Rahîm") aradaki boşluk da öbeğe ait: dokununca aynı lügat
+              const grupDevam = lugatliMi && ((es && !es.son) || (bil && bil.rol === "tam"))
               const kelimeEl = (
                 <span
                   className={lugatliMi ? "lugat-kelime" : ""}
                   data-vurgu={vurgulu ? vurgulu.id : undefined}
                   onMouseDown={e => kelimeMouseDown(si, ki, e)}
                   onMouseUp={() => kelimeMouseUp(si, ki)}
-                  onClick={e => { if (!vurguModu && !kayitModu && lugatliMi) {
-                    basiliYak(lgKey)
-                    // Birleşikte pop-up başlığı = EŞLEŞEN kısım (secenekler[0].kelime), tüm kelime değil
-                    if (secenekler && secenekler.length > 1) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e, secenekler)
-                    else if (secenekler) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e)
-                    else if (es) onKelimeTikla(es.soz, anlam, kavram, e)
-                    else if (kok) onKelimeTikla(temiz.slice(0, kok.son), anlam, kavram, e)
-                    else onKelimeTikla(temiz, anlam, kavram, e)
-                  } }}
+                  onClick={lugatTikla}
                   style={{
                     ...(vurgulu ? { background: vurgulu.renk } : basiliZemin(lgKey)),
                     borderRadius: vurgulu ? "2px" : "0",
@@ -903,13 +963,15 @@ function MetinParcasi({
                   {/* Boşluğu vurgulanan kelimenin içine al ki ardışık vurgular birleşsin */}
                   {kok
                     ? <><span style={{ color: lugatRenk }}>{temiz.slice(0, kok.son)}</span>{temiz.slice(kok.son)}</>
-                    : temiz}{(hasHasiye || altA) ? "" : bosluk}
+                    : temiz}{hasHasiye ? "" : bosluk}
                 </span>
               )
               return (
               <span key={ki}>
-                {altA ? altAnlamli(altA, kelimeEl) : kelimeEl}
-                {hasiyeEk}{(hasHasiye || altA) ? bosluk : ""}
+                {kelimeEl}
+                {hasiyeEk}{hasHasiye ? (grupDevam && bosluk
+                  ? <span onClick={lugatTikla} style={{ cursor: vurguModu ? "text" : "pointer", userSelect: "text", ...(vurgulu ? {} : basiliZemin(lgKey)) }}>{bosluk}</span>
+                  : bosluk) : ""}
               </span>
             )
             }))}

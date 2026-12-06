@@ -11,6 +11,7 @@
    Şerit 12 yazı eni uzunluğunda ve 3 çeşidi var (âyete göre seçilir) → her yer aynı görünmez.
    Desen kelimeden kelimeye kesilmesin diye her kelime şeridi kendi satırdaki yerine göre
    kaydırır (MushafKelime: background-position = -offsetLeft) → satır boyunca tek dal.
+   dalDikey: aynı dal dik olarak; vurgulu öğelerin sol kenarındaki çentik yerine (DalCentik).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { cicekRenkleri } from "../components/CiniAyetRozeti"
@@ -84,9 +85,28 @@ const bellek = new Map()
 /** renk: rozet dalı rengi (âyet no rengi) · zemin / yazi: tema renkleri · cesit: 0..DAL_CESIT-1
     hareket: salınım → data URI */
 export function dalSeridi(renk, zemin, yazi, cesit = 0, hareket = false) {
-  const anahtar = `${renk}|${zemin}|${yazi}|${cesit}|${hareket ? 1 : 0}`
+  return svgUri(`y|${renk}|${zemin}|${yazi}|${cesit}|${hareket ? 1 : 0}`, () =>
+    // preserveAspectRatio none: piksele yuvarlanan karo boyunda kenarlarda boşluk kalmasın
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' preserveAspectRatio='none'>`
+    + dalIcerik(renk, zemin, yazi, cesit, hareket) + `</svg>`)
+}
+
+/** Aynı dalın dikey şeridi (eni H, boyu W birim) — vurgulu öğenin solundaki "çentik" (DalCentik) */
+export function dalDikey(renk, zemin, yazi, cesit = 0, hareket = false) {
+  return svgUri(`d|${renk}|${zemin}|${yazi}|${cesit}|${hareket ? 1 : 0}`, () =>
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${H} ${W}' preserveAspectRatio='none'>`
+    + `<g transform='translate(${H} 0) rotate(90)'>${dalIcerik(renk, zemin, yazi, cesit, hareket)}</g></svg>`)
+}
+
+function svgUri(anahtar, kur) {
   const hazir = bellek.get(anahtar)
   if (hazir) return hazir
+  const v = `data:image/svg+xml;utf8,${encodeURIComponent(kur())}`
+  bellek.set(anahtar, v)
+  return v
+}
+
+function dalIcerik(renk, zemin, yazi, cesit, hareket) {
   const c = {
     ...cicekRenkleri(renk, zemin, yazi),                // çiçek renkleri
     dal: renk, yaprak: renk, yaprakAcik: karis(renk, zemin, 62),
@@ -136,12 +156,7 @@ export function dalSeridi(renk, zemin, yazi, cesit = 0, hareket = false) {
     else if (r < 0.65) { const [x, y] = nokta(i, 0.82); alt += filiz(x, y, s, c) }
   }
   const susler = alt + ust
-  // preserveAspectRatio none: piksele yuvarlanan karo boyunda kenarlarda boşluk kalmasın
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${W} ${H}' preserveAspectRatio='none'>`
-    + `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.05' stroke-linecap='round' opacity='.85'/>`
-    + `<g opacity='.92'>${susler}</g></svg>`
   salRnd = null
-  const v = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
-  bellek.set(anahtar, v)
-  return v
+  return `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.05' stroke-linecap='round' opacity='.85'/>`
+    + `<g opacity='.92'>${susler}</g>`
 }

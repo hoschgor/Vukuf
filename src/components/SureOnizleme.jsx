@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { BookOpen, Minimize2 } from "lucide-react"
 import { mushafYukle, mealYukle, ayetMetni } from "../data/odak"
 import AyetRozeti from "./AyetRozeti"
+import DalCentik from "./DalCentik"
 
 /** sure: { no, ad } · ayet: başlangıç âyeti (yoksa 1) · ayetSayisi · onKucult · onAc(ayetNo) */
 export default function SureOnizleme({ theme, sure, ayet, ayetSayisi, onKucult, onAc, isMobile }) {
@@ -84,9 +85,10 @@ export default function SureOnizleme({ theme, sure, ayet, ayetSayisi, onKucult, 
           return (
             <div key={no} data-ayet-no={no} onClick={() => { if (no !== secili) kaydirma.current = false; setSecili(no); setGirdi(String(no)) }}
               style={{
-                padding: "8px 10px", margin: "0 0 6px", borderRadius: "10px", cursor: "pointer",
-                background: bu ? `${ac}14` : "transparent", boxShadow: bu ? `inset 3px 0 0 ${ac}` : "none",
+                position: "relative", padding: "8px 10px 8px 18px", margin: "0 0 6px", borderRadius: "10px", cursor: "pointer",
+                background: bu ? `${ac}14` : "transparent",
               }}>
+              {bu && <DalCentik en={11} sol={2} tohum={no} />}
               {ar && (
                 <p lang="ar" dir="rtl" style={{ margin: 0, textAlign: "right", fontFamily: "'KFGQPC Uthmanic', serif", fontSize: isMobile ? "23px" : "26px", lineHeight: 2, color: theme.text }}>
                   {ar}{" "}

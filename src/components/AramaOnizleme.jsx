@@ -13,6 +13,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { BookOpen, Minimize2, Eye } from "lucide-react"
+import DalCentik from "./DalCentik"
 
 const EK = 2                 // kenara yaklaşınca eklenen sayfa sayısı
 const KENAR_PX = 260         // kenara bu kadar yaklaşınca yeni sayfa gelir
@@ -23,10 +24,11 @@ function Satir({ metin, bul, hedef, theme }) {
   return (
     <p dir="auto" data-hedef={hedef ? "1" : undefined}
       style={{
-        margin: "0 0 0.55em", padding: hedef ? "4px 8px" : 0, borderRadius: "8px",
+        position: hedef ? "relative" : undefined,
+        margin: "0 0 0.55em", padding: hedef ? "4px 8px 4px 18px" : 0, borderRadius: "8px",
         background: hedef ? `${theme.accent}14` : "transparent",
-        boxShadow: hedef ? `inset 3px 0 0 ${theme.accent}` : "none",
       }}>
+      {hedef && <DalCentik en={11} sol={2} ust={3} alt={3} />}
       {m ? (
         <>
           {metin.slice(0, m.bas)}

@@ -16,6 +16,7 @@ import { themes } from "../styles/themes"
 import { useGecmisAyari, gecmisOku, useGecmisBayragi, OKUNAN_SAYFA_AYAR, GECEN_SURE_AYAR } from "../data/gecmis"
 import YardimPaneli from "./YardimPaneli"
 import { useKitaplikModu, modYaz, secimYaz, hapYaz, modOzeti, ModKartlari, EserSecici, OkumaModuSecici, okumaModuOku, okumaModuYaz } from "./KitaplikModu"
+import DalCentik from "./DalCentik"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AYARLARIN TEK KAPIDA TOPLANMASI (24 Eylül 2026)
@@ -829,14 +830,15 @@ export default function Navbar() {
                       display: "flex",
                       alignItems: "center",
                       gap: "12px",
-                      padding: "14px 20px",
+                      padding: "14px 20px 14px 23px",
+                      position: "relative",
                       color: isActive ? theme.accent : theme.text,
                       background: isActive ? `${theme.accent}15` : "transparent",
-                      borderLeft: isActive ? `3px solid ${theme.accent}` : "3px solid transparent",
                       fontSize: "15px",
                       transition: "all 0.2s",
                     }}
                   >
+                    {isActive && <DalCentik renk={theme.accent} en={10} sol={2} ust={4} alt={4} />}
                     <Icon size={18} />
                     {label}
                   </Link>

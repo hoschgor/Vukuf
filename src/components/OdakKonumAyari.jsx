@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X, RotateCcw, Check } from "lucide-react"
 import { useOdak, konumAyarla, KONUM_VARSAYILAN, KONUM_SINIR } from "../data/odak"
+import DalCentik from "./DalCentik"
 
 export default function OdakKonumAyari({ acik, kapat, theme }) {
   const { konum } = useOdak()
@@ -80,9 +81,10 @@ export default function OdakKonumAyari({ acik, kapat, theme }) {
             <div style={{ position: "absolute", left: "-4px", right: "-4px", top: `${EK + deger * Y}px`, height: 0, borderTop: `1px dashed ${ac}` }} />
             <div style={{
               position: "absolute", left: "6px", right: "6px", top: `${EK + deger * Y}px`, height: "44px",
-              borderRadius: "8px", background: `linear-gradient(${ac}24, ${ac}24), ${theme.background}`, boxShadow: `inset 3px 0 0 ${ac}`, border: `1px solid ${ac}88`,
+              borderRadius: "8px", background: `linear-gradient(${ac}24, ${ac}24), ${theme.background}`, border: `1px solid ${ac}88`,
               display: "flex", alignItems: "center", justifyContent: "center", transition: surukRef.current ? "none" : "top .2s ease",
             }}>
+              <DalCentik en={9} sol={1} ust={3} alt={3} />
               <span style={{ fontSize: "10px", fontWeight: 700, color: ac, textAlign: "center", lineHeight: 1.25 }}>okunan âyet<br /><span style={{ fontWeight: 500 }}>başı çizgide</span></span>
             </div>
           </div>

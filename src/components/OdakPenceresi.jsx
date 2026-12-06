@@ -28,6 +28,7 @@ import { useOynatici } from "../data/oynatici"
 import { sesliOkuyucu, sesKilidiAc } from "../data/sesliOkuma"
 import { sureAdi } from "../data/sureAdlari"
 import AyetRozeti from "./AyetRozeti"
+import DalCentik, { dalTohum } from "./DalCentik"
 import {
   useOdak, odakAc, odakKapat, disaridaAyarla, hizayaGetir, odakBandi, mushafYukle, mealYukle, ayetMetni,
   BOYUT_ANAHTAR, GORUNUM_ANAHTAR,
@@ -186,12 +187,14 @@ function Oge({ anahtar, aktif, gecti, children }) {
   const ac = theme.accent
   return (
     <div data-odak={anahtar} style={{
-      position: "relative", padding: "14px 16px", margin: "4px 0", borderRadius: "14px",
+      position: "relative", padding: "14px 16px 14px 20px", margin: "4px 0", borderRadius: "14px",
       background: aktif ? `${ac}10` : "transparent",
-      boxShadow: aktif ? `inset 3px 0 0 ${ac}` : "none",
       opacity: aktif ? 1 : gecti ? 0.38 : 0.55,
-      transition: "opacity .8s ease, background .8s ease, box-shadow .8s ease",
-    }}>{children}</div>
+      transition: "opacity .8s ease, background .8s ease",
+    }}>
+      {aktif && <DalCentik en={13} sol={2} ust={8} alt={8} tohum={dalTohum(anahtar)} />}
+      {children}
+    </div>
   )
 }
 

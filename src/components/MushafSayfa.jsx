@@ -17,6 +17,7 @@ import OkunanDalSusu from "./OkunanDalSusu"
 import kelimeAnlam from "../data/kelime-anlam.json"
 import ayetMeal from "../data/ayet-meal.json"
 import { okumaRenkleri, ayetRengi } from "../data/mealGorunum"
+import DalCentik from "./DalCentik"
 // GEÇİCİ — dönme teşhisi sayacı (ölçüm bitince silinecek)
 // import { SAYAC as DONME_SAYAC } from "../data/donmeTeshis"   // ⏸ dönme teşhisi (yorumda)
 
@@ -413,14 +414,17 @@ function MushafSayfa({
           const m = ayetMeal[grup.sure.id]?.[grup.ayetNo]
           if (!m) return null
           const ar = ayetRenk(grup.sure.id, grup.ayetNo)
+          const dalEn = Math.max(9, Math.round(fontSize * 0.34))
           return (
             <div key={`meal-${grup.sure.id}-${grup.ayetNo}`} className="vk-ayet-meal-alt" style={{
+              position: "relative",
               direction: "ltr", textAlign: "left", width: "100%", boxSizing: "border-box",
               fontFamily: "'SouvenirDemi', Georgia, serif", fontSize: `${Math.max(12, Math.round(fontSize * 0.56))}px`,
               lineHeight: 1.6, color: ar || theme.textSecondary, whiteSpace: "pre-line",
-              margin: `${-fontSize * 0.05}px 0 ${fontSize * 0.45}px`, padding: `${fontSize * 0.2}px ${fontSize * 0.35}px`,
-              borderInlineStart: `2px solid ${ar || theme.ayetNoRengi || theme.accent}${ar ? "aa" : "55"}`, background: `${ar || theme.accent}${ar ? "0d" : "08"}`, borderRadius: "0 8px 8px 0",
+              margin: `${-fontSize * 0.05}px 0 ${fontSize * 0.45}px`, padding: `${fontSize * 0.2}px ${fontSize * 0.35}px ${fontSize * 0.2}px ${dalEn + 7}px`,
+              background: `${ar || theme.accent}${ar ? "0d" : "08"}`, borderRadius: "8px",
             }}>
+              <DalCentik renk={ar || undefined} en={dalEn} sol={1} ust={3} alt={3} tohum={grup.ayetNo} style={ar ? undefined : { opacity: 0.7 }} />
               <span style={{ fontWeight: 700, color: ar || theme.ayetNoRengi || theme.accent, marginRight: "6px", fontSize: "0.9em" }}>{grup.ayetNo}.</span>{m}
             </div>
           )

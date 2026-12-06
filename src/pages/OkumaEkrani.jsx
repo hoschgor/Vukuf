@@ -6,6 +6,7 @@ import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
 import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi } from "../data/risaleAnlam"
+import { kavramRengi } from "../styles/themes"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
@@ -112,6 +113,7 @@ const PALET_ALANLARI = [
   { key: "textSecondary",label: "İkincil Yazı" },
   { key: "accent",       label: "Vurgu Rengi" },
   { key: "lugatHighlight",label: "Lügat Rengi" },
+  { key: "kavramHighlight",label: "Kavram Rengi" },
   { key: "border",       label: "Kenarlık Rengi" },
 ]
 
@@ -295,6 +297,7 @@ function kokBul(kelime) {
   KOK_ONBELLEK.set(kelime, sonuc)
   return sonuc
 }
+const kavramVarMi = (k) => (Array.isArray(k) ? k.length > 0 : !!k)
 function kavramAra(kelime) {
   const temiz = kelime.replace(/İ/g, "i").toLowerCase().replace(/[.,!?;:'"()\[\]]/g, "").trim()
   if (!temiz || STOPKELIMELER.has(temiz)) return null
@@ -515,7 +518,7 @@ function MetinParcasi({
   theme, fontSize, baslikBoyutu = 2, hizalama, metinFont, arapcaFont, arapBoyut = 6,
   vurguModu, vurguRengi, sayfaVurgulari, onVurguEkle, duzenleMod, onVurguKelimeSil,
   dipnotlar, satirAraligi = 1.9, harfAraligi = 0, kelimeAraligi = 0, onDipnotTikla,
-  basliklar, baslikFont, ortala = false, lugatRenk, arapRenk, hasiyeler, hafif = false,
+  basliklar, baslikFont, ortala = false, lugatRenk, kavramRenk, arapRenk, hasiyeler, hafif = false,
   // ZORUNLU ORTALAMA — yalnız Risale eserlerinde. Risale metinlerinde ⟦C⟧ ön eki künye,
   // imza ve ayraç satırları için konmuştu; oradaki ortalama metnin bir parçası. Risale
   // HARİCİ eserlerde ise bu, çerçeve oturana kadar konmuş bir iskeleydi ve kullanıcının
@@ -547,12 +550,12 @@ function MetinParcasi({
   // skipInk:none → g/y gibi inen harflerde çizgi kesilmez.
   // Zemin, satır sonunda bölünen kelimede de düzgün dursun diye box-decoration-break:clone.
   // Dolgu/kenarlık YOK: sayfa akışını kaydırmasın (vurgu açılıp kapanırken metin oynamasın).
-  const basiliZemin = (key) => (vurguluMu(key)
+  const basiliZemin = (key, renk = lugatRenk) => (vurguluMu(key)
     ? {
-        textDecoration: "underline", textDecorationColor: lugatRenk,
+        textDecoration: "underline", textDecorationColor: renk,
         textUnderlineOffset: "0.18em", textDecorationThickness: "1.5px",
         textDecorationSkipInk: "none", WebkitTextDecorationSkipInk: "none",
-        background: lugatZemin(lugatRenk), borderRadius: "3px",
+        background: lugatZemin(renk), borderRadius: "3px",
         boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone",
       }
     : null)
@@ -884,11 +887,12 @@ function MetinParcasi({
                 const on = temiz.slice(0, bil.kesim)
                 const kalan = temiz.slice(bil.kesim)
                 const lgKey = `${sayfaNo}-${si}-c-${bil.grup}`   // satır+grup: benzersiz
+                const ekRenk = kavramVarMi(bil.secenekler[0].kavram) ? (kavramRenk || lugatRenk) : lugatRenk
                 const ekEl = (
                   <span>
                     <span className="lugat-kelime"
                       onClick={e => { if (!vurguModu && !kayitModu) { basiliYak(lgKey); birlesikTikla(bil.secenekler, e) } }}
-                      style={{ color: lugatRenk, cursor: vurguModu ? "text" : "pointer", userSelect: "text", ...basiliZemin(lgKey) }}>
+                      style={{ color: ekRenk, cursor: vurguModu ? "text" : "pointer", userSelect: "text", ...basiliZemin(lgKey, ekRenk) }}>
                       {on}
                     </span>
                     {kalan && <span style={{ color: "inherit" }}>{kalan}</span>}
@@ -929,6 +933,8 @@ function MetinParcasi({
                 if (kok) { anlam = kok.anlam; kavram = kok.kavram }
               }
               const lugatliMi = (anlam || kavram || secenekler) && lugatAktif
+              // Kavramı olan kelime lügatten ayrı renkte
+              const kelimeRenk = kavramVarMi(kavram) ? (kavramRenk || lugatRenk) : lugatRenk
               const vurgulu  = vurgulananMi(si, ki)
               const lgKey = es ? `${sayfaNo}-e-${es.kok}` : (bil && bil.rol === "tam") ? `${sayfaNo}-${si}-c-${bil.grup}` : `${sayfaNo}-${si}-w-${ki}`
               const lugatTikla = (e) => { if (!vurguModu && !kayitModu && lugatliMi) {
@@ -950,9 +956,9 @@ function MetinParcasi({
                   onMouseUp={() => kelimeMouseUp(si, ki)}
                   onClick={lugatTikla}
                   style={{
-                    ...(vurgulu ? { background: vurgulu.renk } : basiliZemin(lgKey)),
+                    ...(vurgulu ? { background: vurgulu.renk } : basiliZemin(lgKey, kelimeRenk)),
                     borderRadius: vurgulu ? "2px" : "0",
-                    color: arapKelime ? arapRenk : (lugatliMi && !kok ? lugatRenk : "inherit"),
+                    color: arapKelime ? arapRenk : (lugatliMi && !kok ? kelimeRenk : "inherit"),
                     borderBottom: "none",
                     cursor: vurguModu ? "text" : (lugatliMi ? "pointer" : "default"),
                     padding: vurgulu ? "0 1px" : "0",
@@ -962,7 +968,7 @@ function MetinParcasi({
                 >
                   {/* Boşluğu vurgulanan kelimenin içine al ki ardışık vurgular birleşsin */}
                   {kok
-                    ? <><span style={{ color: lugatRenk }}>{temiz.slice(0, kok.son)}</span>{temiz.slice(kok.son)}</>
+                    ? <><span style={{ color: kelimeRenk }}>{temiz.slice(0, kok.son)}</span>{temiz.slice(kok.son)}</>
                     : temiz}{hasHasiye ? "" : bosluk}
                 </span>
               )
@@ -970,7 +976,7 @@ function MetinParcasi({
               <span key={ki}>
                 {kelimeEl}
                 {hasiyeEk}{hasHasiye ? (grupDevam && bosluk
-                  ? <span onClick={lugatTikla} style={{ cursor: vurguModu ? "text" : "pointer", userSelect: "text", ...(vurgulu ? {} : basiliZemin(lgKey)) }}>{bosluk}</span>
+                  ? <span onClick={lugatTikla} style={{ cursor: vurguModu ? "text" : "pointer", userSelect: "text", ...(vurgulu ? {} : basiliZemin(lgKey, kelimeRenk)) }}>{bosluk}</span>
                   : bosluk) : ""}
               </span>
             )
@@ -1435,6 +1441,8 @@ const baslikFont = risaleEseri ? "LivaNur, serif" : metinFont
 const [arapcaRenk, setArapcaRenk] = useState(() => localStorage.getItem("vukuf-arapca-renk") || "")
 const [lugatRenkOzel, setLugatRenkOzel] = useState(() => localStorage.getItem("vukuf-lugat-renk") || "")
 const lugatRenk = lugatRenkOzel || theme.lugatHighlight   // Latin lügat kelimeleri rengi
+const kavramRenk = kavramRengi(theme)                       // kavramı olan kelimeler
+const paletTaban = (k) => (k === "kavramHighlight" ? kavramRengi(theme) : theme[k])
 const arapRenk  = arapcaRenk || theme.arabicHighlight     // Arapça-yazı rengi (ayrı)
 
 // ── Scroll
@@ -3335,6 +3343,20 @@ const renklendirmeIcerik = () => (
         )}
       </div>
     </div>
+
+    {/* Kavram rengi — kavram açıklaması olan kelimeler */}
+    <div className="yp-renk" style={{ marginTop: "10px" }}>
+      <div style={{ fontSize: "11px", color: theme.textSecondary, marginBottom: "8px", letterSpacing: "1px" }}>KAVRAM RENGİ</div>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <input type="color" value={kavramRenk}
+          onChange={e => temaRenkYaz("kavramHighlight", e.target.value)}
+          style={{ width: "40px", height: "28px", border: `1px solid ${theme.border}`, borderRadius: "6px", background: theme.background, cursor: "pointer", padding: "2px" }} />
+        <span style={{ flex: 1, fontSize: "12px", color: kavramRenk }}>tevhid · haşir · nübüvvet</span>
+        {ozelMi(currentTheme) && theme.kavramHighlight && theme.kavramHighlight !== kavramRengi({ ...theme, kavramHighlight: null }) && (
+          <button onClick={() => temaRenkYaz("kavramHighlight", kavramRengi({ ...theme, kavramHighlight: null }))} title="Temaya sıfırla" style={{ fontSize: "11px", color: theme.textSecondary, background: "none", border: "none", cursor: "pointer" }}>Sıfırla</button>
+        )}
+      </div>
+    </div>
   </>
 )
 
@@ -4018,7 +4040,7 @@ const OzelTemaPanel = ozelTemaPanelAcik && (
                   width: "32px",
                   height: "32px",
                   borderRadius: "24px",
-                  background: ozelRenkler[palet.key] || theme[palet.key] || "#888",
+                  background: ozelRenkler[palet.key] || paletTaban(palet.key) || "#888",
                   border: `2px solid ${aktifRenk === palet.key ? theme.accent : theme.border}`,
                   cursor: "pointer",
                   flexShrink: 0,
@@ -4028,7 +4050,7 @@ const OzelTemaPanel = ozelTemaPanelAcik && (
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: "13px", color: theme.text }}>{palet.label}</div>
                 <div style={{ fontSize: "11px", color: theme.textSecondary }}>
-                  {ozelRenkler[palet.key] || theme[palet.key]}
+                  {ozelRenkler[palet.key] || paletTaban(palet.key)}
                 </div>
               </div>
             </div>
@@ -4037,7 +4059,7 @@ const OzelTemaPanel = ozelTemaPanelAcik && (
               <div style={{ marginTop: "8px", marginLeft: "48px" }}>
                 <input
                   type="color"
-                  value={ozelRenkler[palet.key] || theme[palet.key] || "#000000"}
+                  value={ozelRenkler[palet.key] || paletTaban(palet.key) || "#000000"}
                   onChange={(e) => setOzelRenkler(prev => ({ ...prev, [palet.key]: e.target.value }))}
                   style={{
                     width: "100%",
@@ -5146,7 +5168,7 @@ return (
                     baslikFont={baslikFont}
                     ortala={risaleEseri && sayfa.sayfa === 1 && (sayfa.metin || "").split("\n").filter(l => l.trim() && !l.startsWith("§")).length <= 6}
                     zorunluOrtalama={risaleEseri}
-                    lugatRenk={lugatRenk}
+                    lugatRenk={lugatRenk} kavramRenk={kavramRenk}
                     arapRenk={arapRenk}
                     hasiyeler={sayfa.hasiyeler}
                   />
@@ -5262,7 +5284,7 @@ return (
                       baslikFont={baslikFont}
                       ortala={risaleEseri && sayfa.sayfa === 1 && (sayfa.metin || "").split("\n").filter(l => l.trim() && !l.startsWith("§")).length <= 6}
                       zorunluOrtalama={risaleEseri}
-                      lugatRenk={lugatRenk}
+                      lugatRenk={lugatRenk} kavramRenk={kavramRenk}
                       arapRenk={arapRenk}
                       hasiyeler={sayfa.hasiyeler}
                     />

@@ -15,9 +15,10 @@ import { useSyncExternalStore } from "react"
 
 const ANAHTAR = "vukuf-hap-gorunum"
 export const KAYBOLMA_SURELERI = [3, 5, 8, 15, 30]
+// Varsayılan: iki düğme de açık ve 8 sn sonra kendiliğinden kaybolur (geri dön açık/kapalı: donusNoktalari.js, varsayılan açık)
 const VARSAYILAN = {
-  kopru: { acik: true, sureli: false, sure: 8 },
-  geri: { sureli: false, sure: 8 },
+  kopru: { acik: true, sureli: true, sure: 8 },
+  geri: { sureli: true, sure: 8 },
 }
 const duzelt = (v) => {
   const x = v && typeof v === "object" ? v : {}

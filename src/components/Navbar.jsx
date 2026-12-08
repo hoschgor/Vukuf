@@ -1,12 +1,14 @@
-import { useRef, useState } from "react"
+import { useRef, useState, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2 } from "lucide-react"
 import { useApp, ozelMi } from "../AppContext"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import IosSwitch from "./IosSwitch"
 import AltSayfa from "./AltSayfa"
-import VeriAyarlari from "./VeriAyarlari"
 import Katlanir from "./Katlanir"
+// Yardım ve Veriler yalnız açılınca gerekiyor: uygulama açılışındaki ana paketten çıkarıldı
+const YardimPaneli = lazy(() => import("./YardimPaneli"))
+const VeriAyarlari = lazy(() => import("./VeriAyarlari"))
 import DugmeBoyutuAyari from "./DugmeBoyutuAyari"
 import { useHapOlcegi, useOlcekAyari } from "../data/arayuzOlcegi"
 import { saatSeridiOku, saatSeridiYaz } from "../data/saatSeridi"
@@ -14,7 +16,6 @@ import TemaSecici, { TemaOnizlemesi } from "./TemaSecici"
 import { ypDegisken } from "./yatayDuzen"
 import { themes } from "../styles/themes"
 import { useGecmisAyari, gecmisOku, useGecmisBayragi, OKUNAN_SAYFA_AYAR, GECEN_SURE_AYAR } from "../data/gecmis"
-import YardimPaneli from "./YardimPaneli"
 import { useKitaplikModu, modYaz, secimYaz, hapYaz, modOzeti, ModKartlari, EserSecici, OkumaModuSecici, okumaModuOku, okumaModuYaz } from "./KitaplikModu"
 import DalCentik from "./DalCentik"
 
@@ -365,7 +366,7 @@ export default function Navbar() {
       </nav>
 
       {/* ═══ YARDIM PANELİ ════════════════════════════════════════════════ */}
-      {yardimAcik && <YardimPaneli kapat={() => setYardimAcik(false)} theme={theme} />}
+      {yardimAcik && <Suspense fallback={null}><YardimPaneli kapat={() => setYardimAcik(false)} theme={theme} /></Suspense>}
 
       {/* ═══ AYARLAR PANELİ ═══════════════════════════════════════════════ */}
       {ayarlarAcik && (
@@ -623,7 +624,7 @@ export default function Navbar() {
             ozet="yedek · sıfırla"
             {...kapak("veriler")}
           >
-            <VeriAyarlari theme={theme} />
+            <Suspense fallback={null}><VeriAyarlari theme={theme} /></Suspense>
           </Katlanir>
 
           </div>

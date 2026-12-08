@@ -35,7 +35,7 @@
      de çalışır ama eski varlıklar önbellekte birikir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const SURUM = "08-12-2026-2"
+const SURUM = "09-12-2026-1"
 
 const KABUK = `vukuf-kabuk-${SURUM}`
 const VARLIK = `vukuf-varlik-${SURUM}`
@@ -267,18 +267,30 @@ function sunucudaYok(adres, y) {
   return VERI_DESENI.test(yol) && tur.includes("text/html")
 }
 
-// Gezinme: önce ağ, olmazsa önbellek. Çevrimiçiyken daima en yeni kabuk.
-async function agOnce(istek) {
+/* Gezinme: önce ağ, ama saklı kabuk varsa en çok KABUK_BEKLE kadar beklenir. İnternet zayıfken
+   ağ isteği uzun süre asılı kalıyor, uygulama siyah ekranda bekliyordu; artık süre dolunca saklı
+   kabukla hemen açılır, ağdan gelen yanıt arkada kabuğu tazeler (bir sonraki açılışta o kullanılır).
+   Hızlı bağlantıda davranış aynı: en yeni kabuk. */
+const KABUK_BEKLE = 900
+async function agOnce(istek, olay) {
+  const agdan = fetch(istek)
+    .then(yonlendirmesiz)
+    .then(async (y) => {
+      if (saklanabilir(y)) {
+        const k = await caches.open(KABUK)
+        // İki anahtarla birden saklanıyor: hangi adresle açılırsa açılsın bulunsun.
+        await Promise.all([k.put("/", y.clone()), k.put("/index.html", y.clone())])
+      }
+      return y
+    })
+  const sakli = await kabukBul(istek)
+  if (sakli) {
+    if (olay) olay.waitUntil(agdan.catch(() => null))
+    const y = await Promise.race([agdan.catch(() => null), uyu(KABUK_BEKLE).then(() => null)])
+    return y || sakli
+  }
   try {
-    const ham = await fetch(istek)
-    const y = await yonlendirmesiz(ham)
-    if (saklanabilir(y)) {
-      const k = await caches.open(KABUK)
-      // İki anahtarla birden saklanıyor: hangi adresle açılırsa açılsın bulunsun.
-      k.put("/", y.clone())
-      k.put("/index.html", y.clone())
-    }
-    return y
+    return await agdan
   } catch {
     const bulunan = await kabukBul(istek)
     if (bulunan) return bulunan
@@ -346,7 +358,7 @@ self.addEventListener("fetch", (olay) => {
   // Diğer dış kaynaklar (ör. qurancdn kelime sesi) dokunulmadan geçiyor.
   if (url.origin !== self.location.origin) return
 
-  if (istek.mode === "navigate") { olay.respondWith(agOnce(istek)); return }
+  if (istek.mode === "navigate") { olay.respondWith(agOnce(istek, olay)); return }
   // Parça listesi her zaman ağdan (veri önbelleğine girip bayatlamasın)
   if (url.pathname === LISTE) return
   // Uygulama ayar dosyası her zaman ağdan (bkz. VERI_DESENI notu)

@@ -1,5 +1,4 @@
-import KuranOkuma from "./KuranOkuma"
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react"
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo, lazy, Suspense } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
@@ -15,7 +14,6 @@ import PaylasimPenceresi, { PaylasimNotu } from "../components/PaylasimPenceresi
 import { dokunulanSecim, cumleyeGenislet, araligiKutula } from "../data/paylasimSecim"
 import { sesKilidiAc, sesliOkuyucu } from "../data/sesliOkuma"
 import { ICINDEKILER_SIRALARI, ICINDEKILER_SIRA_ANAHTAR, agaciSirala, agaciDizinle, siraOku, siraYaz } from "../data/sureSirasi"
-import lugatVerisi from "../data/lugat.json"
 /* ── risale-lugat.json IMPORT'U KALDIRILDI (24 Eylül 2026) ──────────────────
    `veri_denetim.py --ikizler` iki dosyanın sha256'sının AYNI olduğunu gösterdi:
    src/data/lugat.json ve src/data/risale-lugat.json BAYT BAYT aynı (42.288 kayıt).
@@ -26,8 +24,10 @@ import lugatVerisi from "../data/lugat.json"
    NOT: İleride gerçekten ayrı bir Risale lügatı üretilirse (ör. şu an
    public/risale/lugat/risale-lugat.json'da duran 4,55 MB'lık sürüm) import
    geri eklenir ve aşağıdaki satıra `|| risaleLugat[temiz]` yazılır. */
-import kavramlarVerisi from "../data/kavramlar.json"
 import KitapAyraci from "../components/KitapAyraci"
+// Kur'ân ekranı yalnız kitap kimliği "kuran" ise gerekiyor; büyük parçası (kelime anlamları,
+// Arapça lügat) her eser açılışında indirilip ayrıştırılmasın diye tembel
+const KuranOkuma = lazy(() => import("./KuranOkuma"))
 import { DuzenleDugmesi, KayitSatiri, YerineKoySorusu } from "../components/KayitOgeleri"
 import SayfaFarkiBildirimi, { sayfaFarkiOlustur } from "../components/SayfaFarkiBildirimi"
 import YuklemeEkrani from "../components/YuklemeEkrani"
@@ -229,6 +229,15 @@ const STOPKELIMELER = new Set([
   "o", "bu", "şu", "bir", "en", "çok", "daha", "her", "hem", "ne", "ise",
   "ki,", "de,", "da,",
 ])
+/* LÜGAT VE KAVRAM VERİSİ TEMBEL (≈4 MB): eser açılışında ilk sayfanın çizilmesini beklemesin.
+   Modül yüklenir yüklenmez arkada inmeye başlar; gelince sayfalar lugatSurum ile yeniden çizilir. */
+let lugatVerisi = {}, kavramlarVerisi = {}, lugatHazir = false
+const lugatYuklemesi = Promise.all([import("../data/lugat.json"), import("../data/kavramlar.json")])
+  .then(([l, k]) => {
+    lugatVerisi = l.default || l; kavramlarVerisi = k.default || k; lugatHazir = true
+    KOK_ONBELLEK.clear()
+  })
+  .catch(() => { /* çevrimdışı ve önbellekte yoksa lügat renksiz kalır */ })
 function kelimeAra(kelime) {
   // "İ" → "i" (toLowerCase "i̇" veriyordu; "İnsan" gibi büyük harfle başlayanlar eşleşmiyordu)
   const temiz = kelime.replace(/İ/g, "i").toLowerCase().replace(/[.,!?;:'"()\[\]]/g, "").trim()
@@ -510,7 +519,7 @@ function lugatZemin(renk) {
   return "rgba(127,127,127,0.18)"
 }
 
-function MetinParcasi({
+function MetinParcasiIc({
   metin, sayfaNo, lugatAktif, onKelimeTikla,
   // kayitModu (14 Kasım 2026): kayıt koyma kipinde lügat kelimesine dokunmak lügat açmaz;
   // dokunuş yalnız kaydın yerini seçer (kapsayıcının tıklaması işler)
@@ -987,6 +996,13 @@ function MetinParcasi({
     </div>
   )
 }
+/* Sayfa bileşeni memo'lu: okuma ekranının her durum değişikliğinde (kaydırma, arama, panel)
+   yüzlerce sayfa yeniden çizilmesin. Parent işleyicileri kararlı sarmalayıcıyla verir
+   (OkumaEkrani → sabit), boş vurgu listesi sabit dizi. lugatSurum: lügat verisi gelince
+   yeniden çizim için. */
+const MetinParcasi = memo(MetinParcasiIc)
+const BOS_DIZI = []
+
 // SEÇİLEN METNİ AYIKLA (28 Ekim 2026) — kullanıcı: "Görsel oluşturma modunda normal
 // bir eserdeyken sayfa sayısını da seçili kısma alıyor." getSelection().toString()
 // iki sayfa arasındaki ayraçtaki sayfa numarasını, dipnot [n] ve haşiye "H"
@@ -1127,6 +1143,39 @@ function OnayliSil({ label, onConfirm, theme }) {
     </button>
   )
 }
+
+/* ARAMA GİRDİSİ — yazılan değer kendi bileşeninde tutulur, okuma ekranına kısa bir duraksamadan
+   sonra (YAZMA_BEKLE) iletilir: her harfte bütün ekran yeniden çizilip eserin tamamı
+   taranmasın, klavye takılmasın. Dışarıdan değer değişirse (temizle) girdi de güncellenir. */
+const YAZMA_BEKLE = 300
+function AramaGirdisi({ deger, onDegis, ...geri }) {
+  const [yerel, setYerel] = useState(deger)
+  const gonderilen = useRef(deger)
+  useEffect(() => {
+    if (deger !== gonderilen.current) { gonderilen.current = deger; setYerel(deger) }
+  }, [deger])
+  useEffect(() => {
+    if (yerel === gonderilen.current) return
+    const t = setTimeout(() => { gonderilen.current = yerel; onDegis(yerel) }, YAZMA_BEKLE)
+    return () => clearTimeout(t)
+  }, [yerel])   // eslint-disable-line react-hooks/exhaustive-deps
+  return <input value={yerel} onChange={e => setYerel(e.target.value)} autoFocus {...geri} />
+}
+
+// Sayfa aralığı listesine [a, b] ekle (sıralı, birleşik). Zaten kapsanıyorsa aynı liste döner.
+function aralikEkle(liste, a, b) {
+  if (liste.some(([x, y]) => a >= x && b <= y)) return liste
+  const sirali = [...liste, [a, b]].sort((p, q) => p[0] - q[0])
+  const sonuc = []
+  for (const [x, y] of sirali) {
+    const son = sonuc[sonuc.length - 1]
+    if (son && x <= son[1] + 1) son[1] = Math.max(son[1], y)
+    else sonuc.push([x, y])
+  }
+  return sonuc
+}
+// Açılan eser metni oturum boyunca bellekte (aynı esere dönüşte yeniden indirilip ayrıştırılmaz)
+const METIN_BELLEK = new Map()
 
 // Sadece görünürken içerik render eden pencereleme sarmalayıcısı
 // Sayfa bloğu: görünürken TAM, ulaşılan en derin noktanın üstündeyse (hafifGoster)
@@ -1478,9 +1527,30 @@ const [donusAcik, setDonusAcik] = useDonusAyari()
 const [donusNoktalari, setDonusNoktalari] = useState(() => noktalariOku(donusKapsam))
 useEffect(() => { setDonusNoktalari(noktalariOku(donusKapsam)) }, [donusKapsam])
 const [mevcutSayfa, setMevcutSayfa] = useState(1)
+const mevcutSayfaRef = useRef(1)
+mevcutSayfaRef.current = mevcutSayfa
 const [maxSayfa, setMaxSayfa] = useState(1)   // ulaşılan en derin sayfa (üstü hafif render edilir)
 const maxSayfaRef = useRef(1)
-const maxSayfaGuncelle = (n) => { if (n > maxSayfaRef.current) { maxSayfaRef.current = n; setMaxSayfa(n) } }
+/* HAFİF ARALIKLAR — okunan yerin üstündeki sayfalar "hafif" (gerçek yükseklikte düz metin)
+   çizilir ki yukarı kaydırırken sıçrama olmasın. Eskiden ulaşılan sayfanın üstündekilerin
+   HEPSİ birden çiziliyordu: 800. sayfadan açılan eserde 800 sayfa → telefonda saniyelerce boş
+   ekran (ölçüldü: ~5 sn). Şimdi yalnız hedefin hemen üstü (HAFIF_YAKIN) hemen çizilir; gerisi
+   kullanıcı kaydırmıyorken küçük parçalarla (HAFIF_ADIM) doldurulur, her parçada okunan yer
+   yerinde tutulur (hafifCapaRef). */
+const HAFIF_YAKIN = 8, HAFIF_ADIM = 12, HAFIF_ARA = 40
+const [hafifAraliklar, setHafifAraliklar] = useState(() => [[1, 1]])
+const hafifRef = useRef(hafifAraliklar)
+const hafifCapaRef = useRef(null)
+const hafifKendiRef = useRef(0)
+const hafifEkle = (a, b) => {
+  const y = aralikEkle(hafifRef.current, a, b)
+  if (y !== hafifRef.current) { hafifRef.current = y; setHafifAraliklar(y) }
+}
+const hafifMi = (n) => { for (const [a, b] of hafifAraliklar) if (n >= a && n <= b) return true; return false }
+const maxSayfaGuncelle = (n) => {
+  if (n > maxSayfaRef.current) { maxSayfaRef.current = n; setMaxSayfa(n) }
+  hafifEkle(Math.max(1, n - HAFIF_YAKIN), n)
+}
 
 // ── Otomatik kaydırma
 const otomatikRef = useRef(null)
@@ -1796,6 +1866,29 @@ const [popup, setPopup] = useState(null)
 // ayrı ayrı temizleme eklemek, bir tanesini atlayınca vurgunun ekranda unutulmasına
 // yol açardı.
 const [aktifLugatKey, setAktifLugatKey] = useState(null)
+// Lügat baloncuğunun vurgusu yalnız o sayfaya iner (öteki sayfalar yeniden çizilmez)
+const sayfaLugatKey = (n) => (aktifLugatKey && aktifLugatKey.startsWith(`${n}-`) ? aktifLugatKey : null)
+// Kararlı işleyiciler: her çağrıda güncel işlevi çağırır, kendisi hiç değişmez (MetinParcasi memo)
+const isleyiciRef = useRef(null)
+if (!isleyiciRef.current) {
+  const g = {}
+  isleyiciRef.current = {
+    g,
+    kelimeTikla: (...a) => g.kelimeTikla(...a),
+    vurguEkle: (...a) => g.vurguEkle(...a),
+    vurguKelimeSil: (...a) => g.vurguKelimeSil(...a),
+    dipnotTikla: (...a) => g.dipnotTikla(...a),
+  }
+}
+const sabit = isleyiciRef.current
+Object.assign(sabit.g, { kelimeTikla, vurguEkle, vurguKelimeSil, dipnotTikla })
+const [lugatSurum, setLugatSurum] = useState(lugatHazir ? 1 : 0)
+useEffect(() => {
+  if (lugatHazir) return
+  let iptal = false
+  lugatYuklemesi.then(() => { if (!iptal && lugatHazir) setLugatSurum(1) })
+  return () => { iptal = true }
+}, [])
 useEffect(() => { if (!popup) setAktifLugatKey(null) }, [popup])
 const [popupKavramAcik, setPopupKavramAcik] = useState(false)
 const popupRef = useRef(null)
@@ -1938,6 +2031,8 @@ useEffect(() => {
 
 useEffect(() => {
   if (!kitap) return
+  const bellekte = METIN_BELLEK.get(kitap.dosya)
+  if (bellekte) { setKitapMetni(bellekte); setYukleniyor(false); return }
   fetch(`/kitap-metin/${kitap.dosya}`)
     .then(r => r.text())
     .then(t => {
@@ -1947,7 +2042,10 @@ useEffect(() => {
       // TABAN Arapça harflere çeviriyoruz → kfgqpc kendi OpenType şekillendirmesiyle doğru bağlar
       // (mushaftaki gibi). Yalnız presentation-form dizileri dokunulur; Latin/işaretler etkilenmez.
       const norm = t.replace(/[ﭐ-﷿ﹰ-﻿]+/g, m => m.normalize("NFKC"))
-      setKitapMetni(JSON.parse(norm)); setYukleniyor(false)
+      const veri = JSON.parse(norm)
+      METIN_BELLEK.set(kitap.dosya, veri)
+      if (METIN_BELLEK.size > 3) METIN_BELLEK.delete(METIN_BELLEK.keys().next().value)
+      setKitapMetni(veri); setYukleniyor(false)
     })
     .catch(() => setYukleniyor(false))
 }, [kitap])
@@ -2065,6 +2163,7 @@ useEffect(() => {
   const el = scrollRef.current
   if (!el) return
   if (stabilGenislikRef.current == null) stabilGenislikRef.current = el.clientWidth
+  const sayfaNolari = kitapMetni.map(sf => sf.sayfa)
   function onScroll() {
     /* KİTAP MODU (5 Kasım 2026 — kullanıcı: "Kitap moduna geçildiğinde kaldığı yerden devam
        etmiyor, kitabı baştan açıyor"). Kutu gizlenip içi boşalınca tarayıcı scrollTop'u
@@ -2093,12 +2192,23 @@ useEffect(() => {
     // Aa paneli açıkken kullanıcı kaydırırsa font-ankorunu tazele (geri çekilecek satır güncel kalsın)
     if (aaAcikRef.current) fontAnkorRef.current = ustSatirYakala()
     const merkez = el.getBoundingClientRect().top + el.clientHeight / 2
-    let bulunan = null
-    for (const [no, ref] of Object.entries(sayfaRefs.current)) {
-      if (!ref) continue
-      const r = ref.getBoundingClientRect()
-      if (r.top <= merkez && r.bottom >= merkez) { bulunan = Number(no); break }
-      if (r.top <= merkez) bulunan = Number(no)
+    // Sayfalar sıralı: ikili arama (her kaydırma olayında bütün sayfaları ölçmesin)
+    let bulunan = null, eksik = false
+    let alt = 0, ust = sayfaNolari.length - 1
+    while (alt <= ust) {
+      const o = (alt + ust) >> 1
+      const ref = sayfaRefs.current[sayfaNolari[o]]
+      if (!ref) { eksik = true; break }
+      if (ref.getBoundingClientRect().top <= merkez) { bulunan = sayfaNolari[o]; alt = o + 1 } else ust = o - 1
+    }
+    if (eksik) {
+      bulunan = null
+      for (const [no, ref] of Object.entries(sayfaRefs.current)) {
+        if (!ref) continue
+        const r = ref.getBoundingClientRect()
+        if (r.top <= merkez && r.bottom >= merkez) { bulunan = Number(no); break }
+        if (r.top <= merkez) bulunan = Number(no)
+      }
     }
     if (bulunan != null) {
       setMevcutSayfa(bulunan)
@@ -2293,6 +2403,45 @@ useEffect(() => {
   }
 }, [yukleniyor, kitapMetni, id])
 
+// Hafif sayfaları arkada doldur: kullanıcı kaydırmıyorken okunan yerden yukarı doğru küçük parçalar
+useEffect(() => {
+  if (yukleniyor || !okumaHazir || kitapModu) return
+  const el = scrollRef.current
+  if (!el) return
+  let iptal = false, zaman = null, sonHareket = 0
+  const hareket = () => { if (performance.now() - hafifKendiRef.current > 80) sonHareket = performance.now() }
+  el.addEventListener("scroll", hareket, { passive: true })
+  el.addEventListener("touchstart", hareket, { passive: true })
+  const adim = () => {
+    if (iptal) return
+    const liste = hafifRef.current
+    // Aralıklar birleşik: doldurulacak en yüksek boşluk, son aralığın başının hemen altı
+    let p = null
+    for (let i = liste.length - 1; i >= 0; i--) if (liste[i][0] > 1) { p = liste[i][0] - 1; break }
+    if (p == null) return
+    if (performance.now() - sonHareket < 300) { zaman = setTimeout(adim, 200); return }
+    const capa = sayfaRefs.current[mevcutSayfaRef.current]
+    hafifCapaRef.current = capa ? { el: capa, ust: capa.getBoundingClientRect().top } : null
+    hafifEkle(Math.max(1, p - HAFIF_ADIM + 1), p)
+    zaman = setTimeout(adim, HAFIF_ARA)
+  }
+  zaman = setTimeout(adim, 500)
+  return () => {
+    iptal = true; clearTimeout(zaman)
+    el.removeEventListener("scroll", hareket); el.removeEventListener("touchstart", hareket)
+  }
+}, [yukleniyor, okumaHazir, kitapModu, maxSayfa])   // eslint-disable-line react-hooks/exhaustive-deps
+// Doldurulan parça okunan yerin üstündeyse okunan yer kaymasın
+useLayoutEffect(() => {
+  const c = hafifCapaRef.current
+  if (!c) return
+  hafifCapaRef.current = null
+  const el = scrollRef.current
+  if (!el || !c.el.isConnected) return
+  const fark = c.el.getBoundingClientRect().top - c.ust
+  if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); el.scrollTop += fark }
+}, [hafifAraliklar])
+
 // Güvenlik: içerik en geç bu süre içinde görünür olsun
 useEffect(() => {
   if (yukleniyor) return
@@ -2363,6 +2512,8 @@ useEffect(() => {
 // Metin içi arama
 // ════════════════════════════════════════════════════
 
+// Arama için satırlar bir kez bölünür (her aramada bütün eseri yeniden bölmesin)
+const aramaSatirlari = useMemo(() => kitapMetni.map(sf => (sf.metin || "").split("\n").map(l => l.replace(/^⟦C⟧/, ""))), [kitapMetni])
 useEffect(() => {
   if (!aramaMetni.trim() || !kitapMetni.length) { setAramaEslesmeler([]); return }
   // tamArama: birebir (büyük/küçük + şapka/aksan duyarlı); değilse trLower ile normalize
@@ -2371,10 +2522,11 @@ useEffect(() => {
   // "lisan-ı hâl" (data/esnekArama.js). Birebir (*) aramada eski davranış.
   const sorguHazir = tamArama ? null : esnekHazirla(aramaMetni, trLower)
   const eslesmeler = []
-  for (const sayfa of kitapMetni) {
-    const satirlar = sayfa.metin.split("\n")
+  for (let pi = 0; pi < kitapMetni.length; pi++) {
+    const sayfa = kitapMetni[pi]
+    const satirlar = aramaSatirlari[pi]
     for (let si = 0; si < satirlar.length; si++) {
-      const satir = satirlar[si].replace(/^⟦C⟧/, "")
+      const satir = satirlar[si]
       if (satir.startsWith("§")) continue
       let idx, uzunluk
       if (tamArama) {
@@ -2396,7 +2548,7 @@ useEffect(() => {
   setAramaEslesmeler(eslesmeler)
   setAramaIndeks(0)
   setAramaOnizleme(null)
-}, [aramaMetni, kitapMetni, tamArama])
+}, [aramaMetni, aramaSatirlari, tamArama])   // eslint-disable-line react-hooks/exhaustive-deps
 useEffect(() => { if (!aramaAcik) setAramaOnizleme(null) }, [aramaAcik])
 // Önizlemede aranan sözü işaretlemek için (aramayla aynı kural)
 const aramaBul = useMemo(() => {
@@ -3168,7 +3320,7 @@ const toplamKayit = kayitlar.length + toplamNot + toplamVurgu
 // ════════════════════════════════════════════════════
 
 if (!kitap)     return <div style={{ padding: "40px", color: theme.text }}>Kitap bulunamadı.</div>
-if (kitap.id === "kuran") return <KuranOkuma kitap={kitap} />
+if (kitap.id === "kuran") return <Suspense fallback={<YuklemeEkrani theme={theme} yukseklik="100vh" />}><KuranOkuma kitap={kitap} /></Suspense>
 if (yukleniyor) return <YuklemeEkrani theme={theme} yukseklik="100vh" />
 
 // ════════════════════════════════════════════════════
@@ -4175,11 +4327,10 @@ const AramaPanel = aramaAcik && (
     <div className="okuma-panel yp-panel" style={{ ...panelStil("center"), width: olcekliEn(aramaOnizleme != null ? 440 : 300) }}>
       <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "10px" }}>
         <Search size={14} color={theme.textSecondary} />
-        <input
-          value={aramaMetni}
-          onChange={e => setAramaMetni(e.target.value)}
+        <AramaGirdisi
+          deger={aramaMetni}
+          onDegis={setAramaMetni}
           placeholder="Metinde ara..."
-          autoFocus
           style={{
             flex: 1, padding: "6px 10px", borderRadius: "8px",
             border: `1px solid ${theme.border}`, background: theme.background,
@@ -5133,7 +5284,7 @@ return (
               <SayfaBlok
                 minHeight={Math.max(300, Math.round(ham))}
                 margin={isMobile ? "3000px 0px" : "2200px 0px"}
-                hafifGoster={sayfa.sayfa <= maxSayfa}
+                hafifGoster={hafifMi(sayfa.sayfa)}
                 render={(mod) => (
                   <MetinParcasi
                     hafif={mod === "hafif"}
@@ -5143,8 +5294,9 @@ return (
                     eslemeli={sayfaEslemeli(sayfa)}
                     altAnlamGoster={altAnlamAcik}
                     kayitModu={kayitKonumModu}
-                    onKelimeTikla={kelimeTikla}
-                    aktifLugatKey={aktifLugatKey}
+                    onKelimeTikla={sabit.kelimeTikla}
+                    aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
+                    lugatSurum={lugatSurum}
                     onLugatSecim={setAktifLugatKey}
                     theme={theme}
                     fontSize={yaziBoyutu}
@@ -5155,15 +5307,15 @@ return (
                     arapBoyut={arapBoyutu}
                     vurguModu={vurguModu}
                     vurguRengi={vurguRengi}
-                    sayfaVurgulari={vurgular[sayfa.sayfa] || []}
-                    onVurguEkle={vurguEkle}
+                    sayfaVurgulari={vurgular[sayfa.sayfa] || BOS_DIZI}
+                    onVurguEkle={sabit.vurguEkle}
                     duzenleMod={vurguDuzenle}
-                    onVurguKelimeSil={vurguKelimeSil}
+                    onVurguKelimeSil={sabit.vurguKelimeSil}
                     dipnotlar={sayfa.dipnotlar}
                     satirAraligi={satirAraligi}
                     harfAraligi={harfAraligi}
                     kelimeAraligi={kelimeAraligi}
-                    onDipnotTikla={dipnotTikla}
+                    onDipnotTikla={sabit.dipnotTikla}
                     basliklar={sayfa.basliklar}
                     baslikFont={baslikFont}
                     ortala={risaleEseri && sayfa.sayfa === 1 && (sayfa.metin || "").split("\n").filter(l => l.trim() && !l.startsWith("§")).length <= 6}
@@ -5259,8 +5411,9 @@ return (
                       eslemeli={sayfaEslemeli(sayfa)}
                       altAnlamGoster={altAnlamAcik}
                       kayitModu={kayitKonumModu}
-                      onKelimeTikla={kelimeTikla}
-                      aktifLugatKey={aktifLugatKey}
+                      onKelimeTikla={sabit.kelimeTikla}
+                      aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
+                      lugatSurum={lugatSurum}
                       onLugatSecim={setAktifLugatKey}
                       theme={theme}
                       fontSize={yaziBoyutu}
@@ -5271,15 +5424,15 @@ return (
                       arapBoyut={arapBoyutu}
                       vurguModu={vurguModu}
                       vurguRengi={vurguRengi}
-                      sayfaVurgulari={vurgular[sayfa.sayfa] || []}
-                      onVurguEkle={vurguEkle}
+                      sayfaVurgulari={vurgular[sayfa.sayfa] || BOS_DIZI}
+                      onVurguEkle={sabit.vurguEkle}
                       duzenleMod={vurguDuzenle}
-                      onVurguKelimeSil={vurguKelimeSil}
+                      onVurguKelimeSil={sabit.vurguKelimeSil}
                       dipnotlar={sayfa.dipnotlar}
                       satirAraligi={satirAraligi}
                       harfAraligi={harfAraligi}
                       kelimeAraligi={kelimeAraligi}
-                      onDipnotTikla={dipnotTikla}
+                      onDipnotTikla={sabit.dipnotTikla}
                       basliklar={sayfa.basliklar}
                       baslikFont={baslikFont}
                       ortala={risaleEseri && sayfa.sayfa === 1 && (sayfa.metin || "").split("\n").filter(l => l.trim() && !l.startsWith("§")).length <= 6}

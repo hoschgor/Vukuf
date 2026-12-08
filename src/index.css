@@ -160,6 +160,12 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Çift dokunmada yakınlaştırma yok (ör. ayar düğmelerine art arda basınca); iki parmakla
+     yakınlaştırma ve kaydırma çalışmaya devam eder. Tıklamadaki 300 ms bekleme de kalkar. */
+  touch-action: manipulation;
+}
+button, [role="button"], a, input, select, label {
+  touch-action: manipulation;
 }
 
 .okuma-icerik {

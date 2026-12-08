@@ -44,12 +44,19 @@
          Ana ekran simgesi, uygulama EKLENİRKEN bir kez alınıyor (iOS: apple-touch-icon,
          Android: manifest). Seçim "acik" ise eklemeden önce iki bağlantı açık simgeli
          dosyalara çevriliyor. Eklenmiş simge değişmez; yeniden eklemek gerekir. -->
+    <!-- ANDROID MANIFEST'İ (8 Aralık 2026): Android açılış ekranında ve sayfa gelene kadar durum
+         çubuğunu manifest'teki theme_color ile boyuyor; yokken şerit beyaz başlıyordu. iPhone'da
+         theme_color saat şeridini opak banda çevirdiği için ondaki manifest'lerde yok — Android'e
+         theme_color'lı ayrı dosya veriliyor (manifest-android*.webmanifest). Kimlik ("id") aynı. -->
     <script>
       try {
-        if (localStorage.getItem("vukuf-uygulama-simgesi") === "acik") {
-          document.querySelector('link[rel="manifest"]').href = "/manifest-acik.webmanifest"
-          document.querySelector('link[rel="apple-touch-icon"]').href = "/apple-touch-icon-acik.png"
-        }
+        var mUa = navigator.userAgent || ""
+        var mIos = /iP(hone|ad|od)/.test(mUa) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        var mAcik = localStorage.getItem("vukuf-uygulama-simgesi") === "acik"
+        var mLink = document.querySelector('link[rel="manifest"]')
+        if (!mIos) mLink.href = mAcik ? "/manifest-android-acik.webmanifest" : "/manifest-android.webmanifest"
+        else if (mAcik) mLink.href = "/manifest-acik.webmanifest"
+        if (mAcik) document.querySelector('link[rel="apple-touch-icon"]').href = "/apple-touch-icon-acik.png"
       } catch (e) { /* depolama kapalı — varsayılan (koyu) kalır */ }
     </script>
     <!-- VIEWPORT — viewport-fit=cover BURADA, SABİT OLMAK ZORUNDA.
@@ -63,6 +70,30 @@
          kalıyordu. O yazım kaldırıldı; tek ve sabit tanım burasıdır.
          Meta'yı JS ile DEĞİŞTİRME. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- ANDROID ÇENTİK (8 Aralık 2026): tam ekran uygulama soğuk açılışta çentik bölgesini
+         beyaz bırakıyor, sayfa yenilenince (internetsiz de) düzeliyordu — Android açılışta
+         `viewport-fit=cover`u pencereye geç uyguluyor. Yalnız Android'de ve uygulama olarak
+         açılınca, yüklemeden hemen sonra bu değer bir kare çıkarılıp geri konur; Chrome çentik
+         kipini yeniden uygular, sayfa çentiğin altına uzanır (zemin rengi görünür).
+         iPhone'da viewport'a dokunulmaz (yukarıdaki not). -->
+    <script>
+      (function () {
+        if (!/Android/i.test(navigator.userAgent || "")) return
+        var uygulama = false
+        try { uygulama = matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches } catch (e) {}
+        if (!uygulama) return
+        function durt() {
+          var m = document.querySelector('meta[name="viewport"]')
+          if (!m) return
+          var asil = m.getAttribute("content") || ""
+          if (!/viewport-fit=cover/.test(asil)) return
+          m.setAttribute("content", asil.replace(/,\s*viewport-fit=cover/, ""))
+          requestAnimationFrame(function () { requestAnimationFrame(function () { m.setAttribute("content", asil) }) })
+        }
+        if (document.readyState === "complete") setTimeout(durt, 30)
+        else addEventListener("load", function () { setTimeout(durt, 30) })
+      })()
+    </script>
     <!-- ════════════════════════════════════════════════════════════════════
          DURUM ÇUBUĞU — SAYFA SAATİN ALTINA UZANSIN
          ════════════════════════════════════════════════════════════════════

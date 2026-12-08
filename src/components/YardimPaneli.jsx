@@ -366,9 +366,11 @@ const KONULAR = [
   {
     bolum: "kuran", ikon: Undo2, baslik: "Dönüş noktaları",
     ozet: "Atlamadan önceki yere geri dönmek.",
-    nerede: "Okuma ekranları → Ayarlar → Gezinme → Dönüş noktaları",
+    nerede: "Ayarlar → Geri dön ve köprü düğmeleri (okuma ekranlarında Ayarlar → Gezinme)",
     metin: [
       "Sûre menüsü, arama, sayfaya gitme ya da bir kayıtla başka bir yere geçildiğinde ekranda küçük bir \"Geri dön\" düğmesi belirir; dokunulduğunda önceki yere dönülür. Birden fazla nokta varsa yanındaki sayıyla liste açılır.",
+      "Arama, Kayıtlar, Geçmiş ya da ana sayfadan bir yere gidilince sağda o ekrana dönüş için bir köprü düğmesi (ör. \"Aramaya dön\") belirir. Köprü düğmeleri ayarlardan tamamen kapatılabilir.",
+      "\"Kendiliğinden kaybolsun\" açılırsa düğmenin rengi seçilen süre (3–30 sn) boyunca azalır ve süre dolunca düğme kaybolur; yeni bir dönüş noktası ya da köprü gelince yeniden belirir. Fareyle düğmenin üzerindeyken süre durur.",
       "Düğme sürüklenerek istenen yere taşınabilir; yerler \"Düğme konumlarını sıfırla\" ile eski hâline getirilebilir.",
       "Düğmelerin boyutu Ayarlar → Düğme boyutu bölümünden değiştirilebilir: \"Yüzen düğmeler\" oynatıcı haplarını, küçük hâllerini, Geri dön ve köprü düğmelerini, Diyanet TV şeridini ve en üstteki menü düğmelerini; \"Okuma barı ve menüsü\" okuma ekranlarının barını ve menüsünü büyütür ya da küçültür. \"Otomatik\"te bilgisayarda daha büyük, telefonda normal boyut kullanılır. Büyütülen oynatıcı hapı ya da kaydırma menüsü ekrana sığmazsa düğmeler alt satıra iner; ekrandan taşmaz.",
     ],

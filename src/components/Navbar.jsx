@@ -1,6 +1,6 @@
 import { useRef, useState, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2 } from "lucide-react"
+import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft } from "lucide-react"
 import { useApp, ozelMi } from "../AppContext"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import IosSwitch from "./IosSwitch"
@@ -18,6 +18,9 @@ import { themes } from "../styles/themes"
 import { useGecmisAyari, gecmisOku, useGecmisBayragi, OKUNAN_SAYFA_AYAR, GECEN_SURE_AYAR } from "../data/gecmis"
 import { useKitaplikModu, modYaz, secimYaz, hapYaz, modOzeti, ModKartlari, EserSecici, OkumaModuSecici, okumaModuOku, okumaModuYaz } from "./KitaplikModu"
 import DalCentik from "./DalCentik"
+import GezinmeDugmeAyari from "./GezinmeDugmeAyari"
+import { useDonusAyari } from "../data/donusNoktalari"
+import { useHapGorunum } from "../data/hapGorunum"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AYARLARIN TEK KAPIDA TOPLANMASI (24 Eylül 2026)
@@ -116,6 +119,8 @@ export default function Navbar() {
      sabit (yapışkan), sağda bölümler; açılan bölüm sağ sütunun başına geçer (CSS order) ve
      sütun başa kayar. Telefon yatayda cami ekran boyuna göre küçülür. Dikeyde hiçbir şey değişmez. */
   const yatayAyar = useMediaQuery("(orientation: landscape) and (min-width: 700px)")
+  const [donusAcik] = useDonusAyari()
+  const hapGor = useHapGorunum()
   const sagRef = useRef(null)
   const basaKay = () => {
     let el = sagRef.current && sagRef.current.parentElement
@@ -572,6 +577,15 @@ export default function Navbar() {
               tek tek açılıp kapatılabilir.
             </div>
             <OkumaModuSecici theme={theme} deger={okumaModu} onSec={(m) => { okumaModuYaz(m); setOkumaModu(m) }} />
+          </Katlanir>
+
+          {/* ── GERİ DÖN VE KÖPRÜ DÜĞMELERİ — okuma ekranlarının "Gezinme" ayarıyla ortak ── */}
+          <Katlanir
+            theme={theme} ikon={CornerUpLeft} baslik="Geri dön ve köprü düğmeleri"
+            ozet={`Geri dön ${donusAcik ? (hapGor.geri.sureli ? `${hapGor.geri.sure} sn` : "açık") : "kapalı"} · Köprü ${hapGor.kopru.acik ? (hapGor.kopru.sureli ? `${hapGor.kopru.sure} sn` : "açık") : "kapalı"}`}
+            {...kapak("gezinmeDugmeleri")}
+          >
+            <GezinmeDugmeAyari theme={theme} yazi={14} altYazi={12} />
           </Katlanir>
 
           {/* ── DÜĞME BOYUTU — 17 Kasım 2026 (data/arayuzOlcegi.js) ───── */}

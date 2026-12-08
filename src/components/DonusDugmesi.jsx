@@ -54,6 +54,7 @@ import { guvenliAlan } from "../data/hooks/useEkranIcinde"
 import { CornerUpLeft, ChevronUp, ChevronDown, X, Search, List, Bookmark, Hash, BookOpen } from "lucide-react"
 import { KAYNAK_ADI } from "../data/donusNoktalari"
 import { useHapOlcegi, zoomDurumu } from "../data/arayuzOlcegi"
+import { useHapGorunum } from "../data/hapGorunum"
 // donusNoktalari.js'e dokunmadan eklenen kaynak adları (18 Ekim 2026: paylaşılan bağlantı)
 const EK_KAYNAK_ADI = { paylasim: "Paylaşılan bağlantı" }
 
@@ -62,6 +63,8 @@ const KAYNAK_SIMGE = { icindekiler: List, arama: Search, sayfa: Hash, isaret: Bo
 /* Giriş canlandırması — bir kez eklenen stil etiketi (hareket azaltma tercihine uyar) */
 const GIRIS_CSS = `@keyframes vukuf-hap-gir{from{opacity:0;transform:translateY(var(--hap-kay,8px)) scale(.96)}to{opacity:1;transform:none}}
 .vukuf-hap{animation:vukuf-hap-gir .22s cubic-bezier(.22,.61,.36,1) both}
+@keyframes vukuf-hap-sure{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.vukuf-hap-sure{position:absolute;inset:0;border-radius:inherit;transform-origin:left center;pointer-events:none;animation-name:vukuf-hap-sure;animation-timing-function:linear;animation-fill-mode:forwards}
 @media (prefers-reduced-motion: reduce){.vukuf-hap{animation:none}}`
 function girisStiliYukle() {
   if (typeof document === "undefined" || document.getElementById("vukuf-hap-stil")) return
@@ -442,23 +445,53 @@ function IkiSatir({ theme, baslik, alt }) {
   )
 }
 
-/* KÖPRÜ DÜĞMESİ — başka ekrana dönüş (Aramaya / Tefeüle / Okumaya dön). SAĞDA.
-   ustuste: "Geri dön" hapı da görünüyorsa varsayılan yerde bir sıra yukarı. */
-export function KopruDugmesi({ theme, ikon: Ikon = CornerUpLeft, baslik, alt, onGit, onKapat, altta = true, altPay = 0, ustPay = 0, ustuste = false }) {
-  const k = useHapKonumu({ ad: "kopru", yan: "sag", altta, altPay, ustPay, ek: ustuste ? 52 : 0 })
+/* KENDİLİĞİNDEN KAYBOLMA (data/hapGorunum.js) — hapın vurgu boyası süre boyunca sağdan sola
+   azalır (geri sayar gibi), bitince hap kaybolur. Fareyle üzerindeyken, liste açıkken ya da
+   sürüklenirken durur. anahtar değişince (yeni nokta / yeni köprü) baştan başlar. */
+function SureBoyasi({ theme, sure, anahtar, durdur, onBitti }) {
   return (
-    <div ref={k.ref} className="vukuf-hap" {...k.olaylar} style={{
+    <span key={anahtar} aria-hidden="true" className="vukuf-hap-sure" onAnimationEnd={onBitti}
+      style={{ background: `${theme.accent}26`, animationDuration: `${sure}s`, animationPlayState: durdur ? "paused" : "running", zIndex: 0 }} />
+  )
+}
+// Süreli kipte içteki düğmeler boyanın üstünde; ana düğmenin kendi soluk zemini yok (boya o)
+const ustte = { position: "relative", zIndex: 1 }
+function useFareUstunde() {
+  const [ustunde, setUstunde] = useState(false)
+  return [ustunde, {
+    onPointerEnter: (e) => { if (e.pointerType === "mouse") setUstunde(true) },
+    onPointerLeave: (e) => { if (e.pointerType === "mouse") setUstunde(false) },
+  }]
+}
+
+/* KÖPRÜ DÜĞMESİ — başka ekrana dönüş (Aramaya / Tefeüle / Okumaya dön). SAĞDA.
+   ustuste: "Geri dön" hapı da görünüyorsa varsayılan yerde bir sıra yukarı.
+   Ayarlarda köprü düğmeleri kapalıysa hiç gösterilmez. */
+export function KopruDugmesi(props) {
+  const g = useHapGorunum()
+  const anahtar = `${props.baslik}|${props.alt || ""}`
+  const [biten, setBiten] = useState(null)
+  if (!g.kopru.acik || (g.kopru.sureli && biten === anahtar)) return null
+  return <KopruHapi {...props} sureli={g.kopru.sureli} sure={g.kopru.sure} anahtar={anahtar} onBitti={() => setBiten(anahtar)} />
+}
+function KopruHapi({ theme, ikon: Ikon = CornerUpLeft, baslik, alt, onGit, onKapat, altta = true, altPay = 0, ustPay = 0, ustuste = false, sureli, sure, anahtar, onBitti }) {
+  const k = useHapKonumu({ ad: "kopru", yan: "sag", altta, altPay, ustPay, ek: ustuste ? 52 : 0 })
+  const [ustunde, fare] = useFareUstunde()
+  return (
+    <div ref={k.ref} className="vukuf-hap" {...k.olaylar} {...fare} style={{
       ...k.stil, zIndex: k.surukleniyor ? 125 : 120,
       "--hap-kay": altta ? "8px" : "-8px", maxWidth: `min(260px, ${k.ekranEn()})`,
       ...hapKabuk(theme),
+      ...(sureli ? { overflow: "hidden", isolation: "isolate" } : {}),
       boxShadow: k.surukleniyor ? "0 10px 28px rgba(0,0,0,0.32)" : hapKabuk(theme).boxShadow,
     }}>
-      <button onClick={onGit} style={anaEylem(theme)} title={baslik}>
+      {sureli && <SureBoyasi theme={theme} sure={sure} anahtar={anahtar} durdur={ustunde || k.surukleniyor} onBitti={onBitti} />}
+      <button onClick={onGit} style={sureli ? { ...anaEylem(theme), ...ustte, background: "transparent" } : anaEylem(theme)} title={baslik}>
         <Ikon size={16} style={{ flexShrink: 0 }} />
         <IkiSatir theme={theme} baslik={baslik} alt={alt} />
       </button>
       {onKapat && (
-        <button onClick={onKapat} title="Kapat" aria-label="Kapat" style={kapatDugme(theme)}>
+        <button onClick={onKapat} title="Kapat" aria-label="Kapat" style={sureli ? { ...kapatDugme(theme), ...ustte } : kapatDugme(theme)}>
           <X size={14} />
         </button>
       )}
@@ -476,14 +509,21 @@ function zamanYazi(z) {
 
 export default function DonusDugmesi({ theme, noktalar, onGit, onTemizle, altta = true, altPay = 0, ustPay = 0 }) {
   const [listeAcik, setListeAcik] = useState(false)
+  const g = useHapGorunum()
+  const [biten, setBiten] = useState(null)
   if (!noktalar || !noktalar.length) return null
-  return <DonusHapi {...{ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, listeAcik, setListeAcik }} />
+  const son = noktalar[noktalar.length - 1]
+  const anahtar = `${noktalar.length}|${son.z || ""}|${son.sayfa || ""}`
+  if (g.geri.sureli && biten === anahtar) return null
+  return <DonusHapi {...{ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, listeAcik, setListeAcik,
+    sureli: g.geri.sureli, sure: g.geri.sure, anahtar, onBitti: () => { setListeAcik(false); setBiten(anahtar) } }} />
 }
 
 /* Hap ayrı bileşen: konum kancası yalnız hap GÖRÜNÜRKEN çalışsın (boş listede
    erken dönüş kancaların sırasını bozmasın). */
-function DonusHapi({ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, listeAcik, setListeAcik }) {
+function DonusHapi({ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, listeAcik, setListeAcik, sureli, sure, anahtar, onBitti }) {
   const k = useHapKonumu({ ad: "geri", yan: "sol", altta, altPay, ustPay })
+  const [ustunde, fare] = useFareUstunde()
   const ac = theme.accent
   const sonIdx = noktalar.length - 1
   const son = noktalar[sonIdx]
@@ -494,7 +534,7 @@ function DonusHapi({ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, l
       {listeAcik && (
         <div onClick={() => setListeAcik(false)} style={{ position: "fixed", inset: 0, zIndex: 119 }} />
       )}
-      <div ref={k.ref} className="vukuf-hap" {...k.olaylar} style={{
+      <div ref={k.ref} className="vukuf-hap" {...k.olaylar} {...fare} style={{
         ...k.stil,
         // Liste açıkken / sürüklenirken köprü hapının da üstünde kalsın
         zIndex: listeAcik || k.surukleniyor ? 122 : 120,
@@ -502,8 +542,12 @@ function DonusHapi({ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, l
         maxWidth: `min(330px, ${k.ekranEn()})`,
       }}>
         {/* HAP */}
-        <div style={{ ...hapKabuk(theme), boxShadow: k.surukleniyor ? "0 10px 28px rgba(0,0,0,0.32)" : hapKabuk(theme).boxShadow }}>
-          <button onClick={() => git(sonIdx)} title={`Geri dön: ${son.etiket}`} style={anaEylem(theme)}>
+        <div style={{
+          ...hapKabuk(theme), boxShadow: k.surukleniyor ? "0 10px 28px rgba(0,0,0,0.32)" : hapKabuk(theme).boxShadow,
+          ...(sureli ? { position: "relative", overflow: "hidden", isolation: "isolate" } : {}),
+        }}>
+          {sureli && <SureBoyasi theme={theme} sure={sure} anahtar={anahtar} durdur={ustunde || listeAcik || k.surukleniyor} onBitti={onBitti} />}
+          <button onClick={() => git(sonIdx)} title={`Geri dön: ${son.etiket}`} style={sureli ? { ...anaEylem(theme), ...ustte, background: "transparent" } : anaEylem(theme)}>
             <CornerUpLeft size={16} style={{ flexShrink: 0 }} />
             <IkiSatir theme={theme} baslik="Geri dön" alt={son.etiket} />
           </button>
@@ -514,14 +558,14 @@ function DonusHapi({ theme, noktalar, onGit, onTemizle, altta, altPay, ustPay, l
                 display: "flex", alignItems: "center", gap: "2px", height: "32px", padding: "0 8px",
                 borderRadius: "16px", border: "none", cursor: "pointer", fontFamily: "inherit",
                 background: listeAcik ? ac : "transparent", color: listeAcik ? "#fff" : theme.textSecondary,
-                fontSize: "12px", fontWeight: 700,
+                fontSize: "12px", fontWeight: 700, ...(sureli ? ustte : {}),
               }}>
               {noktalar.length}
               {(k.yukari ? !listeAcik : listeAcik) ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
           )}
           <button onClick={() => { setListeAcik(false); onTemizle?.() }} title="Dönüş noktalarını temizle" aria-label="Kapat"
-            style={kapatDugme(theme)}>
+            style={sureli ? { ...kapatDugme(theme), ...ustte } : kapatDugme(theme)}>
             <X size={14} />
           </button>
         </div>

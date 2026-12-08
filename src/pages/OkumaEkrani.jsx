@@ -67,6 +67,7 @@ import usePanelKilidi from "../data/hooks/usePanelKilidi"
 import useZoomOnar from "../data/hooks/useZoomOnar"
 import BarSiraPaneli, { barSatirOlc } from '../components/BarSiraPaneli'
 import GorselOlustur from '../components/GorselOlustur'
+import GezinmeDugmeAyari from "../components/GezinmeDugmeAyari"
 
 // ════════════════════════════════════════════════════════════════
 // SABİTLER
@@ -4122,24 +4123,8 @@ const AyarlarPanel = ayarlarAcik && (
 
       {/* GEZİNME — dönüş noktaları (ayar öbür okuma ekranıyla ortak) */}
       <AyarCekmecesi id="eser-gezinme" baslik="Gezinme" ozet={donusAcik ? "Açık" : "Kapalı"} theme={theme}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "2px 4px" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div onClick={() => setDonusAcik(!donusAcik)} role="button" style={{ fontSize: "13px", color: theme.text, cursor: "pointer" }}>
-              Dönüş noktaları
-            </div>
-            <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.45, marginTop: "2px" }}>
-              Başka yere gitmeden önce okuduğunuz yere "Geri dön" ile dönülür.
-            </div>
-            <button onClick={hapKonumlariniSifirla} style={{
-              marginTop: "6px", padding: 0, background: "none", border: "none", cursor: "pointer",
-              fontSize: "11px", fontFamily: "inherit", color: theme.accent,
-              textDecoration: "underline", textUnderlineOffset: "2px",
-            }}>Düğme konumlarını sıfırla</button>
-          </div>
-          <div onClick={() => setDonusAcik(!donusAcik)} role="button" aria-pressed={donusAcik} aria-label="Dönüş noktaları" style={{ cursor: "pointer", flexShrink: 0 }}>
-            <IosSwitch acik={donusAcik} theme={theme} boyut={0.82} />
-          </div>
-        </div>
+        {/* Geri dön ve köprü düğmeleri (ana menü Ayarlar'ıyla ortak) */}
+        <GezinmeDugmeAyari theme={theme} />
       </AyarCekmecesi>
     </div>
     </>

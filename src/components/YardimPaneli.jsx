@@ -825,14 +825,13 @@ const KONULAR = [
   },
 ]
 
-// Konu kartı Ekstralar'daki ortak kartı kullanır: kapalıyken sade satır, açıkken süslü başlık.
-// Açık başlığın sağında bölüme uygun silüet (Ayarlar'da çiçek dalı).
-// Yalnız konuyla doğrudan ilgili bölümlerde silüet; diğerlerinde lâle (çiçek dalı)
+// Konu kartı Ekstralar'daki ortak kartı kullanır: kapalıyken sade satır; açıkken başlık
+// çerçeveye oturan etiket (duzen="etiket"). BOLUM_SILUETI kapalı satırda kullanılmıyor, sus olarak geçer.
 const BOLUM_SILUETI = { kitaplik: "kitap", kuran: "mushaf", dinleme: "rahle", kitap: "kitap" }
 function KonuKarti({ konu, acik, onAc, theme, bolumAdi }) {
   const Ikon = konu.ikon || BookOpen
   return (
-    <Kart theme={theme} Ikon={Ikon} sus={BOLUM_SILUETI[konu.bolum]} baslik={konu.baslik} alt={bolumAdi ? `${bolumAdi} · ${konu.ozet}` : konu.ozet} bolum={[acik, onAc]}>
+    <Kart theme={theme} Ikon={Ikon} sus={BOLUM_SILUETI[konu.bolum]} baslik={konu.baslik} alt={bolumAdi ? `${bolumAdi} · ${konu.ozet}` : konu.ozet} bolum={[acik, onAc]} duzen="etiket">
         <div>
           {konu.nerede && (
             <div style={{

@@ -3637,22 +3637,22 @@ const AaPanel = aaAcik && (
       <div className="yp-aa-icerik" style={{ minHeight: "186px" }}>
 
       {aaSekme === "boyut" && (<>
-        <Kaydirici theme={theme} etiket="YAZI BOYUTU" deger={yaziBoyutu} gosterim={`${yaziBoyutu}px`}
+        <Kaydirici theme={theme} etiket="YAZI BOYUTU" deger={yaziBoyutu} gosterim={(v) => `${v}px`}
           min={14} max={40} step={1} onChange={setYaziBoyutu} />
-        <Kaydirici theme={theme} etiket="ARAPÇA YAZI BOYUTU" deger={arapBoyutu} gosterim={`${yaziBoyutu + arapBoyutu}px`}
+        <Kaydirici theme={theme} etiket="ARAPÇA YAZI BOYUTU" deger={arapBoyutu} gosterim={(v) => `${yaziBoyutu + v}px`}
           min={-6} max={40} step={1} onChange={setArapBoyutu} />
         {/* BAŞLIK: üst sınır 3 → 5 kat (kullanıcı: "başlık boyutu çok küçük kalabiliyor").
             Satıra sığmayan başlık OtoFit ile düzgün alta geçiyor. */}
-        <Kaydirici theme={theme} etiket="BAŞLIK BOYUTU" deger={baslikBoyutu} gosterim={`${Math.round(yaziBoyutu * baslikBoyutu)}px`}
+        <Kaydirici theme={theme} etiket="BAŞLIK BOYUTU" deger={baslikBoyutu} gosterim={(v) => `${Math.round(yaziBoyutu * v)}px`}
           min={1.2} max={5} step={0.1} onChange={setBaslikBoyutu} />
       </>)}
 
       {aaSekme === "aralik" && (<>
-        <Kaydirici theme={theme} etiket="SATIR ARALIĞI" deger={satirAraligi} gosterim={satirAraligi.toFixed(1)}
+        <Kaydirici theme={theme} etiket="SATIR ARALIĞI" deger={satirAraligi} gosterim={(v) => v.toFixed(1)}
           min={1.4} max={3} step={0.1} onChange={setSatirAraligi} />
-        <Kaydirici theme={theme} etiket="HARF ARALIĞI" deger={harfAraligi} gosterim={`${harfAraligi.toFixed(1)}px`}
+        <Kaydirici theme={theme} etiket="HARF ARALIĞI" deger={harfAraligi} gosterim={(v) => `${v.toFixed(1)}px`}
           min={0} max={2} step={0.1} onChange={setHarfAraligi} />
-        <Kaydirici theme={theme} etiket="KELİME ARALIĞI" deger={kelimeAraligi} gosterim={`${kelimeAraligi.toFixed(1)}px`}
+        <Kaydirici theme={theme} etiket="KELİME ARALIĞI" deger={kelimeAraligi} gosterim={(v) => `${v.toFixed(1)}px`}
           min={0} max={10} step={0.5} onChange={setKelimeAraligi} />
       </>)}
 

@@ -15,6 +15,8 @@
    sürüklemek yerine tek adım ince ayar (telefonda en çok zorlanılan kısım buydu).
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { useState, useRef, useEffect } from "react"
+
 // sinif: dışarıdan sınıf (ör. yatay telefon düzeni için "yp-aa-ilk")
 // esnek: sekme genişliği etiketine göre (uzun etiketler kesilmesin)
 export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = false }) {
@@ -59,11 +61,31 @@ function adimaYuvarla(v, step) {
   return +(Math.round(v / step) * step).toFixed(ondalik)
 }
 
+/* Değer düğmede / kaydırıcıda HEMEN görünür, okuma ekranına ise kısa bir duraksamadan sonra
+   (UYGULA_BEKLE) iletilir. Yazı boyutu gibi ayarlar bütün sayfaları yeniden dizdiği için her
+   basışta uygulanınca ana iş parçacığı meşgul kalıyor, iOS da art arda basışları çift dokunma
+   sayıp sayfayı yakınlaştırıyordu. Bekleme çift dokunma süresinden uzun: uygulama başladığında
+   yeni bir basış çift dokunma sayılmaz. gosterim: (değer) => metin, ya da hazır metin. */
+const UYGULA_BEKLE = 450, SURUKLE_BEKLE = 200   // kaydırıcı sürüklenirken önizleme daha çabuk
 export function Kaydirici({ theme, etiket, deger, gosterim, min, max, step, onChange }) {
-  const degis = (v) => onChange(adimaYuvarla(Math.min(max, Math.max(min, v)), step))
+  const [yerel, setYerel] = useState(deger)
+  const bekleyen = useRef(null)
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+  useEffect(() => { if (!bekleyen.current) setYerel(deger) }, [deger])
+  // Panel kapanırken bekleyen değer kaybolmasın
+  useEffect(() => () => { if (bekleyen.current) { clearTimeout(bekleyen.current.t); bekleyen.current.uygula() } }, [])
+  const degis = (v, bekle = UYGULA_BEKLE) => {
+    const y = adimaYuvarla(Math.min(max, Math.max(min, v)), step)
+    setYerel(y)
+    if (bekleyen.current) clearTimeout(bekleyen.current.t)
+    const uygula = () => { bekleyen.current = null; onChangeRef.current(y) }
+    bekleyen.current = { uygula, t: setTimeout(uygula, bekle) }
+  }
+  const metin = typeof gosterim === "function" ? gosterim(yerel) : (gosterim ?? yerel)
   const dugme = (isaret, yon, pasif) => (
     <button
-      onClick={() => degis(deger + yon * step)}
+      onClick={() => degis(yerel + yon * step)}
       disabled={pasif}
       aria-label={`${etiket} ${yon > 0 ? "artır" : "azalt"}`}
       style={{
@@ -80,17 +102,17 @@ export function Kaydirici({ theme, etiket, deger, gosterim, min, max, step, onCh
     <div style={{ padding: "6px 0" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "4px", padding: "0 2px" }}>
         <span style={{ fontSize: "10.5px", letterSpacing: "1px", color: theme.textSecondary }}>{etiket}</span>
-        <span style={{ fontSize: "12px", fontWeight: 700, color: theme.accent }}>{gosterim ?? deger}</span>
+        <span style={{ fontSize: "12px", fontWeight: 700, color: theme.accent }}>{metin}</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        {dugme("−", -1, deger <= min)}
+        {dugme("−", -1, yerel <= min)}
         <input
-          type="range" min={min} max={max} step={step} value={deger}
+          type="range" min={min} max={max} step={step} value={yerel}
           aria-label={etiket}
-          onChange={e => degis(parseFloat(e.target.value))}
+          onChange={e => degis(parseFloat(e.target.value), SURUKLE_BEKLE)}
           style={{ flex: 1, minWidth: 0, accentColor: theme.accent, cursor: "pointer" }}
         />
-        {dugme("+", 1, deger >= max)}
+        {dugme("+", 1, yerel >= max)}
       </div>
     </div>
   )

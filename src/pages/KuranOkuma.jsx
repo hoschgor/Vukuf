@@ -4220,11 +4220,11 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         <div className="yp-aa-icerik" style={{ minHeight: "186px" }}>
 
         {aaSekme === "boyut" && (<>
-          <Kaydirici theme={theme} etiket="YAZI BOYUTU" deger={yaziBoyutu} gosterim={`${yaziBoyutu}px`}
+          <Kaydirici theme={theme} etiket="YAZI BOYUTU" deger={yaziBoyutu} gosterim={(v) => `${v}px`}
             min={20} max={100} step={5} onChange={setYaziBoyutu} />
-          <Kaydirici theme={theme} etiket="SATIR ARALIĞI" deger={satirAraligi} gosterim={satirAraligi.toFixed(1)}
+          <Kaydirici theme={theme} etiket="SATIR ARALIĞI" deger={satirAraligi} gosterim={(v) => v.toFixed(1)}
             min={1.6} max={3.5} step={0.1} onChange={setSatirAraligi} />
-          <Kaydirici theme={theme} etiket="HARF ARALIĞI" deger={harfAraligi} gosterim={`${harfAraligi.toFixed(1)}px`}
+          <Kaydirici theme={theme} etiket="HARF ARALIĞI" deger={harfAraligi} gosterim={(v) => `${v.toFixed(1)}px`}
             min={0} max={isMobile ? 1 : 1.9} step={0.1} onChange={setHarfAraligi} />
         </>)}
 

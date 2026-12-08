@@ -160,3 +160,85 @@ function dalIcerik(renk, zemin, yazi, cesit, hareket) {
   return `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.05' stroke-linecap='round' opacity='.85'/>`
     + `<g opacity='.92'>${susler}</g>`
 }
+
+/* ── DAL ÇERÇEVE ──────────────────────────────────────────────────────────────
+   Bir kartın kenarını dolaşan dal (DalCerceve): yuvarlak köşeli dikdörtgen boyunca hafif
+   dalgalı gövde; yapraklar dışa doğru, köşelerde çiçek ve tomurcuk. Kartın ölçüsüne göre
+   çizilir (w × h piksel, 1 birim = 1 px); pay: kenarın dışında yaprak payı. */
+export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0, hareket = false } = {}) {
+  const c = { ...cicekRenkleri(renk, zemin, yazi), dal: renk, yaprak: renk, yaprakAcik: karis(renk, zemin, 62) }
+  const damarKoyu = karis(renk, zemin, 45)
+  const rnd = tohumlu(17 + tohum * 131)
+  salRnd = hareket ? tohumlu(53 + tohum * 29) : null
+  const x0 = pay + 0.5, y0 = pay + 0.5, W = Math.max(2 * r + 2, w - 1), H = Math.max(2 * r + 2, h - 1)
+  const duzY = W - 2 * r, duzD = H - 2 * r, yay = (Math.PI * r) / 2
+  const P = 2 * duzY + 2 * duzD + 4 * yay
+  // Saat yönünde çevre: üst kenar (sol köşe yayından sonra) → sağ üst yay → sağ kenar → …
+  const parcalar = [
+    ["d", duzY, x0 + r, y0, 1, 0], ["y", yay, x0 + W - r, y0 + r, -90],
+    ["d", duzD, x0 + W, y0 + r, 0, 1], ["y", yay, x0 + W - r, y0 + H - r, 0],
+    ["d", duzY, x0 + W - r, y0 + H, -1, 0], ["y", yay, x0 + r, y0 + H - r, 90],
+    ["d", duzD, x0, y0 + H - r, 0, -1], ["y", yay, x0 + r, y0 + r, 180],
+  ]
+  const koseOrta = []
+  { let s = 0; for (const p of parcalar) { if (p[0] === "y") koseOrta.push(s + p[1] / 2); s += p[1] } }
+  // s → [x, y, tx, ty] (birim teğet)
+  const nokta = (s) => {
+    s = ((s % P) + P) % P
+    for (const p of parcalar) {
+      if (s <= p[1]) {
+        if (p[0] === "d") return [p[2] + p[4] * s, p[3] + p[5] * s, p[4], p[5]]
+        const a = (p[4] + (s / r) * (180 / Math.PI)) * Math.PI / 180
+        return [p[2] + r * Math.cos(a), p[3] + r * Math.sin(a), -Math.sin(a), Math.cos(a)]
+      }
+      s -= p[1]
+    }
+    return [x0 + r, y0, 1, 0]
+  }
+  const A = 1.3, n = Math.max(8, Math.round(P / 30)), L = P / n
+  let govde = ""
+  for (let s = 0; s < P; s += 3) {
+    const [x, y, tx, ty] = nokta(s), d = A * Math.sin((2 * Math.PI * s) / L)
+    govde += `${s ? "L" : "M"}${f(x + ty * d)} ${f(y - tx * d)}`
+  }
+  govde += "Z"
+  const derece = (vx, vy) => (Math.atan2(vy, vx) * 180) / Math.PI
+  let alt = "", ust = ""
+  // Köşeler: çapraz iki köşede çiçek, ötekilerde tomurcuk (dışa bakar)
+  koseOrta.forEach((s, i) => {
+    const [x, y, tx, ty] = nokta(s), nx = ty, ny = -tx
+    const bx = x + nx * 1.5, by = y + ny * 1.5
+    if ((i + tohum) % 2 === 0) {
+      alt += yaprak(bx, by, derece(nx + tx * 1.4, ny + ty * 1.4), 7.5, c.yaprak, damarKoyu)
+      alt += yaprak(bx, by, derece(nx - tx * 1.4, ny - ty * 1.4), 7.5, c.yaprakAcik, c.dal)
+      ust += cicek(bx + nx * 1.5, by + ny * 1.5, 4 + rnd() * 0.5, c, rnd() * 72)
+    } else {
+      ust += tomurcuk(bx, by, derece(nx, ny) + 90 + (rnd() - 0.5) * 20, 7.5, c)
+    }
+  })
+  // Kenarlar: dalganın dışa bükülen tepelerinde yaprak (köşe süslerinden uzak)
+  for (let k = 0; k < n; k++) {
+    const s = L * (k + 0.25)
+    if (koseOrta.some(m => Math.abs(m - s) < r * 0.9 + 6)) continue
+    const [x, y, tx, ty] = nokta(s), nx = ty, ny = -tx
+    const bx = x + nx * A, by = y + ny * A
+    const yon = rnd() < 0.5 ? 1 : -1, egim = 0.7 + rnd() * 0.9
+    const koyu = rnd() < 0.5, boy = 6.5 + rnd() * 2
+    alt += yaprak(bx, by, derece(nx + tx * yon * egim, ny + ty * yon * egim), boy, koyu ? c.yaprak : c.yaprakAcik, koyu ? damarKoyu : c.dal)
+    if (rnd() < 0.45) alt += yaprak(bx, by, derece(nx - tx * yon * 1.6, ny - ty * yon * 1.6), boy * 0.72, c.yaprakAcik, c.dal)
+    else if (rnd() < 0.3) {
+      const [fx, fy, ftx, fty] = nokta(s + L * 0.35)
+      alt += filizYon(fx + fty * 0.3, fy - ftx * 0.3, fty, -ftx, ftx * yon, fty * yon, c)
+    }
+  }
+  salRnd = null
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w + 2 * pay} ${h + 2 * pay}'>`
+    + `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.1' stroke-linejoin='round' opacity='.85'/>`
+    + `<g opacity='.92'>${alt}${ust}</g></svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+// Dışa doğru kıvrılan küçük filiz (n: dış normal, t: ilerleme yönü)
+function filizYon(x, y, nx, ny, tx, ty, c) {
+  const p = (a, b) => `${f(x + nx * a + tx * b)} ${f(y + ny * a + ty * b)}`
+  return `<path d='M${p(0, 0)} Q${p(3, 1)} ${p(3.6, 4)} Q${p(3.9, 6)} ${p(2.2, 5.6)} Q${p(1.3, 5)} ${p(2, 4.2)}' fill='none' stroke='${c.dal}' stroke-width='.7' stroke-linecap='round' opacity='.85'/>`
+}

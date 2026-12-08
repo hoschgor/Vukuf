@@ -11,6 +11,7 @@ import { ChevronDown } from "lucide-react"
 import CerceveliSimge from "./CerceveliSimge"
 import { CICEK_DALI } from "../data/cicekDali"
 import BolumSilueti from "./BolumSilueti"
+import DalCerceve from "./DalCerceve"
 
 // ── AÇILIR BÖLÜMLER ──────────────────────────────────────────────────────────
 // Hangi kartın açık olduğu cihazda saklanır; başlangıçta yalnız Namaz Vakitleri açık.
@@ -32,8 +33,8 @@ export function useBolum(id) {
 // ── ORTAK KART ───────────────────────────────────────────────────────────────
 // `bolum` = [acik, degis] verilirse başlık dokunulabilir olur, içerik yalnız açıkken çizilir.
 // `ozet`: kapalıyken başlığın altında görünen kısa bilgi (verilmezse `alt`).
-/* KART GÖRÜNÜMÜ (23 Kasım 2026): solda tonlu pafta (rumi sırt + şemse içinde simge), kartta çift
-   cetvel, sağ köşede çiçek dalı, halka içinde ok. Açık kartın başlığı vurgu renginde dolu; vurgu
+/* KART GÖRÜNÜMÜ (23 Kasım 2026): solda tonlu pafta (rumi sırt + şemse içinde simge), kenarı dolaşan
+   dal (DalCerceve), sağ köşede çiçek dalı, halka içinde ok. Açık kartın başlığı vurgu renginde dolu; vurgu
    rengi açıksa (koyu temalar) başlık yazısı koyu olur. */
 const acikMi = (hex) => {
   const m = /^#?([0-9a-f]{6})/i.exec(hex || "")
@@ -51,14 +52,13 @@ export function Kart({ theme, Ikon, baslik, alt, ozet, bolum, sus, children }) {
   const ac = theme.accent
   const dolu = acilir && acik                                   // başlık vurgu renginde
   const yaziRengi = dolu ? (acikMi(ac) ? theme.background : "#ffffff") : null
-  const cizgi = dolu ? `${yaziRengi}55` : `${ac}38`
   const baslikIci = (
     <>
       {/* Pafta */}
       <span style={{
         position: "relative", width: "62px", flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center", justifyContent: "center",
-        background: dolu ? "#00000024" : `${ac}12`, borderRight: `1px solid ${cizgi}`, color: dolu ? yaziRengi : ac,
-        borderRadius: "10px 0 0 10px",
+        background: dolu ? "#00000024" : `${ac}12`, color: dolu ? yaziRengi : ac,
+        borderRadius: "14px 0 0 14px",
       }}>
         <span aria-hidden="true" style={{ position: "absolute", left: "5px", top: "8px", bottom: "8px", width: "6px", backgroundImage: rumiSerit(dolu ? yaziRengi : ac), backgroundRepeat: "repeat-y", opacity: dolu ? 0.7 : 0.45 }} />
         <span style={{ marginLeft: "6px", display: "flex" }}>
@@ -127,15 +127,17 @@ export function Kart({ theme, Ikon, baslik, alt, ozet, bolum, sus, children }) {
 
   const baslikStil = {
     position: "relative", overflow: "hidden", width: "100%", display: "flex", alignItems: "center", padding: 0, margin: 0,
-    minHeight: "62px", borderRadius: "11px", textAlign: "left", fontFamily: "inherit", color: "inherit",
+    minHeight: "62px", borderRadius: "15px", textAlign: "left", fontFamily: "inherit", color: "inherit",
     background: dolu ? `linear-gradient(90deg, ${ac}, ${ac}e6)` : "transparent", border: "none",
   }
   return (
     <section style={{
-      background: theme.surface, border: `1px solid ${dolu ? ac : theme.border}`, borderRadius: "14px",
-      padding: "3px", margin: acilir ? "8px 0 12px" : "0 0 14px",
-      boxShadow: `inset 0 0 0 1px ${theme.surface}, inset 0 0 0 2px ${ac}2e, 0 2px 10px rgba(0,0,0,0.06)`,
+      position: "relative", background: theme.surface, border: "1px solid transparent", borderRadius: "18px",
+      padding: "3px", margin: acilir ? "12px 0 16px" : "4px 0 18px",
+      boxShadow: "0 2px 10px rgba(0,0,0,0.06)",
     }}>
+      {/* Çerçeve: düz çizgiler yerine kenarı dolaşan dal */}
+      <DalCerceve yaricap={18} tohum={String(baslik || "").length} />
       {acilir ? (
         <h2 style={{ margin: 0, fontSize: "inherit", fontWeight: "inherit" }}>
           <button onClick={bolum[1]} aria-expanded={acik} style={{ ...baslikStil, cursor: "pointer" }}>

@@ -22,6 +22,7 @@ import OdakPenceresi from "./components/OdakPenceresi"
 import { gelenPaylasim, paylasimiHazirla } from "./data/paylasim"
 import { Share2 } from "lucide-react"
 import { saatSeridiUygula } from "./data/saatSeridi"
+import { kelimeAltBekle } from "./data/kuranKelimeVeri"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFALAR GEREKTİĞİNDE YÜKLENİYOR (29 Eylül 2026)
@@ -68,7 +69,8 @@ const OkumaTefeulu = tembel(() => import("./pages/OkumaTefeulu"))
 const OkumaEkrani  = tembel(() => import("./pages/OkumaEkrani"))
 const Arama        = tembel(() => import("./pages/Arama"))
 const Hakkinda     = tembel(() => import("./pages/Hakkinda"))
-const KuranOkuma   = tembel(() => import("./pages/KuranOkuma"))
+// Kelime meali "altında" açıksa kelime anlamları da beklenir (data/kuranKelimeVeri.js)
+const KuranOkuma   = tembel(() => Promise.all([import("./pages/KuranOkuma"), kelimeAltBekle()]).then(([m]) => m))
 const Gecmis       = tembel(() => import("./pages/Gecmis"))
 const Kayitlar     = tembel(() => import("./pages/Kayitlar"))   // 16 Kasım 2026 — bütün işaret/not/vurgular
 const Ekstralar    = tembel(() => import("./pages/Ekstralar"))
@@ -189,6 +191,8 @@ export default function App() {
     const bg = theme.background
     document.documentElement.style.background = bg
     document.body.style.background = bg
+    // Açılışta (uygulama kodu gelmeden) index.html bu rengi zemine boyar: siyah/beyaz ekran yerine tema rengi
+    try { localStorage.setItem("vukuf-acilis-zemin", bg) } catch { /* yoksay */ }
     // ══════════════════════════════════════════════════════════════════════
     // theme-color META'SI ARTIK YAZILMIYOR — ÜSTTEKİ ŞERİDİN SEBEBİ BUYDU.
     // ══════════════════════════════════════════════════════════════════════

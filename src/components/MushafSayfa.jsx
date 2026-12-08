@@ -14,7 +14,7 @@ import { useOkunanGorunum, okunanHarfRengi } from "../data/okunanGorunum"
 import { useRenkliHareke, harekeRenkleri, useKelimeRenkleri, kelimeRenkHaritasi } from "../data/harekeRenk"
 import { useHarekeFont, harekeFontKimligi } from "../data/harekeFont"
 import OkunanDalSusu from "./OkunanDalSusu"
-import kelimeAnlam from "../data/kelime-anlam.json"
+import { kelimeAnlamAl } from "../data/kuranKelimeVeri"
 import ayetMeal from "../data/ayet-meal.json"
 import { okumaRenkleri, ayetRengi } from "../data/mealGorunum"
 import DalCentik from "./DalCentik"
@@ -541,7 +541,7 @@ function MushafSayfa({
                       {kelimeAlt && (() => {
                         // Birleşik kelimede (kelime-grup) anlam ilk üyenin altında bir kez
                         const uy = kelimeGrup[el.kelime.id]?.uyeler
-                        const ham = uy && uy[0] !== el.kelime.id ? null : kelimeAnlam[el.kelime.id]
+                        const ham = uy && uy[0] !== el.kelime.id ? null : kelimeAnlamAl(el.kelime.id)
                         const anlam = Array.isArray(ham) ? ham.filter(Boolean).join(" / ") : (ham || "")
                         return (
                           <span className="vk-kelime-anlam" dir="ltr" style={{
@@ -651,7 +651,8 @@ function mushafSayfaEsit(a, b) {
     a.kitapModu !== b.kitapModu ||
     a.ayracSol !== b.ayracSol ||
     a.kelimeEtkilesimli !== b.kelimeEtkilesimli ||
-    a.mealAltinda !== b.mealAltinda
+    a.mealAltinda !== b.mealAltinda ||
+    a.kelimeVeriSurum !== b.kelimeVeriSurum
   ) return false
 
   // sayfaKayitlari her render'da YENİ dizi (filter) → referansla değil DEĞERLE karşılaştır

@@ -6,6 +6,7 @@ import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
 import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi } from "../data/risaleAnlam"
 import { kavramRengi } from "../styles/themes"
+import { kelimeAltBekle } from "../data/kuranKelimeVeri"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
@@ -27,7 +28,7 @@ import { ICINDEKILER_SIRALARI, ICINDEKILER_SIRA_ANAHTAR, agaciSirala, agaciDizin
 import KitapAyraci from "../components/KitapAyraci"
 // Kur'ân ekranı yalnız kitap kimliği "kuran" ise gerekiyor; büyük parçası (kelime anlamları,
 // Arapça lügat) her eser açılışında indirilip ayrıştırılmasın diye tembel
-const KuranOkuma = lazy(() => import("./KuranOkuma"))
+const KuranOkuma = lazy(() => Promise.all([import("./KuranOkuma"), kelimeAltBekle()]).then(([m]) => m))
 import { DuzenleDugmesi, KayitSatiri, YerineKoySorusu } from "../components/KayitOgeleri"
 import SayfaFarkiBildirimi, { sayfaFarkiOlustur } from "../components/SayfaFarkiBildirimi"
 import YuklemeEkrani from "../components/YuklemeEkrani"

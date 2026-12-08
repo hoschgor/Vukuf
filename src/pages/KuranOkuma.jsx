@@ -3,10 +3,9 @@ import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import { useApp, ozelMi } from "../AppContext"
 import { okumaKaydet, KURAN_ID } from "../data/okumaKayit"
-import arapcaLugat from "../data/arapca-lugat.json"
-// KONUMA BAĞLI kelime anlamları (quran.com word-by-word, Türkçe) — wbw.py üretir.
-// Kelime kimliğine göre değil, kelimenin ÂYETTEKİ YERİNE göre anlam verir.
-import kelimeAnlam from "../data/kelime-anlam.json"
+// Arapça lügat ve KONUMA BAĞLI kelime anlamları (quran.com word-by-word, Türkçe; wbw.py üretir)
+// ayrı parçada, arkada iner (data/kuranKelimeVeri.js)
+import { kelimeVeriYukle, kelimeAnlamAl, arapcaLugatAl, arapcaLugatAnahtarlari, kelimeVeriHazir, useKelimeVeriSurum } from "../data/kuranKelimeVeri"
 import kelimeGrup from "../data/kelime-grup.json"
 // ÖBEK: komşu ama AYRI iki kelimenin aynı anlamı paylaştığı yerler. Anlam
 // dosyasına dokunmadan yalnız GÖSTERİM için üretildi (wbw.py --obek-uret).
@@ -262,24 +261,30 @@ function popupKonum(e) {
 // tesadüfi ve YANLIŞ olduğu görülmüş ve o fikir bu yüzden uygulanmamıştı.
 const elifsiz = (t) => (t ? t.slice(0, 1) + t.slice(1).replace(/\u0627/g, "") : t)
 
-const ELIFSIZ_YEDEK = (() => {
+// Lügat gelince ilk aramada bir kez kurulur (eskiden modül yüklenirken kuruluyordu)
+let ELIFSIZ_YEDEK = null
+function elifsizYedek() {
+  if (ELIFSIZ_YEDEK || !kelimeVeriHazir()) return ELIFSIZ_YEDEK
   const grup = new Map()
-  for (const anah of Object.keys(arapcaLugat)) {
+  for (const anah of arapcaLugatAnahtarlari()) {
     const e = elifsiz(anah)
     grup.set(e, grup.has(e) ? null : anah)   // ikinci kez görülen biçim → çakışma
   }
   const m = new Map()
   for (const [e, anah] of grup) if (anah) m.set(e, anah)
+  ELIFSIZ_YEDEK = m
   return m
-})()
+}
+kelimeVeriYukle()
 
 // ── Lugat arama
 function lugat(kelimeHam) {
   const temiz = normalize(kelimeHam)
-  const tam = arapcaLugat[temiz]
+  const tam = arapcaLugatAl(temiz)
   if (tam) return tam
-  const hedef = ELIFSIZ_YEDEK.get(elifsiz(temiz))
-  return hedef ? arapcaLugat[hedef] : null
+  const yedek = elifsizYedek()
+  const hedef = yedek ? yedek.get(elifsiz(temiz)) : null
+  return hedef ? arapcaLugatAl(hedef) : null
 }
 /* MEAL PENCERESİ BOYUTU kaydırıcısı — AYRI BİLEŞEN, bilerek: izleme ayarlarına
    abone olan bu küçük parça; KuranOkuma'nın kendisi abone olsaydı meal penceresi
@@ -1237,6 +1242,7 @@ export default function KuranOkuma({ kitap }) {
   /* MEALİN YERİ (15 Kasım 2026, data/mealGorunum.js) — "Altında" seçilen meal mushafta gösterilir.
      Hıfz açıkken kelime anlamı çizilmez (perdenin cevabını vermesin). */
   const mealGor = useMealGorunum()
+  const kelimeVeriSurum = useKelimeVeriSurum()   // kelime anlamları gelince sayfalar tazelensin
   const mealAltinda = `${kelimeMeali && mealGor.kelime === "altinda" && !hifzAcik ? "k" : ""}${ayetMeali && mealGor.ayet === "altinda" ? "a" : ""}${kelimeMeali && mealGor.kelime === "altinda" && !hifzAcik && mealGor.renkli ? `r${mealGor.tohum}` : ""}${ayetMeali && mealGor.ayet === "altinda" && mealGor.ayetRenkli ? `R${mealGor.ayetTohum}` : ""}`
   /* KELİMEYE DOKUNMA (15 Kasım 2026) — anlam altında yazıyorken morfoloji de kapalıysa kelime
      penceresi açılmaz (gösterecek yeni bir şey yok); kelime düz metin gibi davranır. */
@@ -3429,7 +3435,7 @@ function donuseGit(i) {
     // Değer TEK METİN ya da METİN DİZİSİ olabilir. İkisi de kabul ediliyor ki
     // ileride ikinci bir kaynak eklenip aynı konum için birden çok muhtemel
     // anlam tutulduğunda burada değişiklik gerekmesin.
-    const ham = kelime.id ? kelimeAnlam[kelime.id] : null
+    const ham = kelime.id ? kelimeAnlamAl(kelime.id) : null
     const yerAnlami = Array.isArray(ham)
       ? ham.filter(Boolean).map(String)
       : (ham ? [String(ham)] : null)
@@ -6411,6 +6417,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                       kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec}
                       seciliKelime={kelimeRenkSec ? null : seciliKelime}
                       mealAltinda={mealAltinda}
+                      kelimeVeriSurum={kelimeVeriSurum}
                       secimRengi={kelimeRenkSecimRengi}
                       sayfaKayitlari={kayitlar.filter(k => k.sayfa === sayfa.sayfaNo)}
                       onKayitTikla={(kayit) => {
@@ -6491,6 +6498,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec}
                         seciliKelime={kelimeRenkSec ? null : seciliKelime}
                       mealAltinda={mealAltinda}
+                      kelimeVeriSurum={kelimeVeriSurum}
                       secimRengi={kelimeRenkSecimRengi}
                         sayfaKayitlari={kayitlar.filter(k => k.sayfa === no)}
                         onKayitTikla={(kayit) => {

@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- AÇILIŞ ZEMİNİ (8 Aralık 2026): uygulama kodu gelene kadar ekran tarayıcının varsayılan
+         renginde (ana ekran uygulamasında siyah) kalıyordu. Son kullanılan temanın zemini
+         saklanıyor (App.jsx → vukuf-acilis-zemin); sayfa hemen o renge boyanır. -->
+    <script>
+      try {
+        document.documentElement.style.background = localStorage.getItem("vukuf-acilis-zemin") || "#f4ecd8"
+      } catch (e) { document.documentElement.style.background = "#f4ecd8" }
+    </script>
     <!-- SEKME SİMGESİ (10 Ekim 2026): cihaz/tarayıcı koyu temadaysa koyu, açık
          temadaysa açık simge. Ana ekran simgesi ise kurulumda bir kez alınıp
          saklandığı için tek (koyu) simge: apple-touch-icon + manifest. -->

@@ -170,9 +170,11 @@ export default function Navbar() {
      seçiyor; burada seçim anında da bağlantılar değiştiriliyor (sayfa yenilenmeden
      "Ana ekrana ekle" yeni simgeyi alsın). Eklenmiş simge DEĞİŞMEZ. */
   const SIMGELER = [
-    { id: "koyu", ad: "Koyu", src: "/icon-192.png", manifest: "/manifest.webmanifest", apple: "/apple-touch-icon.png" },
-    { id: "acik", ad: "Açık", src: "/icon-acik-192.png", manifest: "/manifest-acik.webmanifest", apple: "/apple-touch-icon-acik.png" },
+    { id: "koyu", ad: "Koyu", src: "/icon-192.png", manifest: "/manifest.webmanifest", android: "/manifest-android.webmanifest", apple: "/apple-touch-icon.png" },
+    { id: "acik", ad: "Açık", src: "/icon-acik-192.png", manifest: "/manifest-acik.webmanifest", android: "/manifest-android-acik.webmanifest", apple: "/apple-touch-icon-acik.png" },
   ]
+  // Android'e theme_color'lı manifest (index.html notu)
+  const iosMu = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
   const [uygSimge, setUygSimge] = useState(() => {
     try { return localStorage.getItem("vukuf-uygulama-simgesi") === "acik" ? "acik" : "koyu" } catch { return "koyu" }
   })
@@ -181,7 +183,7 @@ export default function Navbar() {
     try { localStorage.setItem("vukuf-uygulama-simgesi", id) } catch {}
     const s = SIMGELER.find(x => x.id === id)
     try {
-      const m = document.querySelector('link[rel="manifest"]'); if (m && s) m.href = s.manifest
+      const m = document.querySelector('link[rel="manifest"]'); if (m && s) m.href = iosMu ? s.manifest : s.android
       const a = document.querySelector('link[rel="apple-touch-icon"]'); if (a && s) a.href = s.apple
     } catch {}
   }

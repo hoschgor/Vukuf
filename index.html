@@ -4,11 +4,24 @@
     <meta charset="UTF-8" />
     <!-- AÇILIŞ ZEMİNİ (8 Aralık 2026): uygulama kodu gelene kadar ekran tarayıcının varsayılan
          renginde (ana ekran uygulamasında siyah) kalıyordu. Son kullanılan temanın zemini
-         saklanıyor (App.jsx → vukuf-acilis-zemin); sayfa hemen o renge boyanır. -->
+         saklanıyor (App.jsx → vukuf-acilis-zemin); sayfa ve Android'de durum çubuğu hemen
+         o renge boyanır. -->
     <script>
-      try {
-        document.documentElement.style.background = localStorage.getItem("vukuf-acilis-zemin") || "#f4ecd8"
-      } catch (e) { document.documentElement.style.background = "#f4ecd8" }
+      (function () {
+        var zemin = "#f4ecd8"
+        try { zemin = localStorage.getItem("vukuf-acilis-zemin") || zemin } catch (e) { /* depolama kapalı */ }
+        document.documentElement.style.background = zemin
+        // Android: durum çubuğu (çentik şeridi) theme-color ile boyanır; yoksa beyaz başlıyordu.
+        // iPhone'da theme-color saat şeridini opak banda çevirdiği için orada yazılmaz (saatSeridi.js).
+        var ua = navigator.userAgent || ""
+        var ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        if (!ios) {
+          var m = document.createElement("meta")
+          m.setAttribute("name", "theme-color")
+          m.setAttribute("content", zemin)
+          document.head.appendChild(m)
+        }
+      })()
     </script>
     <!-- SEKME SİMGESİ (10 Ekim 2026): cihaz/tarayıcı koyu temadaysa koyu, açık
          temadaysa açık simge. Ana ekran simgesi ise kurulumda bir kez alınıp

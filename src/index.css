@@ -164,7 +164,8 @@ html {
      yakınlaştırma ve kaydırma çalışmaya devam eder. Tıklamadaki 300 ms bekleme de kalkar. */
   touch-action: manipulation;
 }
-button, [role="button"], a, input, select, label {
+button, [role="button"], a, input, select, label,
+.okuma-panel, .okuma-panel *, .yp-panel, .yp-panel *, .vukuf-panel, .vukuf-panel * {
   touch-action: manipulation;
 }
 

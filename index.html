@@ -132,6 +132,39 @@
         }, true)
       })()
     </script>
+    <!-- vukuf-cift-dokunma (8 Aralık 2026): iOS, düğmelere hızlı art arda basınca (ör. yazı
+         boyutu + / −) sayfayı yakınlaştırıyordu; touch-action tek başına her durumda yetmedi.
+         Düğme ve panellerde ikinci hızlı dokunuşun varsayılanı engellenir (yakınlaşma olmaz),
+         tıklama elle verilir (basış kaybolmaz). Okuma metnine ve yazı alanlarına dokunulmaz.
+         Yalnız iOS. -->
+    <script>
+      (function () {
+        var ua = navigator.userAgent || ""
+        var ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        if (!ios) return
+        var KONTROL = 'button, [role="button"], a, label, select, input[type="range"], input[type="checkbox"], input[type="radio"], .okuma-panel, .yp-panel, .vukuf-panel'
+        var YAZI = 'input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, [contenteditable="true"]'
+        var son = 0, sx = 0, sy = 0
+        document.addEventListener("touchend", function (e) {
+          var d = e.changedTouches && e.changedTouches[0]
+          var hedef = e.target && e.target.closest ? e.target : null
+          if (!d || !hedef) return
+          var simdi = Date.now()
+          var kontrol = hedef.closest(KONTROL) && !hedef.closest(YAZI)
+          if (kontrol && simdi - son < 350 && Math.abs(d.clientX - sx) < 40 && Math.abs(d.clientY - sy) < 40) {
+            e.preventDefault()
+            son = 0
+            if (hedef.closest('input[type="range"]')) return
+            var tik = hedef.closest('button, [role="button"], a, label, input[type="checkbox"], input[type="radio"]') || hedef
+            if (tik.disabled) return
+            if (typeof tik.click === "function") tik.click()
+            else tik.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+            return
+          }
+          son = simdi; sx = d.clientX; sy = d.clientY
+        }, { passive: false })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

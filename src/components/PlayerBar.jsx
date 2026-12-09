@@ -28,7 +28,8 @@ function gizleOku() {
       simge: v.simge !== false, tip: v.tip === "kaydirma" ? "kaydirma" : "sure",
     }
   } catch { /* yoksay */ }
-  return { acik: false, sn: 8, simge: true, tip: "sure" }
+  // Varsayılan: açık, kaydırma yönüne göre (kayıtlı tercih varsa o geçerli)
+  return { acik: true, sn: 8, simge: false, tip: "kaydirma" }
 }
 const YON_ESIK = 28
 
@@ -143,7 +144,7 @@ export default function PlayerBar({
 }) {
   const {
     durum, aktifAyet, kariId, duraklat, devamEt, durdur, oncekiAyet, sonrakiAyet,
-    hiz = 1, hizAyarla, ses = 1, sesAyarla,
+    hiz = 1, hizAyarla, ses = 1, sesAyarla, hata,
   } = player
   // Oynatıcıdan kâri değişince çalma kesilmesin (aynı âyetten yeni sesle sürer)
   const setKariId = player.kariDegistir || player.setKariId
@@ -197,13 +198,33 @@ export default function PlayerBar({
     const t = setTimeout(() => setCekildi(true), gizle.sn * 1000)
     return () => clearTimeout(t)
   }, [surgulu, gizle.tip, gizle.sn, cekildi, ayarAcik, durum, dokunus])
-  // Süreli: ekrana dokununca geri gelir
+  // Süreli: bilgi şeridi gibi dokununca ya da hızlı kaydırınca görünür, süre yeniden başlar.
+  // Hız yalnız elle kaydırmada sayılır (âyet takibinin kaydırması saymaz).
   useEffect(() => {
-    if (!surgulu || gizle.tip !== "sure" || !cekildi) return
-    const dokun = () => { setCekildi(false); setDokunus(n => n + 1) }
-    document.addEventListener("pointerdown", dokun, true)
-    return () => document.removeEventListener("pointerdown", dokun, true)
-  }, [surgulu, gizle.tip, cekildi])
+    if (!surgulu || gizle.tip !== "sure" || durum === "kapali") return
+    const goster = () => { setCekildi(false); setDokunus(n => n + 1) }
+    let son = null, elle = 0
+    const el_ = () => { elle = performance.now() }
+    const kaydir = (e) => {
+      if (performance.now() - elle > 900) return
+      const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
+      if (!el || typeof el.scrollTop !== "number") return
+      const simdi = performance.now(), ust = el.scrollTop
+      if (son && son.el === el) {
+        const dt = simdi - son.t
+        if (dt > 0 && dt < 250 && Math.abs(ust - son.ust) / dt > 1.6) goster()   // ~1600 px/sn üstü
+      }
+      son = { el, ust, t: simdi }
+    }
+    document.addEventListener("click", goster, true)
+    window.addEventListener("scroll", kaydir, { capture: true, passive: true })
+    for (const o of ["wheel", "touchmove", "keydown"]) window.addEventListener(o, el_, { capture: true, passive: true })
+    return () => {
+      document.removeEventListener("click", goster, true)
+      window.removeEventListener("scroll", kaydir, { capture: true })
+      for (const o of ["wheel", "touchmove", "keydown"]) window.removeEventListener(o, el_, { capture: true })
+    }
+  }, [surgulu, gizle.tip, durum])
   // Kaydırma yönüne göre: büyük kaydırma alanını izler (paneller, listeler sayılmaz)
   useEffect(() => {
     if (!surgulu || gizle.tip !== "kaydirma" || durum === "kapali") return
@@ -212,6 +233,7 @@ export default function PlayerBar({
     const el_ = () => { elle = performance.now() }
     const kaydi = (e) => {
       if (performance.now() - elle > 900) return
+      if (performance.now() - baslamaRef.current < 1500) return
       const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
       if (!el || typeof el.scrollTop !== "number") return
       if (el.clientHeight < (window.innerHeight || 0) * 0.5 || el.scrollHeight < el.clientHeight + 200) return
@@ -234,6 +256,26 @@ export default function PlayerBar({
     }
   }, [surgulu, gizle.tip, durum])
   const gizliCekik = surgulu && cekildi && !ayarAcik
+  // Oynatma yeniden başlayınca oynatıcı görünür; başlangıçtaki âyete kaydırma onu çekmesin
+  const oncekiDurumRef = useRef(durum)
+  const baslamaRef = useRef(0)
+  useEffect(() => {
+    const o = oncekiDurumRef.current
+    oncekiDurumRef.current = durum
+    if (durum === "caliyor" && o !== "caliyor") {
+      baslamaRef.current = performance.now()
+      setCekildi(false); setDokunus(n => n + 1)
+    }
+  }, [durum])
+  // Ses başlatılamazsa (durum "kapali"da kalır) kısa bir not görünür; sessizce hiçbir şey olmuyordu
+  const [hataNotu, setHataNotu] = useState(null)
+  useEffect(() => {
+    if (!hata) return
+    setHataNotu(hata)
+    const t = setTimeout(() => setHataNotu(null), 5000)
+    return () => clearTimeout(t)
+  }, [hata])
+  useEffect(() => { if (durum !== "kapali") setHataNotu(null) }, [durum])
 
   // Baloncuk (ses/hız kutusu): dışarı dokununca ve Esc ile kapanır.
   const baloncukRef = useRef(null)
@@ -278,7 +320,22 @@ export default function PlayerBar({
     return () => ro.disconnect()
   }, [onOlcum, durum, kucuk, gizliCekik])
 
-  if (durum === "kapali") return null
+  if (durum === "kapali") {
+    if (!hataNotu) return null
+    return (
+      <div role="status" onClick={() => setHataNotu(null)} style={{
+        position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 120,
+        bottom: barKonum === "alt" ? `${(barGorunur ? (barYuksekligi || (isMobile ? 44 : 33)) : 0) + 12}px` : "auto",
+        top: barKonum === "ust" ? `${(barGorunur ? (barYuksekligi || (isMobile ? 44 : 33)) : 0) + 12}px` : "auto",
+        maxWidth: "min(92vw, 380px)", padding: "9px 14px", borderRadius: "12px",
+        background: theme.surface || theme.background, color: theme.text,
+        border: `1px solid ${theme.accent}40`, boxShadow: "0 4px 16px rgba(0,0,0,.15)",
+        fontSize: "13px", lineHeight: 1.45, textAlign: "center", cursor: "pointer",
+      }}>
+        {hataNotu}. Bağlantı ya da kâri sesi şu an alınamıyor olabilir; biraz sonra yeniden denenebilir.
+      </div>
+    )
+  }
 
   const aktifSure = aktifAyet ? sureler.find(s => s.id === aktifAyet.sureNo) : null
   const aktifKari = KARILAR.find(k => k.id === kariId)
@@ -539,7 +596,7 @@ export default function PlayerBar({
           <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "0 2px" }} />
           {/* OTOMATİK GİZLEME — açıkken süre (3–30 sn) */}
           <div role="switch" aria-checked={gizle.acik} onClick={() => setGizle({ acik: !gizle.acik })}
-            title="Dokunulmayınca oynatıcı küçük yuvarlak düğmeye insin; dokununca yerinde açılır"
+            title="Oynatıcı süre dolunca ya da kaydırınca gizlensin"
             style={{ ...satirStil, cursor: "pointer" }}>
             <span style={{ ...ikonDugme, cursor: "pointer" }}><Timer size={16} color={gizle.acik ? theme.accent : theme.textSecondary} /></span>
             <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
@@ -580,15 +637,18 @@ export default function PlayerBar({
           {surgulu && (
             /* Simgesizken gizlenme şekli (okuma ekranlarının barındaki gibi) */
             <div style={{ display: "flex", gap: "5px", padding: "2px 0 4px 33px" }}>
-              {[["sure", "Süre dolunca"], ["kaydirma", "Kaydırma yönüne göre"]].map(([k, ad]) => {
+              {[["sure", "Süre dolunca", "Dokununca ya da hızlı kaydırınca görünür"],
+                ["kaydirma", "Kaydırma yönüne göre", "Aşağı kaydırınca gizlenir, yukarı kaydırınca görünür"]].map(([k, ad, alt]) => {
                 const sec = gizle.tip === k
                 return (
                   <button key={k} onClick={() => setGizle({ tip: k })} aria-pressed={sec} style={{
                     flex: "1 1 0", minWidth: 0, padding: "5px 6px", borderRadius: "8px", fontFamily: "inherit", cursor: "pointer",
                     fontSize: "11px", fontWeight: sec ? 700 : 500, lineHeight: 1.2,
                     border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? `${theme.accent}14` : "transparent",
-                    color: sec ? theme.accent : theme.textSecondary,
-                  }}>{ad}</button>
+                    color: sec ? theme.accent : theme.textSecondary, textAlign: "left",
+                  }}>{ad}
+                    <span style={{ display: "block", marginTop: "2px", fontSize: "9.5px", fontWeight: 400, color: theme.textSecondary, lineHeight: 1.3 }}>{alt}</span>
+                  </button>
                 )
               })}
             </div>

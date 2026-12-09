@@ -4066,28 +4066,31 @@ const AyarlarPanel = ayarlarAcik && (
           </div>
         </AltCekmece>
 
-        <div>
-          <div onClick={() => setOtomatikGizleme(!otomatikGizleme)} role="button" aria-pressed={otomatikGizleme} style={{
-            width: "100%", padding: "7px 4px", borderRadius: "8px", fontSize: "13px",
-            color: theme.text, boxSizing: "border-box",
-            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
-          }}>
-            <span>Otomatik gizleme</span>
-            <IosSwitch acik={otomatikGizleme} theme={theme} boyut={0.82} />
+        {/* Menü düzeninde bar ekranda durmuyor; gizleme yalnız bilgi şeridinin kendi ayarıyla */}
+        {!ortaBar && (
+          <div>
+            <div onClick={() => setOtomatikGizleme(!otomatikGizleme)} role="button" aria-pressed={otomatikGizleme} style={{
+              width: "100%", padding: "7px 4px", borderRadius: "8px", fontSize: "13px",
+              color: theme.text, boxSizing: "border-box",
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
+            }}>
+              <span>Otomatik gizleme</span>
+              <IosSwitch acik={otomatikGizleme} theme={theme} boyut={0.82} />
+            </div>
+            {otomatikGizleme && (
+              <BarGizlemeSekli theme={theme}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: theme.textSecondary, marginBottom: "4px" }}>
+                  <span>Gizlenme süresi</span><span>{gizlemeSuresi} sn.</span>
+                </div>
+                <input type="range" min="2" max="15" value={gizlemeSuresi}
+                  aria-label="Gizlenme süresi"
+                  onChange={e => setGizlemeSuresi(Number(e.target.value))}
+                  style={{ width: "100%", accentColor: theme.accent }}
+                />
+              </BarGizlemeSekli>
+            )}
           </div>
-          {otomatikGizleme && (
-            <BarGizlemeSekli theme={theme}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: theme.textSecondary, marginBottom: "4px" }}>
-                <span>Gizlenme süresi</span><span>{gizlemeSuresi} sn.</span>
-              </div>
-              <input type="range" min="2" max="15" value={gizlemeSuresi}
-                aria-label="Gizlenme süresi"
-                onChange={e => setGizlemeSuresi(Number(e.target.value))}
-                style={{ width: "100%", accentColor: theme.accent }}
-              />
-            </BarGizlemeSekli>
-          )}
-        </div>
+        )}
       </AyarCekmecesi>
 
       {/* ÖGE GÖRÜNTÜLEME — menü ögeleri ve sade mod ögeleri (iki iç çekmece korunuyor) */}

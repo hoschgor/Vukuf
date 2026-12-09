@@ -339,7 +339,7 @@ const KONULAR = [
       "Bir bölüm seçiliyken metne dokunulursa seçim korunur: menünün başında \"Seçili\" olarak görünür ve görsel oluşturma gibi işlerde kullanılır. Yanındaki × ile bırakılabilir.",
       "Bilgi şeridindeki kısım adına dokunulunca o kısmın açıklaması açılır. Mushafta oynatıcı açıkken şerit oynatıcının üst kenarına yapışık bir sekme olarak durur; kitaplarda sesli okuma denetimi şeridin üstüne yerleşir. Ayarlar → Menü ve Bar → Opaklık bölümünden barın ya da menünün zemini (bar konumu ne olursa olsun) ve bilgi şeridinin opaklığı ayrı ayrı seçilebilir.",
       "Menü seçiliyken \"Altta bilgi şeridi\" anahtarıyla sayfa, kısım, okuma süresi gibi bilgiler ekranın altında yarı saydam bir şeritte gösterilebilir. Şeritte hangi bilgilerin yer alacağı, bar öğelerinin açık/kapalı ayarına göre belirlenir. Altındaki \"Otomatik gizle\" açılırsa şerit gizli durur; boş bir yere dokunulunca ya da hızlı kaydırılınca birkaç saniye görünüp yine solar. Şerit okurken (aşağı kaydırırken) küçük durur, yukarı kaydırınca yumuşakça büyür.",
-      "Bar üstte ya da alttayken \"Otomatik gizleme\" açılırsa gizlenme şekli seçilebilir: \"Süre dolunca\" (dokununca görünür, seçilen süre sonunda gizlenir) ya da \"Kaydırma yönüne göre\" (aşağı kaydırınca gizlenir, yukarı kaydırınca görünür; sayfanın en başında hep görünür).",
+      "Bar üstte ya da alttayken (Menü düzeninde bu ayar görünmez) \"Otomatik gizleme\" açılırsa gizlenme şekli seçilebilir: \"Süre dolunca\" (dokununca görünür, seçilen süre sonunda gizlenir) ya da \"Kaydırma yönüne göre\" (aşağı kaydırınca gizlenir, yukarı kaydırınca görünür; sayfanın en başında hep görünür).",
     ],
     anahtar: "bar konum üst alt orta menü dokun tek dokunuş tezhip bilgi şeridi kısım google arama çubuğu seçim düğme adı",
   },
@@ -456,7 +456,7 @@ const KONULAR = [
     metin: [
       "Otomatik gizleme açıkken oynatıcıya seçilen süre boyunca (3–30 saniye) dokunulmazsa oynatıcı tek yuvarlak düğmeye iner; okuma ya da dinleme sürer. Süre, ses ve hız gibi kaydırıcıyla seçilir.",
       "Küçük düğme sürüklenerek istenen yere taşınabilir. Dokunulduğunda oynatıcı yeniden açılır: Kur'ân'da barın yanındaki yerinde (alt ya da üst), eserlerde sesli okuma denetiminin son bırakıldığı yerde.",
-      "Kur'ân oynatıcısında \"Simge görünümü\" kapatılırsa oynatıcı küçük düğmeye inmek yerine kenara çekilir. Çekilme şekli seçilebilir: \"Süre dolunca\" (dokununca geri gelir) ya da \"Kaydırma yönüne göre\" (aşağı kaydırınca çekilir, yukarı kaydırınca yumuşakça geri gelir). Okunan âyeti takip eden otomatik kaydırma oynatıcıyı gizlemez.",
+      "Kur'ân oynatıcısında \"Simge görünümü\" kapatılırsa oynatıcı küçük düğmeye inmek yerine kenara çekilir. Çekilme şekli seçilebilir: \"Süre dolunca\" (bilgi şeridi gibi ekrana dokununca ya da hızlı kaydırınca geri gelir) ya da \"Kaydırma yönüne göre\" (aşağı kaydırınca çekilir, yukarı kaydırınca yumuşakça geri gelir). Başta otomatik gizleme açık ve \"Kaydırma yönüne göre\" seçilidir. Okunan âyeti takip eden otomatik kaydırma oynatıcıyı gizlemez.",
     ],
     anahtar: "otomatik gizle gizleme küçült küçük düğme saniye süre oynatıcı sürükle simge görünümü kaydırma yönü çekil",
   },

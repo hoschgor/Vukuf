@@ -157,8 +157,13 @@ function dalIcerik(renk, zemin, yazi, cesit, hareket) {
   }
   const susler = alt + ust
   salRnd = null
-  return `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.05' stroke-linecap='round' opacity='.85'/>`
+  const icerik = `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.05' stroke-linecap='round' opacity='.85'/>`
     + `<g opacity='.92'>${susler}</g>`
+  if (!hareket) return icerik
+  // Gövde de salınır: dal orta çizgisi çevresinde dikeyde hafifçe toplanıp açılır (yalnız küçülür →
+  // şeridin dışına, harekelere taşmaz; her karo aynı anda oynadığı için dal kesintisiz kalır)
+  return `<g transform='translate(0 ${Y0})'><g><animateTransform attributeName='transform' type='scale' values='1 1;1 .78;1 1' keyTimes='0;.5;1' calcMode='spline' keySplines='.45 0 .55 1;.45 0 .55 1' dur='4.2s' repeatCount='indefinite'/>`
+    + `<g transform='translate(0 ${-Y0})'>${icerik}</g></g></g>`
 }
 
 /* ── DAL ÇERÇEVE ──────────────────────────────────────────────────────────────

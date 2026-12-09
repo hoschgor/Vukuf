@@ -162,7 +162,9 @@ function MushafSayfa({
   // Dal açıkken yer dar kalıyorsa (sık satır aralığı) bütün kelimelerin altına aynı ek pay
   // verilir → dal her zaman harekelerin altında kendi şeridinde; okunan âyet değişince düzen oynamaz
   const dalModu = okunanGorunumHam.altBant === "dal"
-  const dalEk = dalModu && altBos != null ? Math.max(0, Math.ceil(7 - altBos)) : 0
+  // Dalın okunaklı boyu (yazı boyunun ~%42'si, en az 10 px): harekelerin altında bu kadar yer yoksa eklenir
+  const dalHedef = Math.max(10, Math.round((isMobile ? yaziBoyutu : yaziBoyutu + 2) * 0.42))
+  const dalEk = dalModu && altBos != null ? Math.max(0, Math.ceil(dalHedef + 1 - altBos)) : 0
   const dalBoyOlcu = dalYuksekligi(altBos == null ? null : altBos + dalEk, isMobile ? yaziBoyutu : yaziBoyutu + 2)
   const okunanGorunum = useMemo(
     () => ({ ...okunanGorunumHam, harfRengi: okunanHarfRengi(okunanGorunumHam.harfRenk, theme), dalBoy: dalBoyOlcu, dalEk }),

@@ -14,15 +14,23 @@ import { useHapKonumu } from "./DonusDugmesi"
    yerine şemse amblemli tek yuvarlak düğme (MiniOynatici'nin küçük hâliyle aynı) çıkar.
    Düğme sürüklenir, yeri "vukuf-hap-konum-kuran-kucuk"te saklanır; dokununca oynatıcı
    barın yanındaki ESKİ yerinde (alt/üst) açılır. Ses çalmayı sürdürür.
-   Ayar: localStorage "vukuf-oynatici-gizle" = { acik, sn } (sn 3–30, varsayılan 8). */
+   Ayar: localStorage "vukuf-oynatici-gizle" = { acik, sn, simge, tip } (sn 3–30, varsayılan 8).
+   SİMGE GÖRÜNÜMÜ (9 Aralık 2026) artık seçenek (simge, varsayılan açık = eski davranış). Kapalıysa
+   oynatıcı menülerdeki gibi gizlenir: tip "sure" → dokunulmayınca süre sonunda kayarak çekilir,
+   ekrana dokununca geri gelir; tip "kaydirma" → aşağı kaydırınca çekilir, yukarı kaydırınca
+   büyüyerek geri gelir (sayfanın başında hep görünür). */
 const GIZLE_ANAHTAR = "vukuf-oynatici-gizle"
 function gizleOku() {
   try {
     const v = JSON.parse(localStorage.getItem(GIZLE_ANAHTAR) || "null")
-    if (v && typeof v === "object") return { acik: !!v.acik, sn: Math.max(3, Math.min(30, Number(v.sn) || 8)) }
+    if (v && typeof v === "object") return {
+      acik: !!v.acik, sn: Math.max(3, Math.min(30, Number(v.sn) || 8)),
+      simge: v.simge !== false, tip: v.tip === "kaydirma" ? "kaydirma" : "sure",
+    }
   } catch { /* yoksay */ }
-  return { acik: false, sn: 8 }
+  return { acik: false, sn: 8, simge: true, tip: "sure" }
 }
+const YON_ESIK = 28
 
 function KuranKucuk({ theme, calar, barKonum, altPay, ustPay, ac: acFn }) {
   const ac = theme.accent
@@ -172,13 +180,60 @@ export default function PlayerBar({
   })
   const [kucuk, setKucuk] = useState(false)
   const [dokunus, setDokunus] = useState(0)
-  useEffect(() => { if (!gizle.acik) setKucuk(false) }, [gizle.acik])
+  const simgeli = gizle.acik && gizle.simge
+  const surgulu = gizle.acik && !gizle.simge          // simgesiz: kayarak çekilen oynatıcı
+  useEffect(() => { if (!simgeli) setKucuk(false) }, [simgeli])
   useEffect(() => { if (durum === "kapali") setKucuk(false) }, [durum])
   useEffect(() => {
-    if (!gizle.acik || kucuk || ayarAcik || durum === "kapali") return
+    if (!simgeli || kucuk || ayarAcik || durum === "kapali") return
     const t = setTimeout(() => setKucuk(true), gizle.sn * 1000)
     return () => clearTimeout(t)
-  }, [gizle.acik, gizle.sn, kucuk, ayarAcik, durum, dokunus])
+  }, [simgeli, gizle.sn, kucuk, ayarAcik, durum, dokunus])
+  // SİMGESİZ GİZLEME — çekildi: oynatıcı ekran kenarına kayıp saydamlaşır
+  const [cekildi, setCekildi] = useState(false)
+  useEffect(() => { if (!surgulu || ayarAcik || durum === "kapali") setCekildi(false) }, [surgulu, ayarAcik, durum])
+  useEffect(() => {
+    if (!surgulu || gizle.tip !== "sure" || cekildi || ayarAcik || durum === "kapali") return
+    const t = setTimeout(() => setCekildi(true), gizle.sn * 1000)
+    return () => clearTimeout(t)
+  }, [surgulu, gizle.tip, gizle.sn, cekildi, ayarAcik, durum, dokunus])
+  // Süreli: ekrana dokununca geri gelir
+  useEffect(() => {
+    if (!surgulu || gizle.tip !== "sure" || !cekildi) return
+    const dokun = () => { setCekildi(false); setDokunus(n => n + 1) }
+    document.addEventListener("pointerdown", dokun, true)
+    return () => document.removeEventListener("pointerdown", dokun, true)
+  }, [surgulu, gizle.tip, cekildi])
+  // Kaydırma yönüne göre: büyük kaydırma alanını izler (paneller, listeler sayılmaz)
+  useEffect(() => {
+    if (!surgulu || gizle.tip !== "kaydirma" || durum === "kapali") return
+    // Yalnız kullanıcının kaydırması sayılır: âyet takibinin kendiliğinden kaydırması oynatıcıyı çekmesin
+    let son = null, birikim = 0, elle = 0
+    const el_ = () => { elle = performance.now() }
+    const kaydi = (e) => {
+      if (performance.now() - elle > 900) return
+      const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
+      if (!el || typeof el.scrollTop !== "number") return
+      if (el.clientHeight < (window.innerHeight || 0) * 0.5 || el.scrollHeight < el.clientHeight + 200) return
+      const y = el.scrollTop
+      if (!son || son.el !== el) { son = { el, y }; birikim = 0; return }
+      const d = y - son.y
+      son.y = y
+      if (y <= 4) { birikim = 0; setCekildi(false); return }
+      if (!d) return
+      if (Math.sign(d) !== Math.sign(birikim)) birikim = 0
+      birikim += d
+      if (birikim >= YON_ESIK) setCekildi(true)
+      else if (birikim <= -YON_ESIK) setCekildi(false)
+    }
+    window.addEventListener("scroll", kaydi, { capture: true, passive: true })
+    for (const o of ["wheel", "touchmove", "keydown"]) window.addEventListener(o, el_, { capture: true, passive: true })
+    return () => {
+      window.removeEventListener("scroll", kaydi, { capture: true })
+      for (const o of ["wheel", "touchmove", "keydown"]) window.removeEventListener(o, el_, { capture: true })
+    }
+  }, [surgulu, gizle.tip, durum])
+  const gizliCekik = surgulu && cekildi && !ayarAcik
 
   // Baloncuk (ses/hız kutusu): dışarı dokununca ve Esc ile kapanır.
   const baloncukRef = useRef(null)
@@ -213,7 +268,7 @@ export default function PlayerBar({
   // Gerçek yüksekliği ölç → ebeveyn (KuranOkuma) menü/içerik ofsetlerinde kullanır
   const rootRef = useRef(null)
   useEffect(() => {
-    if (kucuk && onOlcum) { onOlcum(0); return }          // küçükken bar yer kaplamıyor
+    if ((kucuk || gizliCekik) && onOlcum) { onOlcum(0); return }   // küçükken / çekilmişken yer kaplamıyor
     if (!rootRef.current || !onOlcum) return
     const ro = new ResizeObserver(() => {
       // offsetHeight = padding + border dahil (gerçek yükseklik)
@@ -221,7 +276,7 @@ export default function PlayerBar({
     })
     ro.observe(rootRef.current)
     return () => ro.disconnect()
-  }, [onOlcum, durum, kucuk])
+  }, [onOlcum, durum, kucuk, gizliCekik])
 
   if (durum === "kapali") return null
 
@@ -326,9 +381,12 @@ export default function PlayerBar({
       boxShadow: barKonum === "alt"
         ? `0 -2px 12px ${theme.accent}10`
         : `0 2px 12px ${theme.accent}10`,
-      transition: "bottom 0.3s ease, top 0.3s ease, opacity 0.3s ease",
-      opacity: 1,
-      pointerEvents: "auto",
+      // Simgesiz gizleme: kenara kayıp saydamlaşır; dönerken hafifçe büyüyerek gelir
+      transition: "bottom 0.3s ease, top 0.3s ease, opacity 0.3s ease, transform .4s cubic-bezier(.22,.61,.36,1)",
+      transformOrigin: barKonum === "ust" ? "50% 0%" : "50% 100%",
+      transform: gizliCekik ? `translateY(${barKonum === "ust" ? "-" : ""}105%) scale(.96)` : "none",
+      opacity: gizliCekik ? 0 : 1,
+      pointerEvents: gizliCekik ? "none" : "auto",
       // Baloncuk barın DIŞINA taştığı için açıkken kırpma kapatılır; kapalıyken
       // uzun sûre adlarının bardan taşmaması için yine gizlenir.
       overflow: baloncukAcik ? "visible" : "hidden",
@@ -486,7 +544,7 @@ export default function PlayerBar({
             <span style={{ ...ikonDugme, cursor: "pointer" }}><Timer size={16} color={gizle.acik ? theme.accent : theme.textSecondary} /></span>
             <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
               Otomatik gizleme
-              <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Küçük düğmeye insin, sürüklenebilsin</span>
+              <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Dokunulmayınca ya da kaydırınca çekilsin</span>
             </span>
             <span aria-hidden="true" style={{
               width: "30px", height: "18px", borderRadius: "999px", flexShrink: 0, position: "relative",
@@ -500,6 +558,42 @@ export default function PlayerBar({
             </span>
           </div>
           {gizle.acik && (
+            /* SİMGE GÖRÜNÜMÜ — açıksa gizlenince yuvarlak simgeye iner (sürüklenir) */
+            <div role="switch" aria-checked={gizle.simge} onClick={() => setGizle({ simge: !gizle.simge })}
+              style={{ ...satirStil, cursor: "pointer", paddingLeft: "33px" }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+                Simge görünümü
+                <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Gizlenince küçük yuvarlak simgeye döner, sürüklenebilir</span>
+              </span>
+              <span aria-hidden="true" style={{
+                width: "30px", height: "18px", borderRadius: "999px", flexShrink: 0, position: "relative",
+                background: gizle.simge ? theme.accent : `${theme.textSecondary}44`, transition: "background .15s ease",
+              }}>
+                <span style={{
+                  position: "absolute", top: "2px", left: gizle.simge ? "14px" : "2px",
+                  width: "14px", height: "14px", borderRadius: "50%", background: "#fff",
+                  boxShadow: "0 1px 3px rgba(0,0,0,0.25)", transition: "left .15s ease",
+                }} />
+              </span>
+            </div>
+          )}
+          {surgulu && (
+            /* Simgesizken gizlenme şekli (okuma ekranlarının barındaki gibi) */
+            <div style={{ display: "flex", gap: "5px", padding: "2px 0 4px 33px" }}>
+              {[["sure", "Süre dolunca"], ["kaydirma", "Kaydırma yönüne göre"]].map(([k, ad]) => {
+                const sec = gizle.tip === k
+                return (
+                  <button key={k} onClick={() => setGizle({ tip: k })} aria-pressed={sec} style={{
+                    flex: "1 1 0", minWidth: 0, padding: "5px 6px", borderRadius: "8px", fontFamily: "inherit", cursor: "pointer",
+                    fontSize: "11px", fontWeight: sec ? 700 : 500, lineHeight: 1.2,
+                    border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? `${theme.accent}14` : "transparent",
+                    color: sec ? theme.accent : theme.textSecondary,
+                  }}>{ad}</button>
+                )
+              })}
+            </div>
+          )}
+          {gizle.acik && (simgeli || gizle.tip === "sure") && (
             <div style={satirStil}>
               <span style={{ ...ikonDugme, cursor: "default" }} />
               <input type="range" min={3} max={30} step={1} value={gizle.sn}

@@ -456,8 +456,9 @@ const KONULAR = [
     metin: [
       "Otomatik gizleme açıkken oynatıcıya seçilen süre boyunca (3–30 saniye) dokunulmazsa oynatıcı tek yuvarlak düğmeye iner; okuma ya da dinleme sürer. Süre, ses ve hız gibi kaydırıcıyla seçilir.",
       "Küçük düğme sürüklenerek istenen yere taşınabilir. Dokunulduğunda oynatıcı yeniden açılır: Kur'ân'da barın yanındaki yerinde (alt ya da üst), eserlerde sesli okuma denetiminin son bırakıldığı yerde.",
+      "Kur'ân oynatıcısında \"Simge görünümü\" kapatılırsa oynatıcı küçük düğmeye inmek yerine kenara çekilir. Çekilme şekli seçilebilir: \"Süre dolunca\" (dokununca geri gelir) ya da \"Kaydırma yönüne göre\" (aşağı kaydırınca çekilir, yukarı kaydırınca yumuşakça geri gelir). Okunan âyeti takip eden otomatik kaydırma oynatıcıyı gizlemez.",
     ],
-    anahtar: "otomatik gizle gizleme küçült küçük düğme saniye süre oynatıcı sürükle",
+    anahtar: "otomatik gizle gizleme küçült küçük düğme saniye süre oynatıcı sürükle simge görünümü kaydırma yönü çekil",
   },
   {
     bolum: "dinleme", ikon: Sparkles, baslik: "Okunan âyetin görünümü",

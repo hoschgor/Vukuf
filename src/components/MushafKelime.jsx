@@ -486,7 +486,7 @@ export default function MushafKelime({
   // Renk rozet dalıyla aynı (âyet no rengi); "Dallar hafifçe salınsın" bu dalı da sallar
   const dalSalinim = aktifGorunum?.hareket !== false && !AZ_HAREKET
   const altKatman = aktifAltBant === "dal"
-    ? `url("${dalSeridi(theme.ayetNoRengi || theme.accent, theme.background, theme.text, dalCesit, dalSalinim)}") ${-dalX}px bottom / ${Math.round(dalBoy * DAL_ORAN)}px ${dalBoy}px repeat-x`
+    ? `url("${dalSeridi(theme.ayetNoRengi || theme.accent, theme.background, theme.text, dalCesit, dalSalinim)}") left ${-dalX}px bottom ${aktifGorunum?.dalAlt || 0}px / ${Math.round(dalBoy * DAL_ORAN)}px ${dalBoy}px repeat-x`
     : aktifAltBant === "bant"
       ? `linear-gradient(color-mix(in srgb, ${theme.accent} 55%, ${theme.background}), color-mix(in srgb, ${theme.accent} 55%, ${theme.background})) left bottom / 100% ${Math.max(2, Math.round(yaziBoyutu * 0.09))}px no-repeat`
       : null

@@ -162,17 +162,23 @@ function MushafSayfa({
   // Dal açıkken yer dar kalıyorsa (sık satır aralığı) bütün kelimelerin altına aynı ek pay
   // verilir → dal her zaman harekelerin altında kendi şeridinde; okunan âyet değişince düzen oynamaz
   const dalModu = okunanGorunumHam.altBant === "dal"
-  // Dalın okunaklı boyu (yazı boyunun ~%42'si, en az 10 px): harekelerin altında bu kadar yer yoksa eklenir
-  const dalHedef = Math.max(10, Math.round((isMobile ? yaziBoyutu : yaziBoyutu + 2) * 0.42))
-  const dalEk = dalModu && altBos != null ? Math.max(0, Math.ceil(dalHedef + 1 - altBos)) : 0
-  const dalBoyOlcu = dalYuksekligi(altBos == null ? null : altBos + dalEk, isMobile ? yaziBoyutu : yaziBoyutu + 2)
+  const fsx = isMobile ? yaziBoyutu : yaziBoyutu + 2
+  // Dal yazıya yakın durur: en derin işaretin hemen altından başlar (en derin kuyruklar seyrek
+  // olduğu için ucuna hafifçe değebilir: tol). Boy yazının ~%34'ü; yer yetmezse bütün
+  // kelimelere aynı ek pay (dalEk) → okunan âyet değişince düzen oynamaz.
+  const tol = Math.round(fsx * 0.08)
+  const dalHedef = altBos == null ? dalYuksekligi(null, fsx) : Math.max(9, Math.round(fsx * 0.34))
+  const dalEk = dalModu && altBos != null ? Math.max(0, Math.ceil(dalHedef + 1 - tol - altBos)) : 0
+  // Dalın kutu altından yüksekliği (dal yazının hemen altında dursun, kutunun dibinde değil)
+  const dalAlt = altBos == null ? 0 : Math.max(0, Math.floor(altBos + dalEk - 1 + tol - dalHedef))
   const okunanGorunum = useMemo(
-    () => ({ ...okunanGorunumHam, harfRengi: okunanHarfRengi(okunanGorunumHam.harfRenk, theme), dalBoy: dalBoyOlcu, dalEk }),
-    [okunanGorunumHam, theme, dalBoyOlcu, dalEk])
+    () => ({ ...okunanGorunumHam, harfRengi: okunanHarfRengi(okunanGorunumHam.harfRenk, theme), dalBoy: dalHedef, dalEk, dalAlt }),
+    [okunanGorunumHam, theme, dalHedef, dalEk, dalAlt])
   const anlamUst = altBos == null
-    ? -(isMobile ? yaziBoyutu : yaziBoyutu + 2) * 0.42
-    // eksi pay (dar satır aralığı): işaret kutudan taşıyor → anlam aşağı itilir
-    : -(altBos + dalEk - 1 - (dalModu ? dalBoyOlcu : 0))
+    ? -fsx * 0.42
+    // dal açıkken anlam dalın hemen altından, değilse en derin işaretin altından başlar
+    // (eksi pay = dar satır aralığı: işaret kutudan taşıyor → anlam aşağı itilir)
+    : dalModu ? -(dalAlt - 1) : -(altBos - 1)
   /* RENKLİ HAREKE + KELİME / KALIP RENKLERİ (15 Kasım 2026) — data/harekeRenk.js.
      Hareke katmanları aynı yazı tipinin tarayıcıda üretilen kopyalarıyla çiziliyor
      (data/harekeFont.js); kopyalar hazır değilse hiçbir şey değişmez. */

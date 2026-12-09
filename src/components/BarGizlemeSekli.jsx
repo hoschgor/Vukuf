@@ -48,13 +48,18 @@ export function useKaydirmaylaBar({ etkin, kapRef, setGorunur, engelRef, hazir =
   }, [etkin, hazir, kapRef, engelRef])
 }
 
-/** Ayar satırı: iki seçenek; "sure" seçiliyken altına süre kaydırıcısı (children) gelir */
-export default function BarGizlemeSekli({ theme, yazi = 13, altYazi = 11, children }) {
-  const t = useGizlemeTipi()
+/** Ayar satırı: iki seçenek; "sure" seçiliyken altına süre kaydırıcısı (children) gelir.
+    deger/onSec verilirse barın değil o ayarın seçimi gösterilir (ör. bilgi şeridi). */
+export default function BarGizlemeSekli({ theme, yazi = 13, altYazi = 11, children, deger, onSec,
+  sureAciklama = "Dokununca görünür, süre sonunda gizlenir",
+  kaydirmaAciklama = "Aşağı kaydırınca gizlenir, yukarı kaydırınca görünür", stil }) {
+  const ortak = useGizlemeTipi()
+  const t = deger || ortak
+  const yaz = onSec || gizlemeTipiYaz
   const secenek = (k, ad, aciklama) => {
     const sec = t === k
     return (
-      <button key={k} onClick={() => gizlemeTipiYaz(k)} aria-pressed={sec} style={{
+      <button key={k} onClick={() => yaz(k)} aria-pressed={sec} style={{
         flex: "1 1 0", minWidth: 0, padding: "7px 8px", borderRadius: "9px", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
         border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? `${theme.accent}14` : "transparent",
       }}>
@@ -64,10 +69,10 @@ export default function BarGizlemeSekli({ theme, yazi = 13, altYazi = 11, childr
     )
   }
   return (
-    <div style={{ marginTop: "6px", padding: "0 4px" }}>
+    <div style={{ marginTop: "6px", padding: "0 4px", ...stil }}>
       <div style={{ display: "flex", gap: "6px" }}>
-        {secenek("sure", "Süre dolunca", "Dokununca görünür, süre sonunda gizlenir")}
-        {secenek("kaydirma", "Kaydırma yönüne göre", "Aşağı kaydırınca gizlenir, yukarı kaydırınca görünür")}
+        {secenek("sure", "Süre dolunca", sureAciklama)}
+        {secenek("kaydirma", "Kaydırma yönüne göre", kaydirmaAciklama)}
       </div>
       {t === "sure" && <div style={{ marginTop: "8px" }}>{children}</div>}
     </div>

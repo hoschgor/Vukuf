@@ -34,6 +34,7 @@
 import { Children, Fragment, cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { hexHsl, hsl } from "./rafGorselleri"
 import IosSwitch from "./IosSwitch"
+import BarGizlemeSekli from "./BarGizlemeSekli"
 import { kitapDokunusuMu } from "./SayfaKitabi"
 
 /* ── OPAKLIK (4 Kasım 2026) ──────────────────────────────────────────────────
@@ -153,13 +154,64 @@ export function useOrtaBilgiGizle() {
   }, [])
   return [v, yaz]
 }
-// Şerit görünsün mü: otomatik gizleme kapalıysa hep; açıksa dokunuş / hızlı kaydırmadan sonra bir süre
-function useSeritGorunur(otoGizle) {
+// Gizlenme şekli: "sure" (dokunuş / hızlı kaydırmadan sonra sn saniye görünür) ya da
+// "kaydirma" (aşağı kaydırınca küçülerek gizlenir, yukarı kaydırınca büyüyerek gelir)
+const BILGI_TIP_ANAHTAR = "vukuf-orta-bilgi-gizle-tip"
+const BILGI_SN_ANAHTAR = "vukuf-orta-bilgi-gizle-sn"
+const bilgiTipOku = () => { try { return localStorage.getItem(BILGI_TIP_ANAHTAR) === "kaydirma" ? "kaydirma" : "sure" } catch { return "sure" } }
+const bilgiSnOku = () => {
+  try { const n = parseInt(localStorage.getItem(BILGI_SN_ANAHTAR), 10); return n >= 2 && n <= 15 ? n : BILGI_GORUNME_MS / 1000 } catch { return BILGI_GORUNME_MS / 1000 }
+}
+const bilgiAbone = (f) => { bilgiGizleDinleyici.add(f); return () => bilgiGizleDinleyici.delete(f) }
+export function useOrtaBilgiGizleSekli() {
+  const tip = useSyncExternalStore(bilgiAbone, bilgiTipOku, () => "sure")
+  const sn = useSyncExternalStore(bilgiAbone, bilgiSnOku, () => BILGI_GORUNME_MS / 1000)
+  const yaz = useCallback((p) => {
+    try {
+      if (p.tip) localStorage.setItem(BILGI_TIP_ANAHTAR, p.tip === "kaydirma" ? "kaydirma" : "sure")
+      if (p.sn != null) localStorage.setItem(BILGI_SN_ANAHTAR, String(p.sn))
+    } catch { /* yoksay */ }
+    bilgiGizleDinleyici.forEach(f => f())
+  }, [])
+  return { tip, sn, yaz }
+}
+// Şerit görünsün mü: otomatik gizleme kapalıysa hep; açıksa seçilen şekle göre
+const SERIT_YON_ESIK = 24
+function useSeritGorunur(otoGizle, tip, sn) {
   const [gorunur, setGorunur] = useState(true)
   useEffect(() => {
+    if (!otoGizle || tip !== "kaydirma") return
+    setGorunur(true)
+    // Yalnız elle kaydırma sayılır: otomatik kaydırma / âyet takibi şeridi oynatmasın
+    let son = null, birikim = 0, elle = 0
+    const el_ = () => { elle = performance.now() }
+    const kaydi = (e) => {
+      const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
+      if (!el || typeof el.scrollTop !== "number") return
+      if (el.clientHeight < (window.innerHeight || 0) * 0.5 || el.scrollHeight < el.clientHeight + 200) return
+      const y = el.scrollTop
+      if (!son || son.el !== el) { son = { el, y }; birikim = 0; return }
+      const d = y - son.y
+      son.y = y
+      if (y <= 4) { birikim = 0; setGorunur(true); return }
+      if (!d || performance.now() - elle > 900) return
+      if (Math.sign(d) !== Math.sign(birikim)) birikim = 0
+      birikim += d
+      if (birikim >= SERIT_YON_ESIK) setGorunur(false)
+      else if (birikim <= -SERIT_YON_ESIK) setGorunur(true)
+    }
+    window.addEventListener("scroll", kaydi, { capture: true, passive: true })
+    for (const o of ["wheel", "touchmove", "keydown"]) window.addEventListener(o, el_, { capture: true, passive: true })
+    return () => {
+      window.removeEventListener("scroll", kaydi, { capture: true })
+      for (const o of ["wheel", "touchmove", "keydown"]) window.removeEventListener(o, el_, { capture: true })
+    }
+  }, [otoGizle, tip])
+  useEffect(() => {
     if (!otoGizle) { setGorunur(true); return }
+    if (tip === "kaydirma") return
     let t = 0
-    const goster = () => { setGorunur(true); clearTimeout(t); t = setTimeout(() => setGorunur(false), BILGI_GORUNME_MS) }
+    const goster = () => { setGorunur(true); clearTimeout(t); t = setTimeout(() => setGorunur(false), sn * 1000) }
     goster()                                                   // açılışta kısa süre görünür
     const dokun = (e) => { if (!e.target?.closest?.(DISARI)) goster() }
     let son = null                                             // { el, ust, t }
@@ -180,7 +232,7 @@ function useSeritGorunur(otoGizle) {
       document.removeEventListener("click", dokun, true)
       window.removeEventListener("scroll", kaydir, { capture: true })
     }
-  }, [otoGizle])
+  }, [otoGizle, tip, sn])
   return gorunur
 }
 
@@ -859,8 +911,11 @@ function useSeritBuyuk() {
 export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik }) {
   const { bilgi: bilgiOpak } = useOrtaOpaklik()
   const [otoGizle] = useOrtaBilgiGizle()
-  const gorunur = useSeritGorunur(otoGizle)
+  const { tip: gizleTip, sn: gizleSn } = useOrtaBilgiGizleSekli()
+  const gorunur = useSeritGorunur(otoGizle, gizleTip, gizleSn)
   const buyuk = useSeritBuyuk()
+  // Kaydırma yönüyle gizlenirken küçülüp aşağı süzülerek kaybolur, dönerken büyüyerek gelir
+  const kucukGizli = otoGizle && gizleTip === "kaydirma" && !gorunur
   const ref = useRef(null)
   const dolu = (ogeler || []).filter(Boolean)
   const cbRef = useRef(onYukseklik)
@@ -885,7 +940,8 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
   if (!dolu.length) return null
   return (
     <div ref={ref} aria-label="Okuma bilgisi" style={{
-      position: "fixed", left: "50%", transform: `translateX(-50%) scale(${buyuk ? SERIT_BUYUK : SERIT_KUCUK})`,
+      position: "fixed", left: "50%",
+      transform: kucukGizli ? "translateX(-50%) translateY(10px) scale(.5)" : `translateX(-50%) scale(${buyuk ? SERIT_BUYUK : SERIT_KUCUK})`,
       transformOrigin: "50% 100%",
       // altPay: altta başka bir çubuk varsa (mushafta oynatıcı) onun üstünde durur
       // zIndex 70: sûre menüsü / içindekiler (80+) ve paneller şeridin ÜSTÜNDE kalır
@@ -911,8 +967,8 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
       pointerEvents: "none",
       // Otomatik gizlemede solarak kaybolur; gizliyken içindeki öğeler de dokunuş almaz (visibility)
       opacity: gorunur ? 1 : 0, visibility: gorunur ? "visible" : "hidden",
-      transition: (gorunur ? "opacity .25s ease, visibility 0s" : "opacity .4s ease, visibility 0s linear .4s") +
-        ", transform .45s cubic-bezier(.22,.61,.36,1)",
+      transition: (gorunur ? "opacity .25s ease, visibility 0s" : `opacity ${kucukGizli ? ".3s" : ".4s"} ease, visibility 0s linear .4s`) +
+        (kucukGizli ? ", transform .38s cubic-bezier(.55,0,.75,.4)" : ", transform .45s cubic-bezier(.22,.61,.36,1)"),
     }}>
       {dolu.map((o, i) => (
         <span key={i} style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
@@ -940,6 +996,7 @@ function MenuSimgesi({ boy }) {
  */
 export function BarKonumSecici({ theme, deger, onSec, UstIkon, AltIkon, ikonBoy = 13, yaziBoy = 13, bilgiAcik, onBilgi }) {
   const [otoGizle, setOtoGizle] = useOrtaBilgiGizle()
+  const gizleSekli = useOrtaBilgiGizleSekli()
   const SECENEK = [
     { k: "ust", ad: "Üst", Ikon: UstIkon },
     { k: "alt", ad: "Alt", Ikon: AltIkon },
@@ -989,11 +1046,26 @@ export function BarKonumSecici({ theme, deger, onSec, UstIkon, AltIkon, ikonBoy 
               <span>
                 Otomatik gizle
                 <span style={{ display: "block", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginTop: "2px", lineHeight: 1.4 }}>
-                  Şerit gizli durur; boş bir yere dokununca ya da hızlı kaydırınca birkaç saniye görünür.
+                  Şerit, seçilen şekle göre gizlenip görünür.
                 </span>
               </span>
               <IosSwitch acik={otoGizle} theme={theme} boyut={0.82} />
             </div>
+          )}
+          {bilgiAcik && otoGizle && (
+            <BarGizlemeSekli theme={theme} yazi={yaziBoy} altYazi={Math.max(10.5, yaziBoy - 2)}
+              deger={gizleSekli.tip} onSec={(tip) => gizleSekli.yaz({ tip })}
+              sureAciklama="Dokununca ya da hızlı kaydırınca görünür, süre sonunda gizlenir"
+              kaydirmaAciklama="Aşağı kaydırınca küçülerek gizlenir, yukarı kaydırınca büyüyerek gelir"
+              stil={{ padding: "0 0 4px 22px", borderLeft: `2px solid ${theme.accent}33` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginBottom: "4px" }}>
+                <span>Görünme süresi</span><span>{gizleSekli.sn} sn.</span>
+              </div>
+              <input type="range" min="2" max="15" value={gizleSekli.sn}
+                aria-label="Bilgi şeridinin görünme süresi"
+                onChange={e => gizleSekli.yaz({ sn: Number(e.target.value) })}
+                style={{ width: "100%", accentColor: theme.accent }} />
+            </BarGizlemeSekli>
           )}
         </>
       )}

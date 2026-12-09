@@ -827,10 +827,40 @@ export function OrtaIpucu({ menu, theme, metin = "Menüyü açmak için metne do
  * @param ogeler  React düğümleri (null olanlar atlanır); aralarına ince nokta konur
  * @param onYukseklik (px) — sayfanın alt payı / hap konumları için
  */
+/* KAYDIRMA YÖNÜNE GÖRE BOY: okuma alanı yukarı kaydırılınca şerit büyür (geri dönüp bakarken
+   bilgi okunaklı), aşağı kaydırılınca (okurken) küçük durur. Geçiş yumuşak (transform).
+   Ölçüler şeridin olağan boyuna göre: büyük ×0,94, küçük ×0,8. Yalnız büyük kaydırma alanları
+   sayılır (paneller, listeler değil); yön birkaç piksel birikince değişir (titreme olmasın). */
+const SERIT_BUYUK = 0.94, SERIT_KUCUK = 0.8, YON_ESIK = 24
+function useSeritBuyuk() {
+  const [buyuk, setBuyuk] = useState(false)
+  useEffect(() => {
+    let son = null, birikim = 0
+    const kaydi = (e) => {
+      const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
+      if (!el || typeof el.scrollTop !== "number") return
+      if (el.clientHeight < (window.innerHeight || 0) * 0.5 || el.scrollHeight < el.clientHeight + 200) return
+      const y = el.scrollTop
+      if (!son || son.el !== el) { son = { el, y }; birikim = 0; return }
+      const d = y - son.y
+      son.y = y
+      if (!d) return
+      if (Math.sign(d) !== Math.sign(birikim)) birikim = 0
+      birikim += d
+      if (birikim <= -YON_ESIK) setBuyuk(true)
+      else if (birikim >= YON_ESIK) setBuyuk(false)
+    }
+    window.addEventListener("scroll", kaydi, { capture: true, passive: true })
+    return () => window.removeEventListener("scroll", kaydi, { capture: true })
+  }, [])
+  return buyuk
+}
+
 export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik }) {
   const { bilgi: bilgiOpak } = useOrtaOpaklik()
   const [otoGizle] = useOrtaBilgiGizle()
   const gorunur = useSeritGorunur(otoGizle)
+  const buyuk = useSeritBuyuk()
   const ref = useRef(null)
   const dolu = (ogeler || []).filter(Boolean)
   const cbRef = useRef(onYukseklik)
@@ -848,13 +878,15 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
     let ro
     try { ro = new ResizeObserver(olc); ro.observe(el) } catch { ro = null }
     window.addEventListener("resize", olc)
-    return () => { try { ro && ro.disconnect() } catch { /* yoksay */ }; window.removeEventListener("resize", olc) }
+    el.addEventListener("transitionend", olc)   // boy (transform) değişince ResizeObserver görmez
+    return () => { try { ro && ro.disconnect() } catch { /* yoksay */ }; window.removeEventListener("resize", olc); el.removeEventListener("transitionend", olc) }
   }, [dolu.length, altPay])
   useEffect(() => () => cbRef.current?.(0), [])
   if (!dolu.length) return null
   return (
     <div ref={ref} aria-label="Okuma bilgisi" style={{
-      position: "fixed", left: "50%", transform: "translateX(-50%)",
+      position: "fixed", left: "50%", transform: `translateX(-50%) scale(${buyuk ? SERIT_BUYUK : SERIT_KUCUK})`,
+      transformOrigin: "50% 100%",
       // altPay: altta başka bir çubuk varsa (mushafta oynatıcı) onun üstünde durur
       // zIndex 70: sûre menüsü / içindekiler (80+) ve paneller şeridin ÜSTÜNDE kalır
       // 3 Kasım 2026: "alt menü daha aşağıda olabilir" — ev çubuğu payının bir kısmına iner.
@@ -879,7 +911,8 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
       pointerEvents: "none",
       // Otomatik gizlemede solarak kaybolur; gizliyken içindeki öğeler de dokunuş almaz (visibility)
       opacity: gorunur ? 1 : 0, visibility: gorunur ? "visible" : "hidden",
-      transition: gorunur ? "opacity .25s ease, visibility 0s" : "opacity .4s ease, visibility 0s linear .4s",
+      transition: (gorunur ? "opacity .25s ease, visibility 0s" : "opacity .4s ease, visibility 0s linear .4s") +
+        ", transform .45s cubic-bezier(.22,.61,.36,1)",
     }}>
       {dolu.map((o, i) => (
         <span key={i} style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>

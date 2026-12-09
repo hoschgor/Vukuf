@@ -11,6 +11,7 @@ import kelimeObek from "../data/kelime-obek.json"
 import { ayetTecvidOnbellek, TECVID_KURAL } from "../data/tecvid"
 import { useTecvidAyar, tecvidImza } from "../data/tecvidAyar"
 import { useOkunanGorunum, okunanHarfRengi } from "../data/okunanGorunum"
+import { useHarekePayi, dalYuksekligi } from "../data/harekePayi"
 import { useRenkliHareke, harekeRenkleri, useKelimeRenkleri, kelimeRenkHaritasi } from "../data/harekeRenk"
 import { useHarekeFont, harekeFontKimligi } from "../data/harekeFont"
 import OkunanDalSusu from "./OkunanDalSusu"
@@ -154,9 +155,22 @@ function MushafSayfa({
   // Okunan âyetin görünümü (oynatıcı ayarı) — dal / bant / renk + harf rengi + hareket
   const okunanGorunumHam = useOkunanGorunum()
   // Harf rengi seçimi temaya göre gerçek renge çevrilip kelimelere gider (12 Kasım 2026)
+  /* HAREKE PAYI (data/harekePayi.js): kelime kutusunda harekelerin altında kalan ölçülmüş yer.
+     Okunan âyetin dalı bu yere sığdırılır; kelime meali altındaysa anlam yazısı hemen altından
+     (dal açıksa dalın altından) başlar → ikisi de harekelerin üstüne binmez. */
+  const altBos = useHarekePayi(arapcaFont, isMobile ? yaziBoyutu : yaziBoyutu + 2, satirAraligi || (isMobile ? 2.2 : 2.0))
+  // Dal açıkken yer dar kalıyorsa (sık satır aralığı) bütün kelimelerin altına aynı ek pay
+  // verilir → dal her zaman harekelerin altında kendi şeridinde; okunan âyet değişince düzen oynamaz
+  const dalModu = okunanGorunumHam.altBant === "dal"
+  const dalEk = dalModu && altBos != null ? Math.max(0, Math.ceil(7 - altBos)) : 0
+  const dalBoyOlcu = dalYuksekligi(altBos == null ? null : altBos + dalEk, isMobile ? yaziBoyutu : yaziBoyutu + 2)
   const okunanGorunum = useMemo(
-    () => ({ ...okunanGorunumHam, harfRengi: okunanHarfRengi(okunanGorunumHam.harfRenk, theme) }),
-    [okunanGorunumHam, theme])
+    () => ({ ...okunanGorunumHam, harfRengi: okunanHarfRengi(okunanGorunumHam.harfRenk, theme), dalBoy: dalBoyOlcu, dalEk }),
+    [okunanGorunumHam, theme, dalBoyOlcu, dalEk])
+  const anlamUst = altBos == null
+    ? -(isMobile ? yaziBoyutu : yaziBoyutu + 2) * 0.42
+    // eksi pay (dar satır aralığı): işaret kutudan taşıyor → anlam aşağı itilir
+    : -(altBos + dalEk - 1 - (dalModu ? dalBoyOlcu : 0))
   /* RENKLİ HAREKE + KELİME / KALIP RENKLERİ (15 Kasım 2026) — data/harekeRenk.js.
      Hareke katmanları aynı yazı tipinin tarayıcıda üretilen kopyalarıyla çiziliyor
      (data/harekeFont.js); kopyalar hazır değilse hiçbir şey değişmez. */
@@ -450,6 +464,98 @@ function MushafSayfa({
         }
         // INLINE: tüm kelimeler ve ayet sonları tek akışta
         if (grup.tip === "inline") {
+              const kelimeCiz = (el, index) => {
+              const grup_ = grupBilgisi(el.kelime.id)
+              // Öbek YALNIZ grup olmayan kelimelerde aranır: bir kelime
+              // ikisine birden girerse iki bağ çizgisi üst üste biner.
+              const obek_ = grup_ ? null : obekBilgisi(el.kelime.id)
+              const okunuyor =
+                aktifAyet?.sureNo === el.sure.id &&
+                aktifAyet?.ayetNo === el.ayet.no &&
+                !aktifAyet?.besmeleIcin
+              // GİDİLEN ÂYET DE OKUNAN ÂYET GİBİ İŞARETLENİR.
+              // Önce yalnız âyet sonu rozeti yanıp sönüyordu; sayfada bir yere
+              // "gittim" hissi vermek için bu yetmiyordu, çünkü rozet âyetin
+              // SONUNDA duruyor — göz âyetin kendisini değil bittiği yeri
+              // buluyordu. Vurgu okuma modununkiyle aynı (MushafKelime `aktif`):
+              // ayrı bir görünüm uydurmak yerine kullanıcının zaten tanıdığı
+              // işaret kullanılıyor. `odakAyet` ~2,2 sn sonra temizlendiği için
+              // vurgu da kendiliğinden sönüyor (background geçişi var).
+              const odakta =
+                odakAyet?.sureNo === el.sure.id &&
+                odakAyet?.ayetNo === el.ayet.no
+              const aktif = okunuyor || odakta
+
+                return (
+                <MushafKelime
+                  hifzAnahtar={`${el.sure.id}:${el.ayet.no}`}
+                  hifzSira={kelimeSirasi.get(el.kelime.id) || 1}
+                  kelime={el.kelime}
+                  position={el.position || (index + 1)}
+                  aktif={aktif}
+                  theme={theme}
+                  arapcaFont={arapcaFont}
+                  yaziBoyutu={fontSize}
+                  lineHeight={lineHeight}
+                  harfAraligi={harfAraligi}
+                  isMobile={isMobile}
+                  kayitKonumModu={kayitKonumModu}
+                  etkilesimli={kelimeEtkilesimli}
+                  secili={seciliKume.has(el.kelime.id)}
+                  aktifGorunum={okunanGorunum}
+                  tecvidRenk={tecvidRenkleri?.get(el.kelime.id) || null}
+                  harekeBoya={harekeBoya}
+                  kelimeRenk={(secimKume.has(String(el.kelime.id)) ? secimRengi.renk : null) || kelimeRenkleri.get(el.kelime.id) || null}
+                  okumaRengi={okumaRenkHaritasi?.get(el.kelime.id) || ayetRenk(el.sure.id, el.ayet.no)}
+                  grupKonum={grup_?.konum || null}
+                  grupVurgu={!!grup_ && hoverGrup === grup_.anahtar}
+                  obekKonum={obek_?.konum || null}
+                  obekVurgu={!!obek_ && hoverGrup === obek_.anahtar}
+                  onGrupHover={(icinde) =>
+                    setHoverGrup(icinde
+                      ? (grup_?.anahtar || obek_?.anahtar || null)
+                      : null)}
+                  onTikla={(kelime, e) => {
+                    if (kayitKonumModu) return
+                    onKelimeTikla?.(kelime, el.sure, el.ayet, e)
+                  }}
+                />
+                )
+              }
+              // KELİME MEALİ ALTINDA — anlam yazısı harekelerin hemen altından başlar (ölçülen pay;
+              // okunan âyetin dalı açıksa dal için yer bırakılır). Ardışık kelimelerin anlamı aynıysa
+              // (birleşik kelime dahil) tek öbek olarak ortalanır.
+              const anlamStil = (el) => ({
+                display: "block", fontFamily: "'SouvenirDemi', Georgia, serif",
+                fontSize: `${Math.max(9.5, Math.round(fontSize * 0.4 * 10) / 10)}px`, lineHeight: 1.2,
+                color: okumaRenkHaritasi?.get(el.kelime.id) || ayetRenk(el.sure.id, el.ayet.no) || theme.textSecondary,
+                textAlign: "center", whiteSpace: "normal", overflowWrap: "anywhere",
+                maxWidth: `${Math.round(fontSize * 4.2)}px`, minHeight: "1.2em",
+                marginTop: `${anlamUst}px`, marginBottom: `${fontSize * 0.28}px`, padding: "0 2px",
+                letterSpacing: 0, wordSpacing: "normal", userSelect: "none",
+              })
+              let obekBas = null, obekAtla = null
+              if (kelimeAlt) {
+                const anlamMetni = (el) => {
+                  const uy = kelimeGrup[el.kelime.id]?.uyeler
+                  const ham = kelimeAnlamAl(uy ? uy[0] : el.kelime.id)
+                  return (Array.isArray(ham) ? ham.filter(Boolean).join(" / ") : (ham || "")).trim()
+                }
+                // Büyük/küçük harf farkı aynı anlam sayılır ("Kitaptan" · "kitaptan")
+                const esit = (x) => x.toLocaleLowerCase("tr")
+                const E = grup.elemanlar
+                obekBas = new Map(); obekAtla = new Set()
+                for (let i = 0; i < E.length; i++) {
+                  if (E[i].tip !== "kelime") continue
+                  const a = anlamMetni(E[i])
+                  if (!a) continue
+                  let j = i
+                  while (j + 1 < E.length && E[j + 1].tip === "kelime" && E[j + 1].sure.id === E[i].sure.id &&
+                    E[j + 1].ayet.no === E[i].ayet.no && esit(anlamMetni(E[j + 1])) === esit(a)) j++
+                  if (j > i) { obekBas.set(i, { son: j, anlam: a }); for (let k = i + 1; k <= j; k++) obekAtla.add(k) }
+                  i = j
+                }
+              }
           return (
             <div
               key={`inline-${gi}`}
@@ -475,27 +581,26 @@ function MushafSayfa({
             >
               {grup.elemanlar.map((el, index) => {
                 if (el.tip === "kelime") {
-                  const grup_ = grupBilgisi(el.kelime.id)
-                  // Öbek YALNIZ grup olmayan kelimelerde aranır: bir kelime
-                  // ikisine birden girerse iki bağ çizgisi üst üste biner.
-                  const obek_ = grup_ ? null : obekBilgisi(el.kelime.id)
-                  const okunuyor =
-                    aktifAyet?.sureNo === el.sure.id &&
-                    aktifAyet?.ayetNo === el.ayet.no &&
-                    !aktifAyet?.besmeleIcin
-                  // GİDİLEN ÂYET DE OKUNAN ÂYET GİBİ İŞARETLENİR.
-                  // Önce yalnız âyet sonu rozeti yanıp sönüyordu; sayfada bir yere
-                  // "gittim" hissi vermek için bu yetmiyordu, çünkü rozet âyetin
-                  // SONUNDA duruyor — göz âyetin kendisini değil bittiği yeri
-                  // buluyordu. Vurgu okuma modununkiyle aynı (MushafKelime `aktif`):
-                  // ayrı bir görünüm uydurmak yerine kullanıcının zaten tanıdığı
-                  // işaret kullanılıyor. `odakAyet` ~2,2 sn sonra temizlendiği için
-                  // vurgu da kendiliğinden sönüyor (background geçişi var).
-                  const odakta =
-                    odakAyet?.sureNo === el.sure.id &&
-                    odakAyet?.ayetNo === el.ayet.no
-                  const aktif = okunuyor || odakta
-
+                  if (obekAtla && obekAtla.has(index)) return null
+                  const ob = obekBas && obekBas.get(index)
+                  if (ob) {
+                    // ÖBEK: ardışık kelimelerin anlamı aynı → kelimeler yan yana, anlam bir kez,
+                    // öbeğin ortasında (genişliği öbek belirler, anlam ona sarar)
+                    const uyeler = grup.elemanlar.slice(index, ob.son + 1)
+                    return (
+                      <span key={`obek-${el.kelime.id}`}
+                        style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", maxWidth: "100%" }}>
+                        <span style={{ display: "inline-flex", alignItems: "flex-start" }}>
+                          {uyeler.map((u, ui) => (
+                            <span key={u.kelime.id} data-kelime={kelimeEtkilesimli ? "1" : "0"} style={{ display: "contents" }}>
+                              {kelimeCiz(u, index + ui)}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="vk-kelime-anlam" dir="ltr" style={{ ...anlamStil(el), width: 0, minWidth: "100%", maxWidth: "none" }}>{ob.anlam}</span>
+                      </span>
+                    )
+                  }
                   return (
                     // data-kelime SARMALAYICI span → okuma alanı tık koruması kelimeyi tanısın
                     // (kelimeye dokununca bar durumu değişmesin). Ayrı attribute → sureGit'in
@@ -505,55 +610,13 @@ function MushafSayfa({
                         // Kelime meali altında: Arapça + altında anlamı tek sütun (15 Kasım 2026)
                         ? { display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", maxWidth: "100%" }
                         : { display: "contents" }}>
-                      <MushafKelime
-                        hifzAnahtar={`${el.sure.id}:${el.ayet.no}`}
-                        hifzSira={kelimeSirasi.get(el.kelime.id) || 1}
-                        kelime={el.kelime}
-                        position={el.position || (index + 1)}
-                        aktif={aktif}
-                        theme={theme}
-                        arapcaFont={arapcaFont}
-                        yaziBoyutu={fontSize}
-                        lineHeight={lineHeight}
-                        harfAraligi={harfAraligi}
-                        isMobile={isMobile}
-                        kayitKonumModu={kayitKonumModu}
-                        etkilesimli={kelimeEtkilesimli}
-                        secili={seciliKume.has(el.kelime.id)}
-                        aktifGorunum={okunanGorunum}
-                        tecvidRenk={tecvidRenkleri?.get(el.kelime.id) || null}
-                        harekeBoya={harekeBoya}
-                        kelimeRenk={(secimKume.has(String(el.kelime.id)) ? secimRengi.renk : null) || kelimeRenkleri.get(el.kelime.id) || null}
-                        okumaRengi={okumaRenkHaritasi?.get(el.kelime.id) || ayetRenk(el.sure.id, el.ayet.no)}
-                        grupKonum={grup_?.konum || null}
-                        grupVurgu={!!grup_ && hoverGrup === grup_.anahtar}
-                        obekKonum={obek_?.konum || null}
-                        obekVurgu={!!obek_ && hoverGrup === obek_.anahtar}
-                        onGrupHover={(icinde) =>
-                          setHoverGrup(icinde
-                            ? (grup_?.anahtar || obek_?.anahtar || null)
-                            : null)}
-                        onTikla={(kelime, e) => {
-                          if (kayitKonumModu) return
-                          onKelimeTikla?.(kelime, el.sure, el.ayet, e)
-                        }}
-                      />
+                      {kelimeCiz(el, index)}
                       {kelimeAlt && (() => {
                         // Birleşik kelimede (kelime-grup) anlam ilk üyenin altında bir kez
                         const uy = kelimeGrup[el.kelime.id]?.uyeler
                         const ham = uy && uy[0] !== el.kelime.id ? null : kelimeAnlamAl(el.kelime.id)
                         const anlam = Array.isArray(ham) ? ham.filter(Boolean).join(" / ") : (ham || "")
-                        return (
-                          <span className="vk-kelime-anlam" dir="ltr" style={{
-                            display: "block", fontFamily: "'SouvenirDemi', Georgia, serif",
-                            fontSize: `${Math.max(9.5, Math.round(fontSize * 0.4 * 10) / 10)}px`, lineHeight: 1.2,
-                            color: okumaRenkHaritasi?.get(el.kelime.id) || ayetRenk(el.sure.id, el.ayet.no) || theme.textSecondary,
-                            textAlign: "center", whiteSpace: "normal", overflowWrap: "anywhere",
-                            maxWidth: `${Math.round(fontSize * 4.2)}px`, minHeight: "1.2em",
-                            marginTop: `${-fontSize * 0.42}px`, marginBottom: `${fontSize * 0.28}px`, padding: "0 2px",
-                            letterSpacing: 0, wordSpacing: "normal", userSelect: "none",
-                          }}>{anlam}</span>
-                        )
+                        return <span className="vk-kelime-anlam" dir="ltr" style={anlamStil(el)}>{anlam}</span>
                       })()}
                     </span>
                   )

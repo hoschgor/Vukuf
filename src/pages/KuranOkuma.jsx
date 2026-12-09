@@ -126,6 +126,7 @@ import {
 import PaylasimPenceresi, { PaylasimNotu } from "../components/PaylasimPenceresi"
 import { useOdak, hizayaGetir, odakBandi } from "../data/odak"
 import GezinmeDugmeAyari from "../components/GezinmeDugmeAyari"
+import BarGizlemeSekli, { useGizlemeTipi, useKaydirmaylaBar } from "../components/BarGizlemeSekli"
 
 // ── Arapça font listesi
 const ARAPCA_FONTLAR = [
@@ -1442,6 +1443,9 @@ export default function KuranOkuma({ kitap }) {
   const [sadeMode, setSadeMode]           = useState(() => localStorage.getItem("vukuf-sade-mod") === "true")
   const [otomatikGizleme, setOtomatikGizleme] = useState(() => localStorage.getItem("vukuf-otomatik-gizleme") === "true")   // varsayılan KAPALI (yeni kullanıcı bar gizlemeden başlar)
   const [gizlemeSuresi, setGizlemeSuresi] = useState(() => parseInt(localStorage.getItem("vukuf-gizleme-suresi") || "5"))
+  // Gizlenme şekli: süre dolunca ya da kaydırma yönüne göre (components/BarGizlemeSekli.jsx)
+  const gizlemeTipi = useGizlemeTipi()
+  const sureliGizleme = otomatikGizleme && gizlemeTipi === "sure"
   const [sureGoster, setSureGoster] = useState(() =>
     localStorage.getItem("vukuf-okuma-zamani") !== "false"
   )
@@ -1906,10 +1910,11 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
     if (barZamanRef.current) {
       clearTimeout(barZamanRef.current)
     }
+    if (!sureliGizleme) return   // kaydırma yönüne göre: zamanlayıcı yok
     barZamanRef.current = setTimeout(() => {
       setBarGorunur(false)
     }, gizlemeSuresi * 1000)
-  }, [otomatikGizleme, gizlemeSuresi, sadeMode])
+  }, [otomatikGizleme, sureliGizleme, gizlemeSuresi, sadeMode])
 
   const barGizle = useCallback(() => {
     if (barZamanRef.current) {
@@ -1936,14 +1941,20 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
   setBarGorunur(prev => {
     const yeni = !prev
     // Bar göründüğünde otomatik gizleme timer'ı başlat
-    if (yeni && otomatikGizleme && !sadeMode) {
+    if (yeni && sureliGizleme && !sadeMode) {
       barZamanRef.current = setTimeout(() => {
         setBarGorunur(false)
       }, gizlemeSuresi * 1000)
     }
     return yeni
   })
-}, [herhangiPanelAcik, otomatikGizleme, gizlemeSuresi, sadeMode])
+}, [herhangiPanelAcik, sureliGizleme, gizlemeSuresi, sadeMode])
+
+  // Kaydırma yönüne göre gizleme: aşağı kaydırınca gizlenir, yukarı kaydırınca görünür (panel açıkken dokunulmaz)
+  const panelAcikRef = useRef(false)
+  panelAcikRef.current = herhangiPanelAcik
+  useKaydirmaylaBar({ etkin: otomatikGizleme && gizlemeTipi === "kaydirma" && !ortaBar && !sadeMode,
+    kapRef: scrollRef, setGorunur: setBarGorunur, engelRef: panelAcikRef, hazir: !yukleniyor })
 
   // ── MENÜ GİBİ BAR ("orta") ─────────────────────────────────────────────────
   const ortaMenu = useOrtaMenu({
@@ -4628,7 +4639,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
               <IosSwitch acik={otomatikGizleme} theme={theme} boyut={0.82} />
             </div>
             {otomatikGizleme && (
-              <div style={{ marginTop: "6px", padding: "0 4px" }}>
+              <BarGizlemeSekli theme={theme} yazi={ayarYazi} altYazi={ayarAlt}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: `${ayarAlt}px`, color: theme.textSecondary, marginBottom: "4px" }}>
                   <span>Gizlenme süresi</span><span>{gizlemeSuresi} sn.</span>
                 </div>
@@ -4637,7 +4648,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                   onChange={e => setGizlemeSuresi(Number(e.target.value))}
                   style={{ width: "100%", accentColor: theme.accent }}
                 />
-              </div>
+              </BarGizlemeSekli>
             )}
           </div>
         </AyarCekmecesi>

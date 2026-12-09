@@ -481,7 +481,8 @@ export default function MushafKelime({
   // Alt bant katmanı (statik — hareket yok, sayfa düzenine dokunmaz):
   //   dal  → yapraklı, çiçekli sarmaşık (data/okunanDal.js; çeşit âyete göre) · bant → ince düz şerit
   const dalCesit = (() => { const [su, ay] = String(kelime.id).split(":").map(Number); return ((su || 0) * 7 + (ay || 0)) % DAL_CESIT })()
-  const dalBoy = Math.max(9, Math.round(yaziBoyutu * DAL_BOY))
+  // Boy MushafSayfa'da ölçülür (data/harekePayi.js): harekelerin altında kalan yere sığar
+  const dalBoy = aktifGorunum?.dalBoy || Math.max(9, Math.round(yaziBoyutu * DAL_BOY))
   // Renk rozet dalıyla aynı (âyet no rengi); "Dallar hafifçe salınsın" bu dalı da sallar
   const dalSalinim = aktifGorunum?.hareket !== false && !AZ_HAREKET
   const altKatman = aktifAltBant === "dal"
@@ -784,7 +785,7 @@ export default function MushafKelime({
         // dış kenarlardaki dolgu korunur (kelime aralığı bozulmaz).
         paddingInlineStart: `${disBas ? yanDolgu : 0}px`,
         paddingInlineEnd: `${disSon ? yanDolgu : 0}px`,
-        paddingBottom: "2px",
+        paddingBottom: `${2 + (aktifGorunum?.dalEk || 0)}px`,   // dal için ek pay (MushafSayfa ölçer)
         /* OKUNAN ÂYET TEK BANT (5 Kasım 2026) — kullanıcı: "kelimelerin arasındaki çizgiler
            çok bariz, rahatsız edici görünüyor, bir bütün gibi görünmesi gerekiyor." Her kelime
            köşeleri yuvarlak, YARI SAYDAM ayrı bir kutuydu: kutu kenarları (özellikle kitap

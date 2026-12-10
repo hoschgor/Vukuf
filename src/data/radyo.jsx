@@ -19,6 +19,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { useOynatici } from "./oynatici"
+import { simdiCalanBirak } from "./simdiCalan"
 import { zamanlayiciOlustur, useZamanlayici } from "./otomatikDurdurma"
 import { ekstraSesBagla } from "./ekstraSes"
 
@@ -96,7 +97,7 @@ export function RadyoSaglayici({ children }) {
     radyoZamanlayici.iptal()
     setDurum("kapali")
     setIstasyonId(null)
-    if (a) { try { a.pause(); a.removeAttribute("src"); a.load() } catch { /* yoksay */ } }
+    simdiCalanBirak(a)   // kilit ekranındaki Şimdi Çalan kartı kalmasın
   }, [])
 
   radyoKapat = kapat

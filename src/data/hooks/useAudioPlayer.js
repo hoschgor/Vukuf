@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { disSesEylem } from "../disSes"
+import { simdiCalanBirak } from "../simdiCalan"
 
 // Kariler (everyayah.com)
 export const KARILAR = [
@@ -729,13 +730,14 @@ export default function useAudioPlayer() {
       // ⚠ SESİ DE DURDUR. Eskiden yalnız React durumu "kapali" yapılıyor, <audio>
       // çalmaya devam ediyordu: PlayerBar kayboluyor (durum kapali) ama ses arkadan
       // geliyordu — kullanıcının bildirdiği belirti tam olarak buydu.
-      for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; try { el.pause() } catch { /* yoksay */ } } }
+      // Kaynak da boşaltılır: kilit ekranında "Şimdi Çalan" kartı kalmasın (data/simdiCalan.js)
+      for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; el.dataset.url = ""; el.dataset.kaynak = "" } }
+      simdiCalanBirak(...elsRef.current)
       setDurum("kapali")
       setAktifAyet(null)
       kuyrukIndisRef.current = 0
       kuyrukRef.current = []
       tekAyetRef.current = false
-      try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none" } catch {}
     }
 
     if (!elle && tekAyetRef.current) { bitir(); return }
@@ -1155,7 +1157,8 @@ export default function useAudioPlayer() {
 
   const durdur = useCallback(() => {
     erkenIptalRef.current()
-    for (const a of elsRef.current) { try { a.__erkenCikis = 0; a.pause(); a.src = ""; a.dataset.url = ""; a.dataset.kaynak = "" } catch {} }
+    for (const a of elsRef.current) { if (a) { a.__erkenCikis = 0; a.dataset.url = ""; a.dataset.kaynak = "" } }
+    simdiCalanBirak(...elsRef.current)   // src = "" sayfa adresini yüklüyordu; Şimdi Çalan kartı kalıyordu
     bellekTemizle()
     bekleyenRef.current = false; sessizRef.current = null
     donguRef.current = false
@@ -1165,7 +1168,6 @@ export default function useAudioPlayer() {
     setDurum("kapali")
     setAktifAyet(null)
     setHata(null)
-    try { if ("mediaSession" in navigator) { navigator.mediaSession.playbackState = "none"; navigator.mediaSession.metadata = null } } catch {}
   }, [bellekTemizle])
 
   // Düğmeden gelen "sonraki": ELLE. (Argümansız çağrılmalı — `onClick={sonrakiAyet}`

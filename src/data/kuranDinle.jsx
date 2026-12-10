@@ -37,6 +37,7 @@ import { zamanlayiciOlustur, useZamanlayici } from "./otomatikDurdurma"
 import { DIYANET_SES_URL, sesKaynagiAta } from "./hooks/useAudioPlayer"
 import { SURE_ADLARI, sureAdi } from "./sureAdlari"
 import { disSesKaydet, disSesBirak } from "./disSes"
+import { simdiCalanBirak } from "./simdiCalan"
 import { ekstraSesBagla } from "./ekstraSes"
 
 // ── SABİTLER ─────────────────────────────────────────────────────────────────
@@ -869,8 +870,7 @@ export function KuranDinleSaglayici({ children }) {
     setDurum("kapali")
     setCalan(null); calanRef.current = null
     zamanYay({ su: 0, toplam: 0 })
-    if (a) { try { a.pause(); a.removeAttribute("src"); a.load() } catch { /* yoksay */ } }
-    if (onRef.current) { try { onRef.current.removeAttribute("src"); onRef.current.load() } catch { /* yoksay */ } }
+    simdiCalanBirak(a, onRef.current)   // kilit ekranındaki Şimdi Çalan kartı kalmasın
   }, [konumSakla, birak])
   dinleKapat = kapat
 

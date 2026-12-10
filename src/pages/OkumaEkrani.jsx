@@ -491,13 +491,16 @@ const trLower = trFold
 // Ayraç duyarsız (11 Ekim 2026): "lisanıhal" aranınca metindeki "lisan-ı hâl" bulunur.
 function araliktaBul(kok, aranan) {
   if (!kok || !(aranan || "").trim()) return null
-  const bulunan = esnekBul(kok.textContent || "", aranan, trLower)
+  // Kelime altı anlamlar ([data-secim-disi]) aranan metne karışmasın
+  const dugumler = []
+  const tw = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT)
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) if (!n.parentElement?.closest("[data-secim-disi]")) dugumler.push(n)
+  const bulunan = esnekBul(dugumler.map(n => n.textContent).join(""), aranan, trLower)
   if (!bulunan) return null
   const bas = bulunan.bas, son = bulunan.son
-  const tw = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT)
   const r = document.createRange()
-  let node, sayac = 0, basAyar = false
-  while ((node = tw.nextNode())) {
+  let sayac = 0, basAyar = false
+  for (const node of dugumler) {
     const uz = node.textContent.length
     if (!basAyar && sayac + uz > bas) { r.setStart(node, Math.max(0, bas - sayac)); basAyar = true }
     if (basAyar && sayac + uz >= son) { r.setEnd(node, Math.min(uz, son - sayac)); return r }
@@ -581,7 +584,7 @@ function MetinParcasiIc({
       {kelimeEl}
       <span aria-hidden="true" data-secim-disi="" style={{
         fontSize: "0.56em", lineHeight: 1.15, marginTop: "-0.1em", maxWidth: "10em", textAlign: "center",
-        whiteSpace: "normal", color: anlamRenk || theme.accent, fontStyle: "italic", letterSpacing: 0,
+        whiteSpace: "normal", overflowWrap: "normal", wordBreak: "normal", hyphens: "none", color: anlamRenk || theme.accent, fontStyle: "italic", letterSpacing: 0,
         userSelect: "none", pointerEvents: "none", opacity: 0.92,
       }}>{anlam}</span>
     </span>
@@ -754,19 +757,24 @@ function MetinParcasiIc({
             ki = j
           }
         }
-        // Anlam satırı öbeğin genişliğini artırmaz (width 0 + min-width 100%): kelime aralıkları
-        // olağan kalır, uzun anlam öbek genişliğinde alt satıra sarar.
+        // Anlam öbeğin altında. Öbek en az anlamın (en fazla 6,5em'lik) genişliği kadar olur:
+        // kısa kelimede yan yana anlamlar üst üste binmez; uzun kelimede anlam kelime genişliğini
+        // kullanır. Görünmez ölçü kopyası (yükseklik 0) yalnız bu en küçük genişliği verir.
+        const anlamYazi = {
+          fontSize: "0.56em", lineHeight: 1.15, padding: "0 0.3em", textAlign: "center",
+          whiteSpace: "normal", overflowWrap: "normal", wordBreak: "normal", hyphens: "none",
+          fontStyle: "italic", letterSpacing: 0, wordSpacing: 0,
+        }
         const anlamSar = (dilim, anlam, key) => (
           <span key={key} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "baseline", maxWidth: "100%" }}>
             <span style={{ display: "block", whiteSpace: "nowrap" }}>{dilim}</span>
             <span aria-hidden="true" data-secim-disi="" style={{ display: "flex", justifyContent: "center", width: 0, minWidth: "100%", pointerEvents: "none", userSelect: "none" }}>
               <span style={{
-                fontSize: "0.56em", lineHeight: 1.15, marginTop: "-0.1em", textAlign: "center", whiteSpace: "normal",
-                // kısa kelimede anlam çok satıra bölünmesin: biraz taşabilir (genişlik etkilenmez)
-                flexShrink: 0, maxWidth: "max(100%, 6.5em)",
-                color: anlamRenk || theme.accent, fontStyle: "italic", letterSpacing: 0, wordSpacing: 0, opacity: 0.92,
+                ...anlamYazi, marginTop: "-0.1em", flexShrink: 0, width: "100%", boxSizing: "border-box",
+                color: anlamRenk || theme.accent, opacity: 0.92,
               }}>{anlam}</span>
             </span>
+            <span aria-hidden="true" data-secim-disi="" style={{ ...anlamYazi, display: "block", maxWidth: "6.5em", height: 0, overflow: "hidden", visibility: "hidden", userSelect: "none" }}>{anlam}</span>
           </span>
         )
         // Arapça koşular ve anlam öbekleri sarılır; sarmalayıcının son boşluğu dışarıda kalır
@@ -1545,6 +1553,7 @@ const [hafifAraliklar, setHafifAraliklar] = useState(() => [[1, 1]])
 const hafifRef = useRef(hafifAraliklar)
 const hafifCapaRef = useRef(null)
 const hafifKendiRef = useRef(0)
+const gezinmeZamanRef = useRef(0)   // son gidişin zamanı (gidişten hemen sonra doldurma beklenir)
 const hafifEkle = (a, b) => {
   const y = aralikEkle(hafifRef.current, a, b)
   if (y !== hafifRef.current) { hafifRef.current = y; setHafifAraliklar(y) }
@@ -2431,8 +2440,12 @@ useEffect(() => {
     let p = null
     for (let i = liste.length - 1; i >= 0; i--) if (liste[i][0] > 1) { p = liste[i][0] - 1; break }
     if (p == null) return
-    if (performance.now() - sonHareket < 300) { zaman = setTimeout(adim, 200); return }
-    const capa = sayfaRefs.current[mevcutSayfaRef.current]
+    if (performance.now() - sonHareket < 300 || performance.now() - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
+    // Çıpa: ŞU AN ekranın üstündeki satır. Eskiden mevcutSayfa kullanılıyordu; bir gidişin hemen
+    // ardından o henüz eski sayfayı gösterebiliyordu ve araya eklenen sayfalar kadar kaydırma
+    // yapılıp okunan yer başka bir sayfaya atlıyordu (nadir).
+    const u = ustSatirYakalaRef.current ? ustSatirYakalaRef.current() : null
+    const capa = (u && el.querySelector(`[data-satir="${u.satir}"]`)) || sayfaRefs.current[mevcutSayfaRef.current]
     hafifCapaRef.current = capa ? { el: capa, ust: capa.getBoundingClientRect().top } : null
     hafifEkle(Math.max(1, p - HAFIF_ADIM + 1), p)
     zaman = setTimeout(adim, HAFIF_ARA)
@@ -2655,9 +2668,11 @@ useEffect(() => {
   const geriCek = () => {
     const k = donmeCipaRef.current
     if (!k) return
+    // Bu arada başka bir gidiş başladıysa (ya da elle kaydırıldıysa) eski yere geri çekilmez
+    if (k.g != null && k.g !== gezinmeRef.current) return
     const f = donmeIslevRef.current
     if (k.cipa) f.ustSatirGeriYukle(k.cipa)
-    else if (k.konum) { try { f.sayfayaGit(k.konum.sayfa, k.konum.oran || 0) } catch {} }
+    else if (k.konum) { try { f.sayfayaGit(k.konum.sayfa, k.konum.oran || 0); k.g = gezinmeRef.current } catch {} }
   }
   const bitir = () => {
     geriCek()
@@ -2687,6 +2702,7 @@ useEffect(() => {
       donmeCipaRef.current = {
         cipa: tazeDegil ? null : stabilCipaRef.current,
         konum: sonKonumRef.current ? { ...sonKonumRef.current } : null,
+        g: gezinmeRef.current,
       }
     }
     temizle()
@@ -2791,19 +2807,38 @@ function togglePanel(setter, deger) {
 // (lazy mount yüksekliği değiştirir). Yerleşince onSettle() çağrılır.
 // Anında zıpla + lazy-mount ölçümleri oturana kadar sessizce düzelt, sonra tek
 // kısa smooth = fren. Yerleşince onSettle() bir kez çağrılır.
-function frenKaydir(hedefTop, onSettle) {
+/* GEZİNME SIRASI: her gidiş yeni bir numara alır. Önceki gidişin süren hizalama döngüsü,
+   bekleyen eleman araması ve yumuşak kaydırması numara değişince durur. Eskiden art arda iki
+   gidişte (ya da bir gidişin eleman araması sürerken yenisi başlayınca) eski döngü sayfayı
+   kendi hedefine geri çekiyordu: sayfaya gelip başka bir sayfaya atlama buydu. Elle kaydırma
+   (tekerlek / parmakla sürükleme) da süren hizalamayı bırakır. */
+const gezinmeRef = useRef(0)
+const yeniGezinme = () => { gezinmeZamanRef.current = performance.now(); return ++gezinmeRef.current }
+useEffect(() => {
   const el = scrollRef.current
   if (!el) return
+  const birak = () => { gezinmeRef.current++ }
+  el.addEventListener("wheel", birak, { passive: true })
+  el.addEventListener("touchmove", birak, { passive: true })
+  return () => { el.removeEventListener("wheel", birak); el.removeEventListener("touchmove", birak) }
+}, [yukleniyor, okumaHazir])
+
+function frenKaydir(hedefTop, onSettle, g = yeniGezinme()) {
+  const el = scrollRef.current
+  if (!el || g !== gezinmeRef.current) return
   el.scrollTop = hedefTop()      // 1) anında zıpla
   let bitti = false, sabit = 0, adim = 0
-  const tamamla = () => { if (onSettle) requestAnimationFrame(() => requestAnimationFrame(onSettle)) }
+  const gecerli = () => g === gezinmeRef.current
+  const tamamla = () => { if (onSettle) requestAnimationFrame(() => requestAnimationFrame(() => { if (gecerli()) onSettle() })) }
   const bitir = (fark) => {
     if (bitti) return
     bitti = true
+    if (!gecerli()) return
     if (Math.abs(fark) > 3) { el.scrollTo({ top: el.scrollTop + fark, behavior: "smooth" }); setTimeout(tamamla, 280) }
     else tamamla()
   }
   const otur = () => {
+    if (!gecerli()) { bitti = true; return }
     if (bitti || ++adim > 40) return bitir(0)
     const fark = hedefTop() - el.scrollTop
     if (Math.abs(fark) <= 2) { if (++sabit >= 3) return bitir(0); return requestAnimationFrame(otur) }
@@ -2922,7 +2957,7 @@ function sayfayaGit(sayfaNo, oran = 0, ekstra = 0, mutlakPay = null) {
   }
   setMevcutSayfa(sayfaNo)
   maxSayfaGuncelle(sayfaNo)
-  frenKaydir(hedefTop)
+  frenKaydir(hedefTop, null, yeniGezinme())
 }
 
 // Bir DOM elemanına tam git (başlık/vurgu). cizgi=false ise odak çizgisi çizilmez.
@@ -2930,6 +2965,7 @@ function sayfayaGit(sayfaNo, oran = 0, ekstra = 0, mutlakPay = null) {
 function elemanaGit(sayfaNo, selectorFn, fallbackOran = 0, cizgi = true, onLand = null, mutlakPay = null) {
   const el = scrollRef.current
   if (!el) return
+  const g = yeniGezinme()
   setMevcutSayfa(sayfaNo)
   maxSayfaGuncelle(sayfaNo)
   // Üst bar hedefi örtmesin: sabit değil, ölçülen bar yüksekliği + pay kadar aşağı hizala.
@@ -2948,6 +2984,7 @@ function elemanaGit(sayfaNo, selectorFn, fallbackOran = 0, cizgi = true, onLand 
 
   let adim = 0
   const dene = () => {
+    if (g !== gezinmeRef.current) return          // bu arada başka bir gidiş başladı
     const hedef = selectorFn()
     if (!hedef) {
       if (adim++ < 25) { setTimeout(dene, 90); return }
@@ -2973,9 +3010,21 @@ function aramaVurgula(sayfaNo, el, aranan, altCizgi = true, tumEleman = false, m
   if (!el || !sc || !pref) return
   // tumEleman: başlık gibi hedeflerde SATIRIN TAMAMINI işaretle → 2 satıra sarıyorsa
   // (görünen 2. satır dahil) her satır için ayrı kutu çıkar, alt satır boş kalmaz.
-  let r = tumEleman ? null : araliktaBul(el, aranan)
-  if (!r) { r = document.createRange(); r.selectNodeContents(el) }
-  const rects = Array.from(r.getClientRects())
+  // Kelime altındaki anlamlar ve ölçü kopyaları ([data-secim-disi]) sayılmaz: onların kutuları
+  // satır kutularını aşağı uzatıp üst üste bindiriyordu.
+  const metinKutulari = (kok) => {
+    const out = []
+    const tw = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT)
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      if (!n.data.trim() || n.parentElement?.closest("[data-secim-disi]")) continue
+      const rg = document.createRange(); rg.selectNodeContents(n)
+      out.push(...rg.getClientRects())
+    }
+    return out
+  }
+  const r = tumEleman ? null : araliktaBul(el, aranan)
+  let rects = r ? Array.from(r.getClientRects()) : metinKutulari(el)
+  if (!rects.length) { const t = document.createRange(); t.selectNodeContents(el); rects = Array.from(t.getClientRects()) }
   if (!rects.length) return
   const prefRect = pref.getBoundingClientRect()
   // Aynı SATIRDAKİ parça kutuları TEK sürekli kutuda birleştir (kelime araları/boşluk dahil):

@@ -37,6 +37,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { ekranUyanikIste } from "./ekranUyanik"
+import { simdiCalanBirak } from "./simdiCalan"
 import { sureAdi } from "./sureAdlari"
 import { mp3Url, KARILAR, sesKaynagiAta, VARSAYILAN_KARI } from "./hooks/useAudioPlayer"
 
@@ -831,7 +832,7 @@ function motorKur() {
       // Aynı satırın başındaysa bir önceki satıra, değilse cümle cümle geri
       oku(Math.max(0, sira - 1))
     },
-    durdur() { sustur(); birimler = []; sira = 0; yay({ durum: "kapali", birim: null }); ekranAcik(false) },
+    durdur() { sustur(); simdiCalanBirak(sesOgesi); birimler = []; sira = 0; yay({ durum: "kapali", birim: null }); ekranAcik(false) },
     // Ayar değişti: hız/ses sıradaki cümleden; Arapça seçeneği kalan birimleri yeniden kurar
     ayarlariYenile(parca) {
       ayar = ayarYaz(parca)

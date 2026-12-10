@@ -4,6 +4,8 @@ import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
+import { satirKutulari, dalArkaPlan, dalBoyu } from "../data/okumaIsaret"
+import { useOkunanGorunum } from "../data/okunanGorunum"
 import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi } from "../data/risaleAnlam"
 import { kavramRengi } from "../styles/themes"
 import { kelimeAltBekle } from "../data/kuranKelimeVeri"
@@ -1436,6 +1438,7 @@ const lugatEtkin = lugatActive && !lugatYok
 // yüklenince lügat bu eşlemeden çalışır (sözlükten kök tahmini yapılmaz)
 const anlamVar = RISALE_ANLAM.has(id)
 const altAnlamAcik = useAltAnlam()
+const okunanGorunum = useOkunanGorunum()   // vurgu dallarının salınımı mushaftaki ayarla aynı
 const anlamGerek = anlamVar && (altAnlamAcik || lugatEtkin)
 const [anlamVeri, setAnlamVeri] = useState(null)
 const [anlamHata, setAnlamHata] = useState(false)
@@ -3010,40 +3013,22 @@ function aramaVurgula(sayfaNo, el, aranan, altCizgi = true, tumEleman = false, m
   if (!el || !sc || !pref) return
   // tumEleman: başlık gibi hedeflerde SATIRIN TAMAMINI işaretle → 2 satıra sarıyorsa
   // (görünen 2. satır dahil) her satır için ayrı kutu çıkar, alt satır boş kalmaz.
-  // Kelime altındaki anlamlar ve ölçü kopyaları ([data-secim-disi]) sayılmaz: onların kutuları
-  // satır kutularını aşağı uzatıp üst üste bindiriyordu.
-  const metinKutulari = (kok) => {
-    const out = []
-    const tw = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT)
-    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-      if (!n.data.trim() || n.parentElement?.closest("[data-secim-disi]")) continue
-      const rg = document.createRange(); rg.selectNodeContents(n)
-      out.push(...rg.getClientRects())
-    }
-    return out
-  }
+  // Satır kutuları ve dal yeri: data/okumaIsaret.js (kelime altı anlamlar sayılmaz)
   const r = tumEleman ? null : araliktaBul(el, aranan)
-  let rects = r ? Array.from(r.getClientRects()) : metinKutulari(el)
-  if (!rects.length) { const t = document.createRange(); t.selectNodeContents(el); rects = Array.from(t.getClientRects()) }
-  if (!rects.length) return
-  const prefRect = pref.getBoundingClientRect()
-  // Aynı SATIRDAKİ parça kutuları TEK sürekli kutuda birleştir (kelime araları/boşluk dahil):
-  // getClientRects kelime başına ayrı rect verebiliyor → aralarda boşluk + dikey çizgi kalıyordu.
-  // Dikey olarak çakışan rect'ler aynı satır sayılır; sarma varsa satır başına ayrı kutu kalır.
-  const gruplar = []
-  for (const rc of rects) {
-    if (rc.width <= 0 || rc.height <= 0) continue
-    const mY = rc.top + rc.height / 2
-    let g = gruplar.find(x => mY > x.top && mY < x.bottom)
-    if (!g) gruplar.push({ top: rc.top, bottom: rc.bottom, left: rc.left, right: rc.right })
-    else {
-      g.top = Math.min(g.top, rc.top); g.bottom = Math.max(g.bottom, rc.bottom)
-      g.left = Math.min(g.left, rc.left); g.right = Math.max(g.right, rc.right)
-    }
+  let gruplar = satirKutulari(el, r)
+  if (!gruplar.length) {
+    const t = document.createRange(); t.selectNodeContents(el)
+    gruplar = Array.from(t.getClientRects()).filter(x => x.width > 0 && x.height > 0)
+      .map(x => ({ top: x.top, bottom: x.bottom, left: x.left, right: x.right, dalUst: x.bottom }))
   }
+  if (!gruplar.length) return
+  const rects = gruplar
+  const prefRect = pref.getBoundingClientRect()
   const kutular = gruplar.map(g => ({
     top: g.top - prefRect.top, left: g.left - prefRect.left, width: g.right - g.left, height: g.bottom - g.top,
+    dalUst: g.dalUst - prefRect.top,
   }))
+  const dalBoy = dalBoyu(parseFloat(getComputedStyle(el).fontSize))
   // kelime görünüm dışında/çok yukarıdaysa ona doğru ince ayar kaydır
   // Üst bar hedefi örtmesin: ölçülen bar yüksekliği + pay (sabit 110 çentik+2 satırda yetmiyordu).
   // `mutlakPay` verilmişse (alt başlık gidişi) elemanaGit ile AYNI pay kullanılır;
@@ -3057,7 +3042,7 @@ function aramaVurgula(sayfaNo, el, aranan, altCizgi = true, tumEleman = false, m
     sc.scrollTo({ top: rects[0].top - scRect.top + sc.scrollTop - ofset, behavior: "smooth" })
   }
   if (aramaZamanRef.current) clearTimeout(aramaZamanRef.current)
-  setAramaVurgu({ sayfa: sayfaNo, kutular, altCizgi, nonce: Date.now() })
+  setAramaVurgu({ sayfa: sayfaNo, kutular, altCizgi, dalBoy, nonce: Date.now() })
   aramaZamanRef.current = setTimeout(() => setAramaVurgu(null), sureMs)
 }
 
@@ -5008,6 +4993,7 @@ return (
 
     <style>{`@keyframes odakYanip { 0%{opacity:0} 15%{opacity:1} 70%{opacity:1} 100%{opacity:0} }
 @keyframes aramaVurguAnim { 0%{opacity:0} 12%{opacity:1} 75%{opacity:1} 100%{opacity:0} }
+@keyframes aramaVurguZemin { 0%{opacity:0} 12%{opacity:.27} 75%{opacity:.27} 100%{opacity:0} }
 .lugat-kelime, .lugat-kelime * { -webkit-tap-highlight-color: transparent; }
 /* Fare üzerinde gezinme efekti. INLINE onMouseEnter/onMouseLeave YERİNE CSS:
    iOS dokunuşta sahte bir mouseenter üretip mouseleave'i göndermediği için inline
@@ -5308,15 +5294,30 @@ return (
                   zIndex: 6, opacity: 0, animation: "odakYanip 2.4s ease-out forwards",
                 }} />
               )}
-              {aramaVurgu && aramaVurgu.sayfa === sayfa.sayfa && aramaVurgu.kutular.map((kt, ki) => (
-                <div key={aramaVurgu.nonce + "-" + ki} style={{
-                  position: "absolute", top: `${kt.top - 1}px`, left: `${kt.left - 2}px`,
-                  width: `${kt.width + 4}px`, height: `${kt.height + 2}px`,
-                  background: `${theme.accent}44`, borderBottom: aramaVurgu.altCizgi ? `2px solid ${theme.accent}` : "none",
-                  borderRadius: "3px", zIndex: 5, pointerEvents: "none",
-                  animation: "aramaVurguAnim 3.4s ease-out forwards",
-                }} />
-              ))}
+              {aramaVurgu && aramaVurgu.sayfa === sayfa.sayfa && (<>
+                {/* Zemin: tam renkli kutular tek katmanda, opaklık katmanda (üst üste gelen satırlar koyulaşmaz) */}
+                <div key={aramaVurgu.nonce + "-z"} aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 5, pointerEvents: "none", opacity: 0, animation: "aramaVurguZemin 3.4s ease-out forwards" }}>
+                  {aramaVurgu.kutular.map((kt, ki) => (
+                    <div key={ki} style={{
+                      position: "absolute", top: `${kt.top - 1}px`, left: `${kt.left - 2}px`,
+                      width: `${kt.width + 4}px`, height: `${kt.height + 2}px`,
+                      background: theme.accent, borderRadius: "3px",
+                    }} />
+                  ))}
+                </div>
+                {/* Alt çizgi yerine dal */}
+                {aramaVurgu.altCizgi && (
+                  <div key={aramaVurgu.nonce + "-d"} aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 5, pointerEvents: "none", opacity: 0, animation: "aramaVurguAnim 3.4s ease-out forwards" }}>
+                    {aramaVurgu.kutular.map((kt, ki) => (
+                      <div key={ki} style={{
+                        position: "absolute", top: `${kt.dalUst}px`, left: `${kt.left - 2}px`,
+                        width: `${kt.width + 4}px`, height: `${aramaVurgu.dalBoy}px`,
+                        background: dalArkaPlan(theme, aramaVurgu.dalBoy, { hareket: !!okunanGorunum.hareket }),
+                      }} />
+                    ))}
+                  </div>
+                )}
+              </>)}
               {kayitlar.filter(k => k.sayfa === sayfa.sayfa).map(k => (
                 <div key={k.id} style={{ position: "absolute", top: `${(k.oran || 0) * 100}%`, right: "6px", zIndex: 30 }}>
                   <div style={{ position: "relative" }}>

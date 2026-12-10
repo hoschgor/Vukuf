@@ -26,6 +26,8 @@ import { KitapAmblem, KITAP_CSS, sesliZamanlayici } from "./SesliMiniHap"
 import OtomatikDurdurmaSecici from "./OtomatikDurdurmaSecici"
 import { useZamanlayici } from "../data/otomatikDurdurma"
 import { useHapKonumu } from "./DonusDugmesi"
+import { satirKutulari, dalArkaPlan, dalBoyu } from "../data/okumaIsaret"
+import { useOkunanGorunum } from "../data/okunanGorunum"
 import { SkipBack, SkipForward, Play, Pause, X, Settings2, Crosshair, Loader2, GripVertical, Glasses, Gauge, RotateCcw, SlidersHorizontal, Volume1, Volume2, VolumeX, Headphones, Timer, Eye, EyeOff } from "lucide-react"
 import {
   sesliOkuyucu, sesliDestekVar, ayarOku, sesleriAl, turkceSesler, arapcaSesler, enIyiSes, konumOku,
@@ -60,7 +62,9 @@ function duzMetin(kok) {
   const parcalar = []
   let duz = "", n
   while ((n = tw.nextNode())) {
-    if (n.parentElement && n.parentElement.closest("sup")) continue
+    // <sup> (dipnot no) ve kelime altı anlamlar / ölçü kopyaları ([data-secim-disi]) metne katılmaz;
+    // anlamlar araya girince cümle bulunamıyor, okunan cümle işaretlenmiyordu
+    if (n.parentElement && n.parentElement.closest("sup, [data-secim-disi]")) continue
     const t = n.nodeValue || ""
     for (let i = 0; i < t.length; i++) {
       const ch = /\s/.test(t[i]) ? " " : t[i]
@@ -131,6 +135,7 @@ export default function SesliOkumaKontrol({
   arapcaKapali = false,      // Evrad ve Ezkâr: Arapça yapay sesle okunmaz (16 Ekim 2026, kullanıcı)
 }) {
   const d = useSesliDurum()
+  const okunanGorunum = useOkunanGorunum()   // dal salınımı mushaftaki ayarla aynı
   const odakDurumu = useOdak()
   const uyku = useZamanlayici(sesliZamanlayici)          // otomatik durdurma (4 Kasım 2026)
   const [ayar, setAyar] = useState(() => ayarOku())
@@ -273,16 +278,8 @@ export default function SesliOkumaKontrol({
       ortuluRef.current = []
     }
     const ortuCiz = (el, aralik) => {
-      const rects = Array.from(aralik.getClientRects()).filter(r => r.width > 0 && r.height > 0)
-      if (!rects.length) return
-      // Aynı satırdaki parçaları tek kutuda birleştir (kelime araları boş kalmasın)
-      const satirlar = []
-      for (const rc of rects) {
-        const orta = rc.top + rc.height / 2
-        const g = satirlar.find(x => orta > x.top && orta < x.bottom)
-        if (!g) satirlar.push({ top: rc.top, bottom: rc.bottom, left: rc.left, right: rc.right })
-        else { g.top = Math.min(g.top, rc.top); g.bottom = Math.max(g.bottom, rc.bottom); g.left = Math.min(g.left, rc.left); g.right = Math.max(g.right, rc.right) }
-      }
+      const satirlar = satirKutulari(el, aralik)
+      if (!satirlar.length) return
       if (getComputedStyle(el).position === "static") {
         ortuluRef.current.push([el, { position: el.style.position, isolation: el.style.isolation }])
         el.style.position = "relative"; el.style.isolation = "isolate"
@@ -291,16 +288,31 @@ export default function SesliOkumaKontrol({
         el.style.isolation = "isolate"
       }
       const er = el.getBoundingClientRect()
+      const x0 = er.left + el.clientLeft, y0 = er.top + el.clientTop
       const kat = document.createElement("span")
       kat.className = "sesli-ortu-kat"
       kat.setAttribute("aria-hidden", "true")
       kat.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:-1;user-select:none"
+      // Zemin: tam renkli kutular tek katmanda, opaklık katmanda → satırlar üst üste gelse de koyulaşmaz
+      const zemin = document.createElement("span")
+      zemin.className = "sesli-ortu-zemin"
+      zemin.style.cssText = "position:absolute;left:0;top:0;width:0;height:0"
+      const dal = document.createElement("span")
+      dal.style.cssText = "position:absolute;left:0;top:0;width:0;height:0"
+      const boy = dalBoyu(parseFloat(getComputedStyle(el).fontSize))
+      const arka = dalArkaPlan(theme, boy, { hareket: !!okunanGorunum.hareket })
       for (const g of satirlar) {
         const k = document.createElement("span")
         k.className = "sesli-ortu"
-        k.style.cssText = `position:absolute;left:${g.left - er.left - el.clientLeft - 2}px;top:${g.top - er.top - el.clientTop}px;width:${g.right - g.left + 4}px;height:${g.bottom - g.top}px`
-        kat.appendChild(k)
+        k.style.cssText = `position:absolute;left:${g.left - x0 - 2}px;top:${g.top - y0}px;width:${g.right - g.left + 4}px;height:${g.bottom - g.top}px`
+        zemin.appendChild(k)
+        // Alt çizgi yerine dal
+        const dl = document.createElement("span")
+        dl.style.cssText = `position:absolute;left:${g.left - x0 - 2}px;top:${g.dalUst - y0}px;width:${g.right - g.left + 4}px;height:${boy}px;background:${arka}`
+        dal.appendChild(dl)
       }
+      kat.appendChild(zemin)
+      kat.appendChild(dal)
       el.appendChild(kat)
     }
     const b = d.birim
@@ -707,8 +719,9 @@ export default function SesliOkumaKontrol({
   // satır/cümle işareti tamamen kayboluyordu (19 Ekim 2026, kullanıcı)
   const vurguStili = (
     <style>{`
-      .sesli-satir { background: ${theme.accent}14; border-radius: 6px; box-shadow: 0 0 0 4px ${theme.accent}14; transition: background .25s; }
-      .sesli-ortu { background: ${theme.accent}38; border-radius: 4px; }
+      .sesli-satir { background: ${theme.accent}14; border-radius: 6px; transition: background .25s; }
+      .sesli-ortu-zemin { opacity: .22; }
+      .sesli-ortu { background: ${theme.accent}; border-radius: 4px; }
       .sesli-secim [data-satir] { cursor: pointer; user-select: text; -webkit-user-select: text; }
       .sesli-secim [data-satir]:hover { background: ${theme.accent}0d; border-radius: 6px; }
       @keyframes sesliDon { to { transform: rotate(360deg) } }

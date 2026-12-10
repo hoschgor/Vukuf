@@ -53,8 +53,10 @@ export const SESLI_VARSAYILAN = {
                          // (yumuşak sınırlayıcıyla — iPhone'da <audio>.volume değiştirilemiyor);
                          // hafız kaydı ve cihaz sesinde en çok 1
   devamli: false,        // okuma ekranından çıkınca da okumaya devam (öbür ekranlarda küçük hap)
-  gizle: false,          // otomatik gizleme (18 Ekim 2026): dokunulmazsa denetim küçük yuvarlak düğmeye iner
+  gizle: true,           // otomatik gizleme (18 Ekim 2026; 10 Aralık 2026'dan beri varsayılan açık)
   gizleSn: 8,            // kaç saniye sonra (3–30)
+  gizleSimge: false,     // gizlenince küçük yuvarlak düğmeye (simge) mi iner, yoksa kenara mı çekilir
+  gizleTip: "kaydirma",  // simgesizken: "sure" (süre dolunca) | "kaydirma" (kaydırma yönüne göre)
 }
 /* Hafız kaydı hangi kâriden: sesli okumada seçilen, yoksa Kur'ân bölümündeki seçim */
 export function kariSec(ayar) {
@@ -107,9 +109,12 @@ export function sesliDestekVar() {
 
 const VUKUF_SES_IDLERI = ["antalia"]   // Fettah, DFKI (17 Ekim) ve MMS (18 Ekim 2026) çıkarıldı
 export function ayarOku() {
-  let a
-  try { a = { ...SESLI_VARSAYILAN, ...(JSON.parse(localStorage.getItem(SESLI_AYAR_ANAHTAR)) || {}) } }
-  catch { a = { ...SESLI_VARSAYILAN } }
+  let kayitli = null
+  try { kayitli = JSON.parse(localStorage.getItem(SESLI_AYAR_ANAHTAR)) || null } catch { /* yoksay */ }
+  const a = { ...SESLI_VARSAYILAN, ...(kayitli || {}) }
+  // Simge seçeneğinden önce kaydedilmiş ayar: otomatik gizleme açıktıysa eski davranış (simge) sürer
+  if (kayitli && !("gizleSimge" in kayitli)) a.gizleSimge = !!kayitli.gizle
+  if (a.gizleTip !== "sure") a.gizleTip = "kaydirma"
   // Listeden çıkarılmış bir ses seçiliyse (ör. Fahrettin) varsayılana dön
   if (!VUKUF_SES_IDLERI.includes(a.vukufSes)) a.vukufSes = SESLI_VARSAYILAN.vukufSes
   return a
@@ -842,7 +847,7 @@ function motorKur() {
         try { if (sesOgesi) sesOgesi.volume = Math.max(0, Math.min(1, y / (calanKazanc || 1))) } catch { /* yoksay */ }
         return
       }
-      if ("devamli" in parca || "gizle" in parca || "gizleSn" in parca) return
+      if ("devamli" in parca || "gizle" in parca || "gizleSn" in parca || "gizleSimge" in parca || "gizleTip" in parca) return
       // Hız ya da Vukuf sesi değişti → önden hazırlanmış sesler geçersiz
       if ("hiz" in parca || "vukufSes" in parca || "motor" in parca) sentezleriSifirla()
       const calisiyor = durum.durum === "okuyor" || durum.durum === "duraklatildi"

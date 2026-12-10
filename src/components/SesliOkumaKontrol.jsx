@@ -28,6 +28,7 @@ import { useZamanlayici } from "../data/otomatikDurdurma"
 import { useHapKonumu } from "./DonusDugmesi"
 import { satirKutulari, dalArkaPlan, dalBoyu } from "../data/okumaIsaret"
 import { useOkunanGorunum } from "../data/okunanGorunum"
+import useCekilme from "../data/hooks/useCekilme"
 import { SkipBack, SkipForward, Play, Pause, X, Settings2, Crosshair, Loader2, GripVertical, Glasses, Gauge, RotateCcw, SlidersHorizontal, Volume1, Volume2, VolumeX, Headphones, Timer, Eye, EyeOff } from "lucide-react"
 import {
   sesliOkuyucu, sesliDestekVar, ayarOku, sesleriAl, turkceSesler, arapcaSesler, enIyiSes, konumOku,
@@ -503,14 +504,28 @@ export default function SesliOkumaKontrol({
   }
   const [kucuk, setKucuk] = useState(false)
   const [dokunus, setDokunus] = useState(0)
+  // Simge görünümü açıksa yuvarlak düğmeye iner; kapalıysa kenara çekilir (data/hooks/useCekilme.js)
+  const simgeli = !!ayar.gizle && !!ayar.gizleSimge
+  const surgulu = !!ayar.gizle && !ayar.gizleSimge
   useEffect(() => { if (!acik) setKucuk(false) }, [acik])
-  useEffect(() => { if (!ayar.gizle) setKucuk(false) }, [ayar.gizle])
+  useEffect(() => { if (!simgeli) setKucuk(false) }, [simgeli])
   useEffect(() => {
-    if (!acik || !ayar.gizle || kucuk || ayarAcik || hizAcik || secim) return
+    if (!acik || !simgeli || kucuk || ayarAcik || hizAcik || secim) return
     const t = setTimeout(() => { if (!surukleRef.current) setKucuk(true) }, (Number(ayar.gizleSn) || 8) * 1000)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [acik, ayar.gizle, ayar.gizleSn, kucuk, ayarAcik, hizAcik, secim, dokunus])
+  }, [acik, simgeli, ayar.gizleSn, kucuk, ayarAcik, hizAcik, secim, dokunus])
+  // Okuma (yeniden) başlayınca denetim görünür
+  const [baslama, setBaslama] = useState(0)
+  const oncekiDurumRef = useRef(d.durum)
+  useEffect(() => {
+    if (d.durum === "okuyor" && oncekiDurumRef.current !== "okuyor") setBaslama(n => n + 1)
+    oncekiDurumRef.current = d.durum
+  }, [d.durum])
+  const cekildi = useCekilme({
+    etkin: acik && surgulu, tip: ayar.gizleTip, sn: Number(ayar.gizleSn) || 8,
+    durdur: ayarAcik || hizAcik || secim, dokunus, baslangic: baslama,
+  })
 
   // VUKUF SESİ: indirilmiş mi, indirme ilerlemesi — gruplar: "antalia" · "ar" (Kerîm)
   const [vukufHazir, setVukufHazir] = useState({ antalia: null, ar: null })   // null: bilinmiyor
@@ -836,6 +851,13 @@ export default function SesliOkumaKontrol({
         transform: `translate(calc(-50% + ${konum.x}px), ${konum.y}px)`,
         zIndex: 140, maxWidth: "calc(100vw - 20px)",
       }}>
+        {/* Simgesiz gizleme: yakın kenara doğru kayıp solar; dönerken hafifçe büyüyerek gelir */}
+        <div aria-hidden={cekildi || undefined} style={{
+          transformOrigin: asagiAc ? "50% 0%" : "50% 100%",
+          transform: cekildi ? `translateY(${asagiAc ? "-" : ""}140%) scale(.92)` : "none",
+          opacity: cekildi ? 0 : 1, pointerEvents: cekildi ? "none" : undefined,
+          transition: "transform .42s cubic-bezier(.22,.61,.36,1), opacity .3s ease",
+        }}>
         {/* Panel + bilgi: hapın üstünde (hap ekranın üst yarısındaysa altında) — hap yerinden oynamaz */}
         <div style={{
           position: "absolute", left: "50%", transform: `translateX(calc(-50% + ${kayma}px))`,
@@ -1033,40 +1055,76 @@ export default function SesliOkumaKontrol({
             {/* OTOMATİK DURDURMA — seçilen süre sonunda sesli okuma durur (ekrandan çıkılsa da) */}
             <OtomatikDurdurmaSecici theme={theme} uyku={uyku} aciklama="Seçilen süre sonunda sesli okuma durur" />
             <div style={{ height: "1px", background: theme.border, opacity: 0.6 }} />
-            {/* OTOMATİK GİZLEME — açıkken süre kaydırıcısı (3–30 sn) */}
-            <div role="switch" aria-checked={!!ayar.gizle} onClick={() => ayarDegis({ gizle: !ayar.gizle })}
-              title="Dokunulmayınca küçük yuvarlak düğmeye insin; dokununca yeniden açılır"
-              style={{ display: "flex", alignItems: "center", gap: "8px", padding: "5px 0", cursor: "pointer" }}>
-              <Timer size={16} color={ayar.gizle ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: "12px", lineHeight: 1.25 }}>
-                Otomatik gizleme
-                <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Küçük düğmeye insin, sürüklenebilsin</span>
-              </span>
-              <span aria-hidden="true" style={{
-                width: "30px", height: "18px", borderRadius: "999px", flexShrink: 0, position: "relative",
-                background: ayar.gizle ? ac : `${theme.textSecondary}44`, transition: "background .15s ease",
-              }}>
-                <span style={{
-                  position: "absolute", top: "2px", left: ayar.gizle ? "14px" : "2px", width: "14px", height: "14px",
-                  borderRadius: "50%", background: "#fff", transition: "left .15s ease", boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
-                }} />
-              </span>
-            </div>
-            {ayar.gizle && (
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "2px 0 4px" }}>
-                <span style={{ width: "16px", flexShrink: 0 }} />
-                <input type="range" min={3} max={30} step={1} value={gizleSnDeger}
-                  aria-label="Otomatik gizleme süresi (saniye)"
-                  onChange={e => gizleSnDegis(parseFloat(e.target.value))}
-                  onPointerUp={e => gizleSnDegis(parseFloat(e.currentTarget.value), true)}
-                  style={{ flex: 1, minWidth: 0, accentColor: ac, cursor: "pointer" }} />
-                <span style={{ minWidth: "40px", textAlign: "right", fontSize: "12px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{gizleSnDeger} sn</span>
-                <button onClick={() => gizleSnDegis(8, true)} title="8 sn'ye getir" aria-label="8 saniyeye getir"
-                  style={{ border: "none", background: "none", padding: "4px", cursor: "pointer", color: theme.textSecondary, display: "flex" }}>
-                  <RotateCcw size={13} />
-                </button>
-              </div>
-            )}
+            {/* OTOMATİK GİZLEME — simge görünümü ya da süre / kaydırma yönüyle çekilme (Kur'ân oynatıcısıyla aynı) */}
+            {(() => {
+              const anahtar = (acikMi) => (
+                <span aria-hidden="true" style={{
+                  width: "30px", height: "18px", borderRadius: "999px", flexShrink: 0, position: "relative",
+                  background: acikMi ? ac : `${theme.textSecondary}44`, transition: "background .15s ease",
+                }}>
+                  <span style={{
+                    position: "absolute", top: "2px", left: acikMi ? "14px" : "2px", width: "14px", height: "14px",
+                    borderRadius: "50%", background: "#fff", transition: "left .15s ease", boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
+                  }} />
+                </span>
+              )
+              return (<>
+                <div role="switch" aria-checked={!!ayar.gizle} onClick={() => ayarDegis({ gizle: !ayar.gizle })}
+                  title="Denetim süre dolunca ya da kaydırınca gizlensin"
+                  style={{ display: "flex", alignItems: "center", gap: "8px", padding: "5px 0", cursor: "pointer" }}>
+                  <Timer size={16} color={ayar.gizle ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
+                  <span style={{ flex: 1, minWidth: 0, fontSize: "12px", lineHeight: 1.25 }}>
+                    Otomatik gizleme
+                    <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Dokunulmayınca ya da kaydırınca çekilsin</span>
+                  </span>
+                  {anahtar(!!ayar.gizle)}
+                </div>
+                {ayar.gizle && (
+                  /* SİMGE GÖRÜNÜMÜ — açıksa gizlenince yuvarlak simgeye iner (sürüklenir) */
+                  <div role="switch" aria-checked={!!ayar.gizleSimge} onClick={() => ayarDegis({ gizleSimge: !ayar.gizleSimge })}
+                    style={{ display: "flex", alignItems: "center", gap: "8px", padding: "5px 0 5px 24px", cursor: "pointer" }}>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: "12px", lineHeight: 1.25 }}>
+                      Simge görünümü
+                      <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Gizlenince küçük yuvarlak simgeye döner, sürüklenebilir</span>
+                    </span>
+                    {anahtar(!!ayar.gizleSimge)}
+                  </div>
+                )}
+                {surgulu && (
+                  <div style={{ display: "flex", gap: "5px", padding: "2px 0 4px 24px" }}>
+                    {[["sure", "Süre dolunca", "Dokununca ya da hızlı kaydırınca görünür"],
+                      ["kaydirma", "Kaydırma yönüne göre", "Aşağı kaydırınca gizlenir, yukarı kaydırınca görünür"]].map(([k, ad, alt]) => {
+                      const sec = ayar.gizleTip === k
+                      return (
+                        <button key={k} onClick={() => ayarDegis({ gizleTip: k })} aria-pressed={sec} style={{
+                          flex: "1 1 0", minWidth: 0, padding: "6px 7px", borderRadius: "9px", fontFamily: "inherit", cursor: "pointer",
+                          textAlign: "left", fontSize: "11.5px", fontWeight: sec ? 700 : 500, lineHeight: 1.2,
+                          border: `1px solid ${sec ? ac : theme.border}`, background: sec ? `${ac}14` : "transparent",
+                          color: sec ? ac : theme.text,
+                        }}>{ad}
+                          <span style={{ display: "block", marginTop: "2px", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, lineHeight: 1.3 }}>{alt}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                {ayar.gizle && (simgeli || ayar.gizleTip === "sure") && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "2px 0 4px" }}>
+                    <span style={{ width: "16px", flexShrink: 0 }} />
+                    <input type="range" min={3} max={30} step={1} value={gizleSnDeger}
+                      aria-label="Otomatik gizleme süresi (saniye)"
+                      onChange={e => gizleSnDegis(parseFloat(e.target.value))}
+                      onPointerUp={e => gizleSnDegis(parseFloat(e.currentTarget.value), true)}
+                      style={{ flex: 1, minWidth: 0, accentColor: ac, cursor: "pointer" }} />
+                    <span style={{ minWidth: "40px", textAlign: "right", fontSize: "12px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{gizleSnDeger} sn</span>
+                    <button onClick={() => gizleSnDegis(8, true)} title="8 sn'ye getir" aria-label="8 saniyeye getir"
+                      style={{ border: "none", background: "none", padding: "4px", cursor: "pointer", color: theme.textSecondary, display: "flex" }}>
+                      <RotateCcw size={13} />
+                    </button>
+                  </div>
+                )}
+              </>)
+            })()}
           </div>
         )}
 
@@ -1132,6 +1190,7 @@ export default function SesliOkumaKontrol({
             {dugme(<Settings2 size={Math.round(16 * olcek)} />, () => { setSecim(false); setHizAcik(false); setAyarAcik(v => !v) }, "Sesli okuma ayarları", ayarAcik)}
           </>}
           {dugme(<X size={Math.round(17 * olcek)} />, kapatVeDurdur, "Sesli okumayı kapat")}
+        </div>
         </div>
       </div>
     </>

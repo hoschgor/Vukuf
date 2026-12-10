@@ -126,7 +126,7 @@ import {
 } from "lucide-react"
 // Paylaşma (18 Ekim 2026): âyet rozetine dokunarak paylaşma penceresi
 import PaylasimPenceresi, { PaylasimNotu } from "../components/PaylasimPenceresi"
-import { useOdak, hizayaGetir, odakBandi } from "../data/odak"
+import { useOdak, hizayaGetir, odakBandi, yumusakKaydir } from "../data/odak"
 import GezinmeDugmeAyari from "../components/GezinmeDugmeAyari"
 import BarGizlemeSekli, { useGizlemeTipi, useKaydirmaylaBar } from "../components/BarGizlemeSekli"
 
@@ -3757,7 +3757,14 @@ function donuseGit(i) {
   // Gözlükle açılınca / askıdan dönülünce ilk hizalama zorunlu (bantta olsa da göz hizasına)
   const odakZorlaRef = useRef(false)
   useEffect(() => {
-    if (odakTakip && !odakAskida && player.durum !== "kapali") { odakHizala(odakZorlaRef.current); odakZorlaRef.current = false }
+    if (odakTakip && !odakAskida && player.durum !== "kapali") {
+      // Akıcı takipte âyet ekrandaysa hizalamayı aşağıdaki sürekli kaydırma yapar; çizilmemiş
+      // (uzak) âyete gidiş ve kitap modu yine odakHizala'da
+      const a = player.aktifAyet, kap = scrollRef.current
+      const sec = a && (a.besmeleIcin ? `[data-sure-baslik="${a.besmeleIcin}"]` : `[data-sure="${a.sureNo}"][data-ayet="${a.ayetNo}"]`)
+      if (odakDurumu.akici && !kitapModuRef.current && kap && sec && kap.querySelector(sec)) { odakZorlaRef.current = false; return }
+      odakHizala(odakZorlaRef.current); odakZorlaRef.current = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player.aktifAyet, odakTakip, odakAskida])
   // Elle kaydırma → takip askıya (çalarken); yeni çalma başlayınca askı kalkar
@@ -3771,6 +3778,67 @@ function donuseGit(i) {
     return () => { kap.removeEventListener("wheel", elle); kap.removeEventListener("touchmove", elle) }
   }, [odakTakip, player.durum])
   useEffect(() => { if (player.durum === "kapali") setOdakAskida(false) }, [player.durum])
+
+  /* AKICI TAKİP (10 Aralık 2026; ayar: oynatıcı → Sürekli odak altındaki "Akıcı takip").
+     Sayfanın konumu her karede çalan sesin zamanından hesaplanır (hız değil, konum):
+       ilerleme = çalan saniye / âyetin süresi
+       âyetin başı karşılama çizgisinde başlar, âyet bitince SONRAKİ âyetin başı o çizgiye gelir.
+     Ses takılır ya da yavaşlarsa kaydırma da bekler (âyet bitmeden sonrakine geçilmez); hız
+     ayarını kendiliğinden izler. Âyet geçişinde hedef süreklidir, sıçrama olmaz.
+     Okunan yer çizgiden çok uzaksa (elle kaydırma sonrası, ilk açılış) bir kez yumuşakça yetişir.
+     Ölçüler: âyetin başı = önceki âyetin rozeti (1. âyette sûre başlığı); sonraki âyetin başı =
+     bu âyetin rozeti (sûrenin son âyetinde sonraki sûrenin başlığı). Kitap modunda çalışmaz. */
+  useEffect(() => {
+    if (!odakTakip || odakAskida || !odakDurumu.akici || kitapModu || player.durum !== "caliyor") return
+    const kap = scrollRef.current, a = player.aktifAyet
+    if (!kap || !a || !player.sesZamani) return
+    const ilk = (sec) => [...kap.querySelectorAll(sec)].find(e => e.getClientRects().length) || null
+    let bas, sonraki
+    if (a.besmeleIcin) {
+      bas = sonraki = ilk(`[data-sure-baslik="${a.besmeleIcin}"]`)
+    } else {
+      bas = a.ayetNo > 1 ? ilk(`[data-sure="${a.sureNo}"][data-ayet="${a.ayetNo - 1}"]`) : ilk(`[data-sure-baslik="${a.sureNo}"]`)
+      sonraki = ilk(`[data-sure="${a.sureNo}"][data-ayet="${a.ayetNo}"]`)
+      if (!ilk(`[data-sure="${a.sureNo}"][data-ayet="${a.ayetNo + 1}"]`)) sonraki = ilk(`[data-sure-baslik="${a.sureNo + 1}"]`) || sonraki
+      if (!bas) bas = sonraki
+    }
+    if (!bas) return
+    let id = 0, yetisme = null, yetisiyor = 0, onceki = performance.now(), konum = kap.scrollTop, pEn = 0
+    const adim = (an) => {
+      id = requestAnimationFrame(adim)
+      const dt = Math.min(100, an - onceki); onceki = an
+      // Yetişme sürerken bekle (dokunuşla kesilirse en geç 2,5 sn sonra takip sürer)
+      if (yetisiyor && an - yetisiyor < 2500) return
+      yetisiyor = 0
+      const z = player.sesZamani()
+      if (!z || z.duruyor) return
+      // İlerleme âyet içinde geri gitmez: erken geçişte sıradaki ses, âyet bilgisi
+      // güncellenmeden bir an önce başlıyor (t≈0) — sayfa geri çekilmesin
+      pEn = Math.max(pEn, z.d > 0 && isFinite(z.d) ? Math.max(0, Math.min(1, z.t / z.d)) : 0)
+      const p = pEn
+      const kr = kap.getBoundingClientRect(), H = kap.clientHeight
+      const basY = bas.getBoundingClientRect().top - kr.top
+      const yol = sonraki.getBoundingClientRect().top - bas.getBoundingClientRect().top
+      const cizgi = odakBandi(odakDurumu.konum).oran * H
+      const enFazla = Math.max(0, kap.scrollHeight - kap.clientHeight)
+      const hedef = Math.max(0, Math.min(enFazla, kap.scrollTop + basY - cizgi + p * Math.max(0, yol)))
+      // Biz yazmadıysak (tarayıcı düzeltmesi, sayfa yüklenmesi) güncel konumdan devam
+      if (Math.abs(kap.scrollTop - konum) > 2) konum = kap.scrollTop
+      const fark = hedef - konum
+      if (Math.abs(fark) > H * 0.35) {
+        // Okunan yer çok uzakta: bir kez yumuşakça yetiş, sonra sürekli takip
+        yetisiyor = an
+        yetisme = yumusakKaydir(kap, hedef, { bitti: () => { yetisiyor = 0; konum = kap.scrollTop } })
+        return
+      }
+      if (Math.abs(fark) < 0.3) return
+      konum += fark * (1 - Math.exp(-dt / 260))     // ~0,25 sn'lik yumuşatma: geçişlerde ani değişim olmasın
+      kap.scrollTop = konum
+    }
+    id = requestAnimationFrame(adim)
+    return () => { cancelAnimationFrame(id); if (yetisme) yetisme() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [odakTakip, odakAskida, odakDurumu.akici, odakDurumu.konum, kitapModu, player.durum, player.aktifAyet])
   useEffect(() => () => odakDurdurRef.current(), [])
   const gozlukTikla = () => {
     if (!odakTakip || odakAskida) {

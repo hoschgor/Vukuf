@@ -1173,8 +1173,15 @@ export default function useAudioPlayer() {
     sonrakiAyetCal(true)
   }, [sonrakiAyetCal])
 
+  // Çalan âyetin anlık zamanı (akıcı takip her karede okur; durum değiştirmez)
+  const sesZamani = useCallback(() => {
+    const a = aktifEl()
+    if (!a) return null
+    return { t: a.currentTime || 0, d: a.duration, duruyor: a.paused }
+  }, [aktifEl])
+
   return {
-    durum, aktifAyet, kariId, hata,
+    durum, aktifAyet, kariId, hata, sesZamani,
     ayetCal, sureCal, besmeleCal, listeCal,
     duraklat, devamEt, durdur,
     oncekiAyet, sonrakiAyet,

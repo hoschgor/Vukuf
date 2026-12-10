@@ -56,7 +56,7 @@ function KuranKucuk({ theme, calar, barKonum, altPay, ustPay, ac: acFn }) {
 }
 import { KARILAR } from "../data/hooks/useAudioPlayer"
 import { useArkaCalma, useOtomatikDurdurma, UYKU_SURELERI } from "../data/oynatici"
-import { useOdak, surekliAyarla, disaridaAyarla } from "../data/odak"
+import { useOdak, surekliAyarla, akiciAyarla, disaridaAyarla } from "../data/odak"
 import OtomatikDurdurmaSecici from "./OtomatikDurdurmaSecici"
 import OdakKonumAyari from "./OdakKonumAyari"
 
@@ -528,6 +528,25 @@ export default function PlayerBar({
             }}>
               <span style={{
                 position: "absolute", top: "2px", left: odakDurumu.surekli ? "14px" : "2px",
+                width: "14px", height: "14px", borderRadius: "50%", background: "#fff",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.25)", transition: "left .15s ease",
+              }} />
+            </span>
+          </div>
+          {/* AKICI TAKİP — sayfa okunan âyetin sesine göre sürekli ve yavaşça kayar (KuranOkuma) */}
+          <div role="switch" aria-checked={!!odakDurumu.akici} onClick={() => akiciAyarla(!odakDurumu.akici)}
+            title="Takipte sayfa âyet âyet sıçramak yerine okunan âyetin süresine göre yavaşça kaysın"
+            style={{ ...satirStil, cursor: "pointer", paddingLeft: "33px" }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+              Akıcı takip
+              <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>Sayfa, okunan âyetin süresine göre yavaşça kayar</span>
+            </span>
+            <span aria-hidden="true" style={{
+              width: "30px", height: "18px", borderRadius: "999px", flexShrink: 0, position: "relative",
+              background: odakDurumu.akici ? theme.accent : `${theme.textSecondary}44`, transition: "background .15s ease",
+            }}>
+              <span style={{
+                position: "absolute", top: "2px", left: odakDurumu.akici ? "14px" : "2px",
                 width: "14px", height: "14px", borderRadius: "50%", background: "#fff",
                 boxShadow: "0 1px 3px rgba(0,0,0,0.25)", transition: "left .15s ease",
               }} />

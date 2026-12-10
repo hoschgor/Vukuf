@@ -24,6 +24,11 @@ export const BOYUT_ANAHTAR = "vukuf-odak-boyut"
 export const GORUNUM_ANAHTAR = "vukuf-odak-gorunum"     // { arapca, meal }
 
 const okuSurekli = () => { try { return localStorage.getItem(SUREKLI_ANAHTAR) === "1" } catch { return false } }
+/* AKICI TAKİP (10 Aralık 2026): âyet âyet sıçramak yerine sayfa, okunan âyetin sesine göre sürekli
+   ve yavaşça kayar (Kur'ân ekranı → KuranOkuma "akıcı takip"). Âyet geçişinde iOS'un yeni sesi
+   başlatırken yaşadığı kısa takılma, tek seferlik kaydırmanın ortasına denk gelip göze batıyordu. */
+const AKICI_ANAHTAR = "vukuf-odak-akici"
+const okuAkici = () => { try { return localStorage.getItem(AKICI_ANAHTAR) === "1" } catch { return false } }
 
 /* KARŞILAMA KONUMU (4 Kasım 2026) — tek seferlik odakta âyet perdenin altında kalabiliyordu; karşılama yüksekliği ayarlanabilir oldu. Ekran yüksekliğine oran (0 üst … 1 alt).
    DÜZELTME (4 Kasım 2026 — uzun âyetler yukarıda, kısalar aşağıda karşılanıyordu):
@@ -63,7 +68,7 @@ const okuDisarida = () => {
   return o
 }
 
-let durum = { acik: false, kaynak: null, surekli: okuSurekli(), konum: okuKonum(), disarida: okuDisarida() }
+let durum = { acik: false, kaynak: null, surekli: okuSurekli(), akici: okuAkici(), konum: okuKonum(), disarida: okuDisarida() }
 const dinleyiciler = new Set()
 const yay = (p) => { durum = { ...durum, ...p }; dinleyiciler.forEach(f => f()) }
 const abone = (f) => { dinleyiciler.add(f); return () => dinleyiciler.delete(f) }
@@ -75,6 +80,10 @@ export function odakKapat() { yay({ acik: false }) }
 export function disaridaAyarla(kaynak, v) {
   try { localStorage.setItem(DISARIDA_ANAHTAR[kaynak], v ? "1" : "0") } catch { /* yoksay */ }
   yay({ disarida: { ...durum.disarida, [kaynak]: !!v } })
+}
+export function akiciAyarla(v) {
+  try { localStorage.setItem(AKICI_ANAHTAR, v ? "1" : "0") } catch { /* yoksay */ }
+  yay({ akici: !!v })
 }
 export function surekliAyarla(v) {
   try { localStorage.setItem(SUREKLI_ANAHTAR, v ? "1" : "0") } catch { /* yoksay */ }

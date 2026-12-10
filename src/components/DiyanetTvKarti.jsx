@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DİYANET TV (Ekstralar → canlı yayın)
    src/components/DiyanetTvKarti.jsx
 
-   14 Kasım 2026 — kullanıcı: "Buraya Diyanet TV'yi ekleyebiliyor muyuz, ekstralar içinde
-   bir bölüm yapıp Diyanet TV'nin eğer yasak değilse yayınını verebiliriz."
+   14 Kasım 2026 — Ekstralar içinde Diyanet TV canlı yayını (resmî yerleştirme izni olan yoldan).
 
    KAYNAK: Diyanet TV'nin resmî sitesi (diyanet.tv/canli-izle) canlı yayını kendi YouTube
    kanalındaki (DiyanetTV · @diyanettv) yayından, YouTube oynatıcısı gömerek veriyor. Burada
@@ -11,8 +12,7 @@
    kopyalanmıyor, başka bir sunucudan çekilmiyor. (IPTV listelerindeki .m3u8 adresleri resmî
    değil, kullanılmadı.) youtube-nocookie.com; oynatıcı "İzle"ye basılınca yüklenir.
 
-   SÜREKLİ OYNATMA (14 Kasım 2026, kullanıcı: "ekran içinde ekran ile sürekli oynatmaya
-   devam edebiliriz"): oynatıcının kendisi uygulama kökünde (data/diyanetTv.jsx +
+   SÜREKLİ OYNATMA (14 Kasım 2026 — başka ekrana geçince küçük pencerede sürmesi amaçlandı): oynatıcının kendisi uygulama kökünde (data/diyanetTv.jsx +
    components/TvKatmani.jsx). Bu kart yalnız YER tutar: oynatıcı kart açıkken buranın tam
    üstüne oturur; kart kapanınca ya da başka ekrana geçilince köşede küçük pencerede sürer.
    Masaüstü Chrome/Edge'de "Ekran içinde ekran" ile ayrı, hep üstte kalan pencereye alınır.

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useRef, useCallback } from "react"
 import { disSesEylem } from "../disSes"
 import { simdiCalanBirak } from "../simdiCalan"
@@ -5,13 +7,12 @@ import { simdiCalanBirak } from "../simdiCalan"
 // Kariler (everyayah.com)
 export const KARILAR = [
   // ── TÜRK HAFIZLAR — Diyanet Kur'an Portalı (10 Kasım 2026) ──────────────────
-  // Âyet âyet kayıtlar; adres kalıbı kullanıcının tarayıcısında portalın ağ
-  // isteklerinden alındı: …/Sound/<hafız>/<sûre>_<âyet>.mp3 (sıfır dolgusuz).
+  // Âyet âyet kayıtlar; adres kalıbı portalın ağ isteklerinden alındı: …/Sound/<hafız>/<sûre>_<âyet>.mp3 (sıfır dolgusuz).
   // Kimlik "diyanet:" önekiyle tutuluyor → everyayah klasör adlarıyla karışmaz.
-  // Listenin BAŞINDA (kullanıcı isteği, 10 Kasım 2026). Varsayılan kâri yine
+  // Listenin BAŞINDA (10 Kasım 2026). Varsayılan kâri yine
   // VARSAYILAN_KARI (Alafasy) — sıranın değişmesi yeni kurulumların kârisini değiştirmesin.
   { id: "diyanet:ar_osmanSahin",      label: "Osman Şahin",      kaynak: "diyanet" },
-  { id: "diyanet:ar_ishakdemir",      label: "İshak Danış",      kaynak: "diyanet" },   // portaldaki kimlik "ishakdemir", ad kullanıcının düzeltmesiyle
+  { id: "diyanet:ar_ishakdemir",      label: "İshak Danış",      kaynak: "diyanet" },   // portaldaki kimlik "ishakdemir", ad düzeltilerek
   { id: "diyanet:ar_TayyarAltikulac", label: "Tayyar Altıkulaç", kaynak: "diyanet" },
   { id: "diyanet:ar_mehmetcevik",     label: "Mehmet Çevik",     kaynak: "diyanet" },
   { id: "diyanet:ar_davutkaya",       label: "Davut Kaya",       kaynak: "diyanet" },
@@ -63,7 +64,7 @@ export function mp3Url(kariId, sureNo, ayetNo) {
    başka siteden yüklenemez (Chrome: ERR_BLOCKED_BY_RESPONSE.NotSameSite).
    CORP yalnız no-cors isteklerde uygulanır; sunucu `Access-Control-Allow-Origin: *`
    de verdiği için eleman `crossorigin="anonymous"` ile CORS kipine alınınca dosya
-   sorunsuz geliyor (kullanıcının cihazında curl ile doğrulandı).
+   sorunsuz geliyor (gerçek cihazda curl ile doğrulandı).
    Yalnız Diyanet adreslerinde açılıyor; everyayah ve yerel blob kaynakları eskisi
    gibi — orada çalışan hiçbir şey değişmesin. Öznitelik src'den ÖNCE kurulmalı. */
 export function sesKaynagiAta(el, kaynak) {
@@ -94,7 +95,7 @@ const kariEtiket = (id) => (KARILAR.find(k => k.id === id)?.label || "Kur'ân-ı
    ÇÖZÜM: sıradaki âyetlerin BAYTLARI `fetch` ile önceden indirilip bellekte
    Blob olarak tutuluyor; boştaki elemana bu yerel adres (blob:) veriliyor.
    Yerel kaynak ağ beklemeden çalar — iOS önden doldurmasa bile.
-   Kâri sunucusu CORS veriyor (v171'de kullanıcının cihazında ölçüldü);
+   Kâri sunucusu CORS veriyor (v171'de gerçek cihazda ölçüldü);
    indirme başarısız olursa eski yol (doğrudan ağ adresi) aynen kullanılıyor.
    Pencere küçük tutuluyor: önceki + çalan + ONDEN kadar sonraki; dışarıda
    kalanlar serbest bırakılıyor (uzun âyet 192 kbps'te birkaç MB). */
@@ -129,8 +130,7 @@ const iosMu = () => {
    ölçülüyor — yalnız yerel (önden inmiş) kaynakta ve ekran açıkken (arka planda
    zamanlayıcılar kısıldığı için ölçüm şişerdi).
    Değer CİHAZDA SAKLANIYOR: her açılışta ilk geçiş tahminle yapılmasın.
-   İlk tahmin (hiç ölçüm yokken): iPhone 250 ms — kullanıcının cihazında
-   ölçülen 280-320'nin biraz altı, ki şüphede boşluk kalsın, üst üste binme
+   İlk tahmin (hiç ölçüm yokken): iPhone 250 ms — gerçek cihazda ölçülen 280-320'nin biraz altı, ki şüphede boşluk kalsın, üst üste binme
    olmasın; diğerleri 120 ms. İlk gerçek ölçüm tahmini SİLER. */
 const BASLAMA_ANAHTAR = "vukuf-ses-baslama"
 let olculenBaslama = (() => {
@@ -163,8 +163,7 @@ let erkenIzinli = true
 let erkenKapanma = ""          // TEŞHİS: kapandıysa neden
 
 /* ── ARKA PLANDA ÖRTÜŞMELİ GEÇİŞ (7 Ekim 2026) ─────────────────────────────
-   Kullanıcı: "ses %100, uygulamadan çıkınca birkaç âyet sonra ses kesilebiliyor;
-   dönünce âyeti sessiz okuyor, durdurup devam edince ses geliyor."
+   Uygulamadan çıkınca birkaç âyet sonra sesin kesilmesi, dönünce âyetin sessiz okunması durumu ile karşılaştık.
    SEBEP (iOS kuralı): arka plandaki bir uygulama ses oturumunu SÜRDÜREBİLİR ama
    yeniden BAŞLATAMAZ. Arka planda geçiş "ended" yolundan yapılıyordu: çıkan âyet
    biter, bir an HİÇBİR ŞEY çalmaz, sonra yenisine play() denir. Bu boşluk biraz
@@ -191,7 +190,7 @@ const ARKA_ONCU_SN = 0.45
      ses    — sıradakinin konumu gerçekten ilerlemeye başladı (ses geldi)
    Ayarlar > Veriler > "Ses geçiş teşhisi"nden okunup kopyalanıyor.
    Ölçüm bitince bu blok ve VeriAyarlari'ndaki bölüm silinecek. */
-/* ⏸ KAPALI (kullanıcı kararı: "teşhisi yoruma çekelim, ileride lazım olabilir").
+/* ⏸ KAPALI (teşhis ileride gerekebilir diye yalnız kapatıldı).
    Açmak için: SES_TESHIS = true ve VeriAyarlari.jsx'te "Ses geçiş teşhisi"
    bölümünün yorumunu kaldır. Kapalıyken kayıt tutulmuyor, sona yakın yoklama
    (4 ms'lik zamanlayıcı) da çalışmıyor — oynatmaya hiçbir yük bindirmiyor.
@@ -715,7 +714,7 @@ export default function useAudioPlayer() {
       .catch(() => { setHata("Oynatma başlatılamadı"); setDurum("kapali") })
   }, [aktifEl, bostaEl, mediaMeta, sonrakiOnyukle, sesCtxUyandir, kazancKur, volumeYazilabilir, kaynakAl, erkenIptal])
 
-  /* elle=true → kullanıcı "sonraki" düğmesine bastı. elle=false → âyet kendiliğinden
+  /* elle=true → "sonraki" düğmesine basıldı. elle=false → âyet kendiliğinden
      bitti ("ended"). Tek âyet modunda yalnız İKİNCİSİ durdurur. */
   const sonrakiAyetCal = useCallback((elle = false, erken = false) => {
     erkenIptal()
@@ -729,7 +728,7 @@ export default function useAudioPlayer() {
     const bitir = () => {
       // ⚠ SESİ DE DURDUR. Eskiden yalnız React durumu "kapali" yapılıyor, <audio>
       // çalmaya devam ediyordu: PlayerBar kayboluyor (durum kapali) ama ses arkadan
-      // geliyordu — kullanıcının bildirdiği belirti tam olarak buydu.
+      // geliyordu — karşılaşılan belirti buydu.
       // Kaynak da boşaltılır: kilit ekranında "Şimdi Çalan" kartı kalmasın (data/simdiCalan.js)
       for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; el.dataset.url = ""; el.dataset.kaynak = "" } }
       simdiCalanBirak(...elsRef.current)
@@ -889,9 +888,7 @@ export default function useAudioPlayer() {
   // elemanının gerçek hali ayrışabiliyor (UI "çalıyor" der ama ses yok; ya da boştaki tampon
   // yanlışlıkla çalıp çift ses olur). Görünür olunca tek elemana indir + durumu gerçeğe çek.
   /* ── ARKA PLANDA SESSİZLEŞME (7 Ekim 2026) ──
-     Kullanıcı: "uygulama dışında gezerken bir süre sonra oynatma sessize
-     dönüyor, uygulamaya dönünce o âyeti sessiz okuyor; durdurup devam edersem
-     ses geliyor."
+     Uygulama dışındayken bir süre sonra oynatmanın sessize dönmesi durumu ile karşılaştık.
      NEDEN: ses kısıldıysa (iOS) <audio> çıkışı Web Audio kazanç zincirinden
      geçiyor. iOS arka planda bu bağlamı bir süre sonra askıya alıyor
      ("interrupted"/"suspended"); <audio> ise İLERLEMEYE devam ediyor → âyetler
@@ -905,7 +902,7 @@ export default function useAudioPlayer() {
        • Kazanç zinciri yoksa (ses %100 — iPhone'daki olağan durum): arkadayken
          örtüşmesiz ("ended" yolundan) bir geçiş olduysa ya da uygulama 20 sn'den
          uzun arkada kaldıysa, dönüşte çalan elemana kısa bir duraklat→oynat
-         ("dürtme") — kullanıcının elle yaptığının aynısı; düşmüş ses oturumunu
+         ("dürtme") — elle durdurup devam etmenin aynısı; düşmüş ses oturumunu
          yeniden açar. Asıl önlem ise arkada örtüşmeli geçiş (ARKA_ONCU_SN). */
   useEffect(() => {
     let zaman = 0
@@ -998,7 +995,7 @@ export default function useAudioPlayer() {
         return
       }
       // (3) Zincir yok, çalıyor ve arkadayken BOŞLUKLU geçiş olduysa (ya da uzun
-      // süre arkada kaldıysa) → kısa dürtme: kullanıcının elle yaptığı durdur→devam
+      // süre arkada kaldıysa) → kısa dürtme: elle yapılan durdur→devam
       const boslukVardi = arkaBoslukRef.current
       arkaBoslukRef.current = false
       if (!c && durumRef.current === "caliyor" && !a.paused && (boslukVardi || arkadaKaldi > 20000)) {

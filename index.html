@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+     وَبِهِ نَسْتَعِينُ * -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -31,14 +33,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-koyu-32.png" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-koyu-16.png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <!-- MANIFEST BAĞLANTISI — bu satır YOKTU, yani public/manifest.webmanifest
-         hiç yüklenmiyordu (24 Eylül'de dosya yolları incelenirken fark edildi).
-         Uygulamanın ana ekrandan standalone açılması tamamen aşağıdaki
-         `apple-mobile-web-app-capable` satırından geliyordu.
-         Eklemek güvenli: manifest'ten `theme_color` (üstteki tema renkli bandı
-         boyayan değer) ve `orientation: portrait` (dönmeyi kilitleyen değer)
-         daha önce çıkarıldı; geriye yalnız ad, simgeler, background_color ve
-         display kaldı. Servis işçisi eklendiğinde bu satır zaten şart olacak. -->
+    <!-- MANIFEST BAĞLANTISI: ad, simgeler, background_color ve display buradan okunur.
+         theme_color ve orientation bilerek manifest'te yok (iPhone'da üst bandı boyuyor / dönmeyi kilitliyordu). -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <!-- UYGULAMA SİMGESİ SEÇİMİ (11 Ekim 2026) — Ayarlar → Görünüm → Uygulama Simgesi.
          Ana ekran simgesi, uygulama EKLENİRKEN bir kez alınıyor (iOS: apple-touch-icon,
@@ -59,16 +55,10 @@
         if (mAcik) document.querySelector('link[rel="apple-touch-icon"]').href = "/apple-touch-icon-acik.png"
       } catch (e) { /* depolama kapalı — varsayılan (koyu) kalır */ }
     </script>
-    <!-- VIEWPORT — viewport-fit=cover BURADA, SABİT OLMAK ZORUNDA.
-         Telefonda ölçülerek bulundu: bu satırda `viewport-fit=cover` YOKKEN iOS'ta
-         web görünümü yan çevrildiğinde hiç dönmüyordu (win 440x894 sabit kalıyor,
-         yön portrait-primary'de takılıyor, orientationchange hiç tetiklenmiyordu).
-         Aynı satıra `viewport-fit=cover` eklenince dönme düzeldi: yatayda
-         win 956x440, yön landscape-primary, sayfa ekranı boydan boya dolduruyor.
-         DİKKAT: bunu ÇALIŞMA ZAMANINDA JS ile eklemek İŞE YARAMIYOR — eskiden
-         App.jsx tema efektinin içinde ekliyordu, geç kaldığı için dönme bozuk
-         kalıyordu. O yazım kaldırıldı; tek ve sabit tanım burasıdır.
-         Meta'yı JS ile DEĞİŞTİRME. -->
+    <!-- VIEWPORT — viewport-fit=cover burada sabit olmalı.
+         Bu değer yokken iOS'ta uygulama yan çevrilince dönmüyordu (yön portrait'te takılı kalıyordu);
+         JS ile sonradan eklemek geç kaldığı için işe yaramadı. Meta'yı JS ile değiştirmeyin
+         (Android'deki tek istisna aşağıdaki çentik düzeltmesi). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- ANDROID ÇENTİK (8 Aralık 2026): tam ekran uygulama soğuk açılışta çentik bölgesini
          beyaz bırakıyor, sayfa yenilenince (internetsiz de) düzeliyordu — Android açılışta
@@ -94,23 +84,11 @@
         else addEventListener("load", function () { setTimeout(durt, 30) })
       })()
     </script>
-    <!-- ════════════════════════════════════════════════════════════════════
-         DURUM ÇUBUĞU — SAYFA SAATİN ALTINA UZANSIN
-         ════════════════════════════════════════════════════════════════════
-         Bu iki satır YOKKEN iOS, ana ekrandan açılan uygulamada durum çubuğu
-         için OPAK bir şerit ayırıyor ve sayfa onun ALTINDAN başlıyor. Üstteki
-         solma perdesi de sayfayla birlikte aşağı kaydığı için etkisi
-         görünmüyordu ("sadece perdenin ucu görünüyor, üst kısmı kapalı gibi").
-         `black-translucent` ile şerit kalkıyor, içerik saatin altına kadar
-         uzanıyor — perdenin var oluş sebebi de bu bölge zaten.
-
-         ⚠ BİLİNEN BEDELİ: bu kipte iOS durum çubuğu yazısını (saat, pil)
-         BEYAZ çiziyor. Açık temada beyaz saat okunmayabilir. Rahatsız ederse
-         iki satırı da silmek yeterli; her şey bugünkü hâline döner.
-         (Ara yol: `black-translucent` yerine `default` — şerit geri gelir ama
-         tema rengiyle boyanır.)
-         NOT: `viewport-fit=cover` yukarıdaki satırda ZATEN var ve şarttır;
-         ikisi birlikte çalışır. -->
+    <!-- DURUM ÇUBUĞU — sayfa saatin altına uzansın.
+         Bu iki satır yokken iOS durum çubuğu için opak bir şerit ayırıp sayfayı altından başlatıyordu.
+         black-translucent ile içerik saatin altına uzanır (üstteki solma perdesi bu bölge için).
+         Bedeli: iOS saat ve pil yazısını beyaz çizer; açık temada okunmayabilir.
+         Ara yol: "default" (şerit geri gelir, tema rengiyle boyanır). viewport-fit=cover ile birlikte çalışır. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- SAAT ŞERİDİ AYARI (5 Kasım 2026) — Ayarlar → Görünüm → Saat Şeridi.

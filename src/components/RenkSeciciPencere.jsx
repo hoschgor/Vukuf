@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — UYGULAMA İÇİ RENK SEÇİCİ (küçük pencere)
    src/components/RenkSeciciPencere.jsx
 
-   12 Kasım 2026 — kullanıcı: "Web'de bu kısımda renk seçmek için açılan panel ekranın
-   dışına gidebiliyor; çok uzağa almadan rahat seçebilecek gibi sınıra yakın durabilir."
+   12 Kasım 2026 — web'de renk seçici ekranın dışına açılabiliyordu; düğmenin yakınında, ekran içinde kalan bir pencere amaçlandı.
    Tarayıcının kendi renk seçicisinin (<input type="color">) yeri bizim elimizde değil:
    masaüstü Chrome onu düğmenin yanına açıyor, düğme ekranın kenarındaki bir ayar
    kutusundaysa pencere ekrandan taşıyor. Bunun yerine kendi küçük penceremiz:

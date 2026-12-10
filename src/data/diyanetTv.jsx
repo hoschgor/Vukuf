@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DİYANET TV (uygulama geneli canlı yayın durumu)
    src/data/diyanetTv.jsx
 
-   14 Kasım 2026 — kullanıcı: "Burada ekran içinde ekran ile sürekli oynatmaya devam
-   edebiliriz belki, alternatif olarak da sesin sürekli çalması ile ilgili düzenleme
-   yapılabilir." Radyo gibi UYGULAMA KÖKÜNDE (App.jsx → <DiyanetTvSaglayici>): Ekstralar'dan
+   14 Kasım 2026 — başka ekrana geçince yayın küçük pencerede sürer. Radyo gibi UYGULAMA KÖKÜNDE (App.jsx → <DiyanetTvSaglayici>): Ekstralar'dan
    çıkılınca yayın kesilmez, öbür ekranlarda küçük yüzen pencerede sürer
    (components/TvKatmani.jsx). Masaüstü Chrome/Edge'de ayrıca gerçek "ekran içinde ekran"
    penceresi (Document Picture-in-Picture): uygulama ya da sekme değişse de pencere üstte kalır.

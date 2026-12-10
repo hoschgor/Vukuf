@@ -1,12 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — NAMAZ VAKTİ GÖRÜNÜMÜ (cami sahnesi + vakit ızgarası + tarih)
    src/components/NamazVakitGorunumu.jsx
 
-   14 Kasım 2026 — kullanıcı: "Ekstralar bölümündeki Namaz vakitleri için oluşturulan kart,
-   kütüphanede üst kısma istek dahilinde alınabilsin … Kütüphanede kartta görünecekler ise,
-   Şehir İsmi, alt kısımda cami ve vakitler (kerahat vakitleri ve mübarek günler sayacı
-   dahil), miladi ve hicri gün görüntülensin. Sonraki vakitlere tıklama işlevi aynı şekilde
-   çalışsın fakat bilgi vermeye gerek yok."
+   14 Kasım 2026 — kitaplıktaki kartla Ekstralar kartının ortak gövdesi: şehir, cami ve vakitler (kerahat ve mübarek gün sayacıyla), miladi ve hicri tarih.
    Ekstralar → Namaz Vakitleri kartındaki gövde buraya taşındı; aynı görünüm Kitaplık'taki
    kartta da (components/NamazKutuphaneKarti.jsx) kullanılıyor. `ipucu`: vakit ızgarasının
    altındaki satır (Ekstralar verir, Kitaplık vermez).
@@ -66,9 +64,7 @@ export default function NamazVakitGorunumu({ theme, d, seciliVakit, setSeciliVak
           </>
         )
         const ramGun = d.bugun && Date.now() >= vakitAni(d.bugun, d.bugun.Aksam) && d.yarin ? d.yarin : d.bugun
-        /* SAĞ KÖŞE (12 Kasım 2026, kullanıcı: "cami üzerine (sağ tarafa) en yakın mübarek günü
-           ve kaldığı günü yazalım. Kerahat vaktine 1 saatten az kalmışsa, vakit içindeyken
-           yazdığımız yere 'xx dk xx sn kaldı' diye yazalım"). Üstte kerahat bildirimi (içindeyken
+        /* SAĞ KÖŞE (12 Kasım 2026). Üstte kerahat bildirimi (içindeyken
            ya da başlamasına 1 saatten az kalmışken; saniyeli geri sayım) ya da Ramazan'da sahur/
            iftar; altta en yakın mübarek gün ve kalan gün. */
         const simdiMs = Date.now()

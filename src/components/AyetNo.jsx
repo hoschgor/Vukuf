@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 export default function AyetNo({ no, sure, theme, onClick }) {
   const ac = theme.accent
   

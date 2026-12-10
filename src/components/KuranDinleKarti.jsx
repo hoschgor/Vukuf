@@ -1,12 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — EKSTRALAR → KUR'AN DİNLE KARTI
    src/components/KuranDinleKarti.jsx
 
-   11 Kasım 2026 — kullanıcı: "Kâri eğer cüz cüz okuyorsa, o kâri seçildiğinde cüz
-   seçenek olarak verilir. Âyet âyet okuyorsa âyet, sûre sûre okuyorsa sûre. Diğer
-   seçeneklerin üzeri kapalı (koyu renkli bir belirteç) olarak verilir ki kullanıcı
-   bunun sistemde mevcut olmadığını anlasın." "Otomatik kapanma ayarı burada da
-   buton ile yapılsın."
+   11 Kasım 2026 — kârinin hangi biçimde (cüz / sûre / âyet) kaydı varsa o seçenek açık, olmayanlar koyu belirteçle kapalı görünür; otomatik kapanma burada da düğmeyle.
    • Kâri seçilir → Cüz / Sûre / Âyet seçeneklerinden o kârinin kaydı olanlar açık,
      olmayanlar çizgili koyu belirteçle kapalı. Kayıtta eksik olan tek tek cüz/sûreler
      de aynı belirteçle kapalı (ör. bir arşiv kaydında bulunmayan sûre).
@@ -54,8 +52,7 @@ const kapaliZemin = (theme) =>
 
 const besmeleli = (s) => s !== 1 && s !== 9
 
-/* ÇALAR EKLERİ (15 Kasım 2026) — kullanıcı: "oynatıcıda fazlalık butonları ok işareti ile
-   gizleyelim, açıldığında 10 sn ileri - geri düğmesi ve paylaşma düğmesi olsun." Ses düğmesi de
+/* ÇALAR EKLERİ (15 Kasım 2026) — ek düğmeler bir okla açılıp kapanır: 10 sn ileri/geri ve paylaş. Ses düğmesi de
    buraya alındı (ana satır sadeleşsin). Kendi bileşeni: zaman her saniye değiştiği için yalnız
    bu küçük satır yeniden çizilir. */
 function CalarEkleri({ theme, dinle, stil, onPaylas }) {
@@ -96,8 +93,7 @@ function Ilerleme({ theme, dinle }) {
   )
 }
 
-/* ÇALMA LİSTESİ ÇİPİ (16 Kasım 2026) — kullanıcı: "Playlist içindeki parçalar sürüklenerek yer
-   değiştirebilsin". Çipin kendisi sürüklenir (dokunmatikte kısa basılı tutup); × listeden çıkarır. */
+/* ÇALMA LİSTESİ ÇİPİ (16 Kasım 2026) — parçalar sürüklenerek sıralanır. Çipin kendisi sürüklenir (dokunmatikte kısa basılı tutup); × listeden çıkarır. */
 // "Bugün 14:20" / "Dün 09:05" / "3 gün önce" / "12 Kasım"
 function neZaman(t) {
   if (!t) return ""
@@ -369,16 +365,13 @@ export default function KuranDinleKarti({ theme }) {
   }
   const setTur = (t) => { const y = { ...turlar, [kari.id]: t }; setTurlar(y); yaz(TUR_ANAHTAR, y) }
 
-  /* PARÇA LİSTESİ ÇEKMECESİ (15 Kasım 2026) — kullanıcı: "Sure - cüz - ayet listesini çekmeceye
-     alalım, ara butonuna basılırsa sadece arama sonuçları görünsün, çekmece açılırsa tamamı
-     görünsün." Kapalı başlar; açık/kapalı cihazda saklanır. */
+  /* PARÇA LİSTESİ ÇEKMECESİ (15 Kasım 2026) — liste çekmecede; aramada yalnız sonuçlar, çekmece açıkken tamamı. Kapalı başlar; açık/kapalı cihazda saklanır. */
   const [listeAcik, setListeAcikD] = useState(() => oku("vukuf-kuran-dinle-liste-acik", false) === true)
   const setListeAcik = (v) => { setListeAcikD(v); yaz("vukuf-kuran-dinle-liste-acik", !!v) }
   // ÇALMA LİSTESİ (15 Kasım 2026) — data/kuranDinle.jsx; sûre ve cüz için ayrı
   const cl = useCalmaListesi()
   const lt = tur === "ayet" ? null : cl[tur]
-  /* LİSTEYE EKLEME (16 Kasım 2026) — kullanıcı: "Listeye ekle butonunu kaldıralım, bunun yerine
-     yukarıdaki ok işareti açılırsa kısım bölümü açılacak ya, oradan ekleriz." Çalma listesi açıkken
+  /* LİSTEYE EKLEME (16 Kasım 2026) — ayrı "Listeye ekle" düğmesi yerine kısımlar çekmecesinden eklenir. Çalma listesi açıkken
      KISIMLAR çekmecesinden dokunulan parça listeye eklenir/çıkar — çalarken ve "Kalanını sıraya göre
      ekle" basılıyken de (çekmece açılınca). */
   const secimKipi = cl.acik && !!lt       // parçaya dokunmak listeye ekler/çıkarır
@@ -568,9 +561,7 @@ export default function KuranDinleKarti({ theme }) {
         </SortableContext>
       </DndContext>
 
-      {/* KISIMLAR (15 Kasım 2026) — kullanıcı: "114 Sûre yanındaki arama butonu kısmını üste
-          alalım, 'Bölümler' ya da 'Kısımlar' ya da daha uygun bir ad ile bu 3 kutuyu da gizlenecek
-          şekilde dahil edelim." Başlık satırı: KISIMLAR · seçili biçim; sağda sûre araması ve
+      {/* KISIMLAR (15 Kasım 2026) — arama başlığa alındı; Cüz/Sûre/Âyet kutuları da çekmeceyle gizlenir. Başlık satırı: KISIMLAR · seçili biçim; sağda sûre araması ve
           çekmece oku. Çekmece kapalıyken Cüz/Sûre/Âyet kutuları da listeyle birlikte gizlenir. */}
       {(() => {
         const turAdi = TURLER.find(t => t.id === tur)?.ad || ""
@@ -842,9 +833,7 @@ export default function KuranDinleKarti({ theme }) {
       )}
 
       {/* ÇALAN */}
-      {/* ÇALAR — küçük hapın görünümü (12 Kasım 2026, kullanıcı: "sürekli oynatma kısmında
-          görünen play butonları güzel oldu; aynı şekilde Ekstralar'daki durdurma ve play
-          butonlarına da alalım"): kesik çizgili kapsül, rahle amblemi (çalarken dalgalar
+      {/* ÇALAR — küçük hapın görünümü (12 Kasım 2026 — devamlı oynatmadaki düğme dili Ekstralar'da da): kesik çizgili kapsül, rahle amblemi (çalarken dalgalar
           atar), vurgu renkli yuvarlak oynat/duraklat, yanında yuvarlak sade düğmeler. */}
       {calan && (
         <div style={{

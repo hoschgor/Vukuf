@@ -1,8 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — PAYLAŞMA PENCERESİ + "PAYLAŞILAN YER" NOTU
    src/components/PaylasimPenceresi.jsx
 
-   18 Ekim 2026 (kullanıcı): seçilen cümle/kelime ya da âyet için paylaşma ekranı —
+   18 Ekim 2026: seçilen cümle/kelime ya da âyet için paylaşma ekranı —
    WhatsApp, Facebook ya da başka bir uygulama; istenirse bağlantı kopyalanır.
    Telefonda alttan açılan pencere (tutamaktan aşağı çekince kapanır), geniş ekranda
    ortada kutu. Dışına dokununca / Esc ile kapanır.
@@ -258,7 +260,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
 
 /* ── "PAYLAŞILAN YER" NOTU ───────────────────────────────────────────────────
    Bağlantıyla gelen kişiye, varılan yerin üstünde birkaç saniye görünen kısa kart
-   (kullanıcı kararı: «Paylaşılan yer» bilgisi + köprü ana sayfaya). Dokununca kapanır. */
+   ( «Paylaşılan yer» bilgisi + köprü ana sayfaya). Dokununca kapanır. */
 export function PaylasimNotu({ metin, theme, ust = 12, sure = 6500, kapat }) {
   const [gorunur, setGorunur] = useState(true)
   useEffect(() => {

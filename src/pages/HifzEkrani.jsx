@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — HIFZ EKRANI (/hifz)
    src/pages/HifzEkrani.jsx
 
@@ -70,7 +72,7 @@ export default function HifzEkrani() {
     return (no) => m.get(no) || `Sûre ${no}`
   }, [mushaf])
 
-  // ── EZBERLEDİKLERİMİ EKLE (2 Ekim 2026, kullanıcı isteği) ─────────────────
+  // ── EZBERLEDİKLERİMİ EKLE (2 Ekim 2026) ─────────────────
   // Daha önce ezberlenmiş bir sûreyi ya da aralığı elle eklemek; eklenenler
   // toplam yüzdeye ve cüz ilerlemesine yansıyor. Takvime "eski ezber" olarak
   // giriyor (hifz.js eskiEzberEkle: 7 gün aralık, ilk tekrarlar 14 güne yayılı).
@@ -153,7 +155,7 @@ export default function HifzEkrani() {
     }
   }
 
-  // ── DÜZENLE / SIFIRLA / GERİ AL (2 Ekim 2026, kullanıcı isteği) ───────────
+  // ── DÜZENLE / SIFIRLA / GERİ AL (2 Ekim 2026) ───────────
   const [duzenAc, setDuzenAc] = useState(false)
   const [sifirAc, setSifirAc] = useState(false)
   const araliklar = useMemo(() => ezberAraliklari(veri, sureListesi), [veri, sureListesi])
@@ -836,8 +838,7 @@ export default function HifzEkrani() {
       )}
 
       {/* ── HIFZ YEDEĞİ (en altta, çekmece) ──────────────────────────────────────────────────── */}
-      {/* Çekmece (3 Ekim 2026, kullanıcı: "Hıfz yedeği çok göz önünde, en alta
-          çekmece gibi koyabiliriz"). Kapalıyken tek satır: başlık + son yedek. */}
+      {/* Çekmece (3 Ekim 2026 — yedek bölümü fazla göz önündeydi). Kapalıyken tek satır: başlık + son yedek. */}
       <div ref={yedekRef} style={{ ...kart, padding: 0, scrollMarginTop: "70px", overflow: "hidden" }}>
         <button onClick={() => setYedekAcik(v => !v)} aria-expanded={yedekAcik}
           style={{

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — OYNATICININ KENARA ÇEKİLMESİ (simge görünümü kapalıyken otomatik gizleme)
    src/data/hooks/useCekilme.js

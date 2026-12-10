@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useState, useCallback } from "react"
 import RisaleLugatPopup from "./RisaleLugatPopup"
 import YuklemeEkrani from "../components/YuklemeEkrani"

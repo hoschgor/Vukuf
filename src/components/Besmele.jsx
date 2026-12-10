@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useRef } from 'react'
 import { useMediaQuery } from '../data/hooks/useMediaQuery'
 import { BESMELE_OKUYANLAR } from '../data/hooks/useAudioPlayer'

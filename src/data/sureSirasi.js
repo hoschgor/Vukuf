@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SIRALAMA YARDIMCILARI (sûre menüsü ve içindekiler)
    src/data/sureSirasi.js
 
-   15 Ekim 2026, kullanıcı: "Sûre menüsünü ve içindekileri alfabetik sıralayabilmek
-   için bir düğme; sûre menüsü için nüzul sırası da alternatif olsun. Seçim
-   hatırlansın, sıfırlanabilsin (onay gerekmeden); kullanıcıyı yormadan."
+   15 Ekim 2026 — sûre menüsü ve içindekilerde alfabetik sıralama, sûre menüsünde nüzul sırası; seçim hatırlanır, onaysız sıfırlanır.
 
    NÜZUL SIRASI — KAYNAK: Tanzil "Revelation Order" tablosu
    (https://tanzil.net/docs/revelation_ordeR). Bu, 1924 Mısır (Kral Fuâd) mushafının

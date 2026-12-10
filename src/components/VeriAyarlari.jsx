@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — VERİLER BÖLÜMÜ (Ayarlar panelinin içinde)
    src/components/VeriAyarlari.jsx
@@ -8,7 +10,7 @@
    ── TASARIM KARARLARI ──────────────────────────────────────────────────────
    • HER YIKICI İŞLEM ÇİFT ONAYLI. İlk dokunuş düğmeyi "Emin misiniz?" hâline
      getirir, ikinci dokunuş uygular; 4 saniye dokunulmazsa kendiliğinden geri
-     döner. Kullanıcının OkumaEkrani'nda kullandığı `OnayliSil` kalıbının aynısı.
+     döner. OkumaEkrani'ndaki `OnayliSil` kalıbının aynısı.
    • SİLMEDEN ÖNCE YEDEK. Sıfırlama bölümünün başında yedek alma hatırlatması
      duruyor; "Her şeyi sıfırla" ise yedek alınmadıysa ayrıca uyarıyor.
    • SAYIYLA GÖSTER. Her kategori "kaç kayıt · ne kadar yer" ile listeleniyor.
@@ -21,7 +23,7 @@
      yüklemede de dosya seçmenin yanında "yapıştır" yolu var.
    • GERİ YÜKLEDİKTEN SONRA SAYFA YENİLENİR. Değerlerin çoğu açılışta bir kez
      state'e okunuyor; yenilemeden arayüz eski değerleri göstermeye devam eder
-     ve kullanıcı "geri yükleme çalışmadı" sanır.
+     ve "geri yükleme çalışmadı" sanılır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -143,8 +145,7 @@ function yokYaz(kume) {
   try { localStorage.setItem(YOK_ANAHTAR, JSON.stringify([...kume])) } catch { /* kota */ }
 }
 
-/* İNDİRİLEN DOSYA BOYUTLARI (18 Kasım 2026, kullanıcı: "Kitap indirme işlemi yaparken fazla hızlı
-   indiği ya da farklı bir sebeple uygulama çöküp yeniden başlıyor"). Sayaç eskiden HER ilerleme
+/* İNDİRİLEN DOSYA BOYUTLARI (18 Kasım 2026 — kitap indirirken uygulamanın çöküp yeniden başlaması durumu ile karşılaştık). Sayaç eskiden HER ilerleme
    bildiriminde bütün önbelleği `match()` ile tarıyordu; iPhone'da (WebKit) match() dosyanın
    gövdesini de belleğe alıyor → indirme sürerken onlarca MB üst üste okunup sayfa çöküyordu.
    ŞİMDİ: hangi dosyanın inmiş olduğu `keys()` ile (gövdesiz) bulunuyor, boyutlar burada tutuluyor
@@ -1140,7 +1141,7 @@ export default function VeriAyarlari({ theme }) {
                     "contain"` vardı: parmak listenin üstündeyken liste sonuna
                     gelince kaydırma dış panele GEÇMİYORDU; açık bir bölümde bu
                     liste panelin büyük kısmını kapladığı için panel "kaymıyor"
-                    gibi hissettiriyordu (kullanıcı bildirdi). Yükseklik de ekran
+                    gibi hissettiriyordu . Yükseklik de ekran
                     boyuna bağlandı ki panelde tutulacak boş yer kalsın. */}
                 <div style={{
                   marginTop: "8px", maxHeight: "min(300px, 38vh)", overflowY: "auto",

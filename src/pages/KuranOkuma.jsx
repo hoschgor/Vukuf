@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, } from "react"
 import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
@@ -139,8 +141,7 @@ const ARAPCA_FONTLAR = [
 ]
 
 // Sûre adı araması için normalize: büyük/küçük + şapka/aksan duyarsız (â→a, İ/I, ş→s…)
-// Kesme, tire ve BOŞLUK da yok sayılıyor (11 Ekim 2026, kullanıcı: "Ra'd yazmaya gerek
-// olmadan rad yazılarak da ulaşılabilmeli") → "rad" = Ra'd, "aliimran" / "al-i imran"
+// Kesme, tire ve BOŞLUK da yok sayılıyor (11 Ekim 2026) → "rad" = Ra'd, "aliimran" / "al-i imran"
 // / "ali imran" = Âl-i İmrân. Sûre menüsü ve tekrar/hıfz sûre kutusu bunu kullanıyor.
 function srNorm(s) {
   return (s || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase()
@@ -441,8 +442,7 @@ function SiraSatiri({ k, taraf, onTaraf, theme, isMobile }) {
 // Eskiden her satırda `ornek: "Bakara 41"` gibi elle girilmiş bir metin vardı ve
 // Kasr/Medd satırlarında örneğin yanına elle yazılmış Arapça kelime de konuyordu.
 // O kelimeler YANLIŞ KOD NOKTALARIYLA yazılmıştı (U+06DF / U+06EB), oysa bu veride
-// kasr ve medd U+08D1 / U+08D2'dir; sonuç ekranda "tofu" kutusuydu — kullanıcının
-// gördüğü hata buydu. Elle girilen referans, veri değiştiğinde de sessizce eskiyor.
+// kasr ve medd U+08D1 / U+08D2'dir; sonuç ekranda "tofu" kutusuydu — karşılaşılan hata buydu. Elle girilen referans, veri değiştiğinde de sessizce eskiyor.
 // Bunun yerine her satıra bir `kod` (Unicode kod noktası) veriliyor; panel açılınca
 // mushafın tamamı bir kez taranıp o kodun GERÇEKTEN geçtiği âyetler bulunuyor.
 // Böylece: yanlış referans imkânsız, kelime doğru kodlarla ve mushaf fontuyla çizilir,
@@ -719,8 +719,7 @@ function SayfaBlok({ minHeight, margin, gorunur0 = false, zorla = false, uzak = 
   //   daraltmak ise yalnız 3 ms (2.7x) ve üstelik geç kalıyor.
   // NİÇİN YALNIZ "UZAK" SAYFALAR: `sureGit`/`ayetGit` hedef sayfadaki bir ÂYET
   // elemanının rect'ini okuyup hizalıyor; o sayfa yerleşimi atlanmış olsaydı
-  // ölçüm yanlış çıkabilirdi. Kullanıcı bu iki gidişin kusursuz çalıştığını
-  // söylüyor, riske atılmıyor: mevcut sayfanın yakınındakiler eskisi gibi tam
+  // ölçüm yanlış çıkabilirdi. Bu iki gidiş kusursuz çalışıyor, riske atılmıyor: mevcut sayfanın yakınındakiler eskisi gibi tam
   // yerleşiyor, uzaktakiler (asıl maliyet onlarda) atlanıyor.
   // ── SIÇRAMA HATASI ve DÜZELTMESİ ──────────────────────────────────────────
   // ŞİKÂYET: "yukarı doğru kaydırırken sayfa başlarına gelince sıçrama yapıyor".
@@ -733,7 +732,7 @@ function SayfaBlok({ minHeight, margin, gorunur0 = false, zorla = false, uzak = 
   //   = SAYFA BAŞINA 160 px. Yukarı kayarken bu sayfa görünümün ÜSTÜNDE olduğu
   //   için altındaki her şey (yani okunan satır) 160px kayıyor → sıçrama.
   //   Aşağı kayarken zıplayan sayfa görünümün ALTINDA kaldığından fark edilmiyor;
-  //   kullanıcının "yukarı doğru kaydırırken" demesi tam olarak bu yüzden.
+  //   sıçramanın yukarı kaydırırken görülmesi bu yüzden.
   // DÜZELTME İKİ PARÇA:
   //   (1) `contain-intrinsic-size: auto <tahmin>` artık SÜREKLİ duruyor (yalnız
   //       atlarken değil). `auto` anahtar sözcüğü ancak eleman GERÇEKTEN
@@ -744,7 +743,7 @@ function SayfaBlok({ minHeight, margin, gorunur0 = false, zorla = false, uzak = 
   //   ÖLÇÜM (aynı düzenek, bu sırayla): atlanmış 681px → geri 681px = SIÇRAMA 0 px.
   // Buna rağmen HIZLI_YERLESIM varsayılanı `false`: yukarıdaki düzeltme
   // Chromium'da doğrulandı, iOS Safari'nin "son hatırlanan ölçü" desteği bu
-  // ortamda sınanamadı ve bu sıçrama kullanıcıya günler kaybettirmiş bir hataydı.
+  // ortamda sınanamadı ve bu sıçrama uzun süre uğraştıran bir hataydı.
   // Dönme hızını sağlayan şey zaten bu değil, MOBIL_CIHAZ düzeltmesiydi.
   const [olculdu, setOlculdu] = useState(false)
   useEffect(() => {
@@ -779,7 +778,7 @@ function SayfaBlok({ minHeight, margin, gorunur0 = false, zorla = false, uzak = 
    ════════════════════════════════════════════════════════════════════════════
    "Pay" = kayda gidilince hedefin, kaydırma alanının ÜSTÜNDEN kaç piksel aşağıda
    duracağı. SAYI BÜYÜRSE hedef ekranda AŞAĞI iner, küçülürse YUKARI çıkar.
-   Kullanıcının şikâyeti "mobilde çok yukarıda karşılıyor" → sayıyı BÜYÜT.
+   Mobilde hedef çok yukarıda karşılanıyorsa → sayıyı BÜYÜT.
 
    NİÇİN ORTAM ORTAM AYRI — üç ortamda ekranın üstü farklı şeyle doludur:
      • PWA (ana ekrana eklenmiş): iOS'ta durum çubuğu (saat/pil) İÇERİĞİN ÜSTÜNE
@@ -793,7 +792,7 @@ function SayfaBlok({ minHeight, margin, gorunur0 = false, zorla = false, uzak = 
 
    Denemek için: tek tek büyüt/küçült, uygulamayı yenile, kayda git.
    ════════════════════════════════════════════════════════════════════════════ */
-// Değerler kullanıcının elle denediği son hâl.
+// KAYIT_PAYI aşağıda (perde ve çentik ayarlarından sonra); değerler elle denenip oturtulan son hâl.
 /* ════════════════════════════════════════════════════════════════════════════
    YAN ÇEVİRME HIZI
    ════════════════════════════════════════════════════════════════════════════
@@ -826,12 +825,12 @@ const MOBIL_CIHAZ = (() => {
    arka plana eriyerek bitsin. iOS'ta bar altta olduğunda metin durum çubuğunun
    (saatin) altına kadar çıkıyor; perde oradaki çakışmayı yumuşatıyor.
 
-   ⚠ KULLANICI ŞARTI: "saatin orada dahi yazılar görülebilir" — yani perde
+   ⚠ ŞART: saatin altında da yazılar görülebilmeli — yani perde
    ÖRTMEYECEK, yalnız yumuşatacak. Bu yüzden değerler BİLEREK düşük.
    Bu sayı bir kez 1.0 (tam kapatıyordu) ve 0.55 denendi, ikisi de fazla mat
    bulundu; sonra perde tümden kaldırıldı ve şimdi hafif hâliyle geri geliyor.
 
-   NİÇİN DEĞERLER BİR KEZ DAHA DÜŞTÜ (kullanıcı: "blur çok fazla olmuş"):
+   NİÇİN DEĞERLER BİR KEZ DAHA DÜŞTÜ (bulanıklık fazla kaçmıştı):
    0.34 ölçülürken içerik durum çubuğunun ALTINDAN başlıyordu, yani bandın
    yüksekliği yalnız tek satırlık ~34px'ti. `black-translucent` ile içerik artık
    saatin altına uzanıyor ve banda `env(safe-area-inset-top)` (iPhone'da ~59px)
@@ -864,8 +863,7 @@ const MOBIL_CIHAZ = (() => {
    0.5-0.7 arası bir değerle geri açılabilir. */
 /* ── ÜST ÇENTİK EK PAYI — TEK AYAR NOKTASI ──────────────────────────────────
    `env(safe-area-inset-top)` cihazın bildirdiği çentik payıdır; içerik tam o
-   çizgide başlar ve görsel olarak saate "yapışık" durur. Kullanıcı birkaç
-   piksel daha nefes istedi. Bu sayı o nefes payı:
+   çizgide başlar ve görsel olarak saate "yapışık" durur. Saatle bar arasında birkaç piksel nefes payı amaçlandı; bu sayı o pay:
      BÜYÜT → bar ve içindekiler AŞAĞI iner · KÜÇÜLT → yukarı çıkar · 0 → eski hâl
    Çentiksiz cihazlarda env() 0 döner; orada da bu pay kadar boşluk kalır, o
    yüzden abartılmamalı.
@@ -905,16 +903,16 @@ const YAKIN_SAYFA = 3
    Küçültmenin bilinen bedeli: çok hızlı yukarı kaydırmada sayfa hazır
    bitebilir; okuma akışında fark edilmezse küçük kalabilir.
    ───────────────────────────────────────────────────────────────────────── */
-const PENCERE_UST_SAYI = 30   // kullanıcı isteği: kaydırma tamponu eski rahatlığında
+const PENCERE_UST_SAYI = 30   // kaydırma tamponu eski rahatlığında
 const PENCERE_ALT_SAYI = 12   // (deneyde 8/6 denendi, BLOK'a etkisi ÇIKMADI)
 
 const KAYIT_PAYI = {
-  pwaUstBar:   50,   // Pwa bölümü üst bar aktifken
-  mobilUstBar: 30,   // mobil üst bar aktifken
-  webUstBar:   30,   // web üst bar aktifken
-  pwaAltBar:   95,   // Pwa bölümü alt bar aktifken
-  mobilAltBar: 30,   // mobil alt bar aktifken
-  webAltBar:   30,   // web alt bar aktifken
+  pwaUstBar:   50,   // ana ekran uygulaması, bar üstte: ayraç barın altından bu kadar aşağıda karşılanır (bar boyu ayrıca eklenir)
+  mobilUstBar: 30,   // mobil tarayıcı, bar üstte: ayracın barın altındaki payı
+  webUstBar:   30,   // masaüstü tarayıcı, bar üstte: ayracın barın altındaki payı
+  pwaAltBar:   95,   // ana ekran uygulaması, bar altta: saat ve pil içeriğin üstüne bindiği için en büyük pay
+  mobilAltBar: 30,   // mobil tarayıcı, bar altta: adres çubuğu görüntü dışında, az pay yeter
+  webAltBar:   30,   // masaüstü tarayıcı, bar altta: üstte engel yok, en az pay
 }
 
 
@@ -1122,7 +1120,7 @@ export default function KuranOkuma({ kitap }) {
       if (dokunuyorRef.current) return
       const s2 = scrollRef.current, c2 = sayfaRefs.current[no]
       if (!s2 || !c2) return
-      // Bizim yazdığımızdan başka bir sebeple konum değiştiyse (momentum/kullanıcı) → çekil
+      // Bizim yazdığımızdan başka bir sebeple konum değiştiyse (momentum ya da elle kaydırma) → çekil
       if (beklenenTopRef.current >= 0 && Math.abs(s2.scrollTop - beklenenTopRef.current) > 1.5) return
       const d = (c2.getBoundingClientRect().top - s2.getBoundingClientRect().top) - oncekiTop
       if (Math.abs(d) > 0.5) konumSabitle(s2, c2, oncekiTop, 2)
@@ -1183,8 +1181,7 @@ export default function KuranOkuma({ kitap }) {
   // mod ve açıcı REF üzerinden okunur (kimlik değişip MushafSayfa'yı boşa render etmesin).
   const [gorselModu, setGorselModu] = useState(false)
   const gorselModuRef = useRef(false)
-  // PAYLAŞ (18 Ekim 2026, kullanıcı: "KuranOkuma için âyet rakam rozeti seçilecek, paylaşma ekranı
-  // açılacak"). Görsel kipindeki gibi: düğme → âyet numarasına dokunulur → PaylasimPenceresi.
+  // PAYLAŞ (18 Ekim 2026). Görsel kipindeki gibi: düğme → âyet numarasına dokunulur → PaylasimPenceresi.
   const [paylasModu, setPaylasModu] = useState(false)
   const paylasModuRef = useRef(false)
   const [paylasAyet, setPaylasAyet] = useState(null)       // { tip:"ayet", sureNo, ayetNo, sureAdi }
@@ -1260,7 +1257,7 @@ export default function KuranOkuma({ kitap }) {
   const [hifzTekrarYontem, setHifzTekrarYontem] = useState(() => hifzOku().ayarlar.tekrarYontem || "duz")
   const [hifzBagla, setHifzBagla] = useState(() => hifzOku().ayarlar.bagla !== false)
   const [hifzDonus, setHifzDonus] = useState(() => ({ bas: "son", sira: 0, ...(hifzOku().ayarlar.donus || {}) }))
-  // MANUEL (30 Eylül 2026, kullanıcı isteği): sûre ve âyet aralığı elle yazılıyor
+  // MANUEL (30 Eylül 2026): sûre ve âyet aralığı elle yazılıyor
   const [hifzManuel, setHifzManuel] = useState(() => ({ sure: 1, bas: 1, son: 7, ...(hifzOku().ayarlar.manuel || {}) }))
   // Sûre listesinin sırası + "Ezberledim"den sonra ✓ işaretlerini tazelemek için sayaç
   const [hifzSureSira, setHifzSureSira] = useState(() => hifzOku().ayarlar.sureSira || "orijinal")
@@ -1279,8 +1276,7 @@ export default function KuranOkuma({ kitap }) {
   // kelimeTikla gibi kimliği sabit kalan callback'ler ayarı REF'ten okuyor.
   const hifzBirimRef = useRef(hifzBirim)
   useEffect(() => { hifzBirimRef.current = hifzBirim }, [hifzBirim])
-  // DOKUNUNCA NE OLSUN (29 Eylül 2026, kullanıcı: "ayar ile kullanıcıya
-  // bırakalım, farklı tercih istenebilir"): perdeyi aç ve/veya kelimeyi okut.
+  // DOKUNUNCA NE OLSUN (29 Eylül 2026 — ayarla seçilir): perdeyi aç ve/veya kelimeyi okut.
   // İkisi bağımsız; "aç" eskiden hep açıktı (varsayılan açık), "okut" yeni
   // (varsayılan kapalı). kelimeTikla kimliği sabit → REF'ten okunuyor.
   const [hifzDokunAc, setHifzDokunAc] = useState(() => hifzOku().ayarlar.dokunAc !== false)
@@ -1367,8 +1363,7 @@ export default function KuranOkuma({ kitap }) {
     document.body.appendChild(kutu)
     const oku = () => setUstCentik(Math.round(kutu.getBoundingClientRect().height) || 0)
     oku()
-    /* 5 Kasım 2026 — kullanıcı: "perde bazen geliyor, bazen gidiyor. Bu sebeple odaklama
-       da karışabiliyor." iOS çentik payını açılıştan SONRA değiştirebiliyor (ana ekran
+    /* 5 Kasım 2026 — perdenin bazen gelip bazen gitmesi (odaklamayı da etkiliyordu) durumu ile karşılaştık. iOS çentik payını açılıştan SONRA değiştirebiliyor (ana ekran
        uygulamasında açılışta 0 gelip sonra dolabiliyor) ve bu bir `resize` doğurmuyor.
        Ölçü kutusunun boyu doğrudan izleniyor; uygulamaya geri dönülünce de yeniden ölçülüyor. */
     let ro = null
@@ -1436,8 +1431,7 @@ export default function KuranOkuma({ kitap }) {
   const perdeBandi = PERDE_YUKSEKLIK > 0
     ? Math.min(60, Math.round(yaziBoyutu * satirAraligi * PERDE_YUKSEKLIK))
     : 0
-  // MENÜ MODUNDA PERDE YOK (29 Ekim 2026) — kullanıcı: "menü bir kez açılıp kapandıktan sonra
-  // üstteki solma gidiyor, opaklık geliyor; o kısmı boş yapabilsek, perdesiz tam ekran olsa".
+  // MENÜ MODUNDA PERDE YOK (29 Ekim 2026) — menü bir kez açılıp kapanınca üstteki solma kayboluyordu; perdesiz tam ekran amaçlandı.
   // Bar ekranda durmadığı için metin ekranın en üstüne kadar akar.
   const perdeVar = barKonum === "alt" && PERDE_KOYULUK > 0 && perdeBandi > 0
   const [sadeMode, setSadeMode]           = useState(() => localStorage.getItem("vukuf-sade-mod") === "true")
@@ -1509,7 +1503,7 @@ export default function KuranOkuma({ kitap }) {
     localStorage.setItem("vukuf-buton-taraf", JSON.stringify(tarafTaslak))
     setSiraAcik(false)
   }   // döngü/tekrar barda görünsün mü (sade modda da geçerli)
-  // Sade modda GİZLENECEK öğeler (true = gizli). 3 Kasım 2026 (kullanıcı): sade modda
+  // Sade modda GİZLENECEK öğeler (true = gizli). 3 Kasım 2026: sade modda
   // başlangıçta düğmelerden yalnız Geri, Sûre menüsü, Yazı tipi, Otomatik kaydırma ve Ayarlar;
   // bilgilerden yalnız OKUMA ZAMANI ve HİZB gizli (sayfa, sûre, cüz görünür). Gerisi Ayarlar →
   // Sade mod içeriklerinden açılabilir. Kayıtlı tercihi olanlarda değişmez; Ayarlar → Okuma
@@ -1715,9 +1709,7 @@ const maxWidth = useMemo(() =>
     } catch {}
   }, [arapcaFontId])
 
-  // KAYIT KOYMA KİPİ (14 Kasım 2026) — kullanıcı: "Kayıt butonuna basıldığında yeni kayıt
-  // oluşturmak için açtığımız kısım açılsın, direkt işaret atılabilsin … çarpı butonuna
-  // basılırsa da kayıt alma kısmı kapansın." Eskiden kip 3 sn sonra kendiliğinden kapanıyordu;
+  // KAYIT KOYMA KİPİ (14 Kasım 2026) — Kayıt düğmesi doğrudan kayıt koyma kipini açar; çarpıyla kapanır. Eskiden kip 3 sn sonra kendiliğinden kapanıyordu;
   // artık satıra dokununca, alttaki şeridin çarpısıyla ya da Kayıt düğmesine yeniden basınca
   // kapanır. Kip açıkken bar kilitli (gizlenmez).
   useEffect(() => { setBarKilitli(kayitKonumModu) }, [kayitKonumModu])
@@ -1738,11 +1730,9 @@ const maxWidth = useMemo(() =>
   /* 16 Kasım 2026 — motor ortak dosyada (data/hooks/useOtoKaydirma.js; bu ekrandaki rAF motoru
      oraya taşındı, hız 40'a çıktı): basılı tutma durdurur, elle kaydırma (yukarı da) zorlanmaz,
      kısa dokunuş alttaki KAYDIRMA MENÜSÜNÜ açar/kapatır; çarpı modu kapatır. */
-  /* Dokunuş (16 Kasım 2026, kullanıcı): menü açıkken → menü gizlenir, kayma sürer; menü kapalı ve
+  /* Dokunuş (16 Kasım 2026): menü açıkken → menü gizlenir, kayma sürer; menü kapalı ve
      kayarken → duraklar, menü (Devam düğmesiyle) açılır; duraklamışken menü kapalıysa → menü açılır. */
-  /* Parmak düğmesi yalnız etkileşimli bir şey varken (16 Kasım 2026, kullanıcı: "KuranOkuma
-     bölümünde etkileşimi olan herhangi bir şey (kelime meali ve ayet meali kapalı ise) yoksa,
-     parmak butonu görünmesine gerek yok"): kelime dokunuşu açıksa kelimeler, âyet meali açıksa
+  /* Parmak düğmesi yalnız etkileşimli bir şey varken (16 Kasım 2026): kelime dokunuşu açıksa kelimeler, âyet meali açıksa
      âyet no / sûre başlığı geçer; ikisi de yoksa düğme görünmez, her dokunuş menüyü yönetir. */
   const otoEtkSecici = [kelimeDokunAcik ? '[data-kelime="1"]' : null, ayetMeali ? "[data-sure][data-ayet], [data-sure-baslik]" : null].filter(Boolean).join(", ")
   const otoEtkVar = !!otoEtkSecici
@@ -1761,7 +1751,7 @@ const maxWidth = useMemo(() =>
     dokunEngel: () => kayitKonumModu || !!kelimeRenkSecRef.current,
   })
   // Başlatınca menü kapalı, kayma hemen başlar; kapatınca her şey sıfırlanır
-  // Başlatınca (16 Kasım 2026, kullanıcı: "orta menü kapanıp alt menü kısa süreliğine açık kalmalı"):
+  // Başlatınca (16 Kasım 2026):
   // orta menü kapanır, kayma hemen başlar; kaydırma menüsü yalnız ilk kurulumda görünür.
   const [kaydirmaKisa, setKaydirmaKisa] = useState(false)
   // İLK KURULUM: hiç ayarlanmadıysa duraklatılmış başlar, menü açık kalır (hız seçilip ▶ ile başlatılır)
@@ -2448,7 +2438,7 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
   /* ── KISA SÛRELER (sûre ezberi için) — en çok 2 sayfaya yayılanlar,
      mushaf verisinden hesaplanıyor. */
   // ayetSayisi/kelime: "kısadan uzuna" sıralama için; ezber: bütün âyetleri
-  // "ezberlendi" (✓, listenin sonuna iner — kullanıcı önerisi)
+  // "ezberlendi" (✓, listenin sonuna iner — öneri üzerine)
   const hifzKisaSureler = useMemo(() => {
     if (!hifzAcik || hifzEzber !== "sure" || !mushafData) return []
     const kayit = hifzOku().birimler || {}
@@ -2722,8 +2712,7 @@ const hizbSayfalari = (cuzNo) => {
   const hapUstPay = barKonum === "ust" ? hapDolu : 0
 
   /* ══ KİTAP MODU (5 Kasım 2026) ════════════════════════════════════════════
-     Kullanıcı: "normal mod haricinde bir de sayfa ile okuma modu yapalım … Kur'ân-ı
-     Kerîm'de sayfa sola doğru ilerleyecek … Fakat bu hali hiç bozmamamız lazım."
+     Sayfa sayfa okuma: Kur'ân'da sola ilerler; kaydırmalı okuma hiç değişmez.
      Açıkken kaydırma kutusu GİZLENİR ve içine sayfa çizilmez (kaydırmalı düzenin
      hiçbir satırı değişmedi); yerine components/SayfaKitabi gösterilir. Gösterilen
      sayfa = mevcutSayfa → sureGit, sayfaya git, fihrist, kayıtlar onu zaten ayarlıyor,
@@ -2732,8 +2721,7 @@ const hizbSayfalari = (cuzNo) => {
   const kitapModuRef = useRef(kitapModu)
   kitapModuRef.current = kitapModu
   const kitapCiftRef = useRef(false)
-  /* SAYFA ETİKETİ (5 Kasım 2026) — kullanıcı: "Yatay modda sayfa bilgisi 2'li olması daha
-     mantıklı olur, 13-14 gibi. Tek sayfa gösteriyorsa yine aynı kalabilir." Kitap modunda iki
+  /* SAYFA ETİKETİ (5 Kasım 2026) — iki sayfa yan yanayken "13-14" gibi. Kitap modunda iki
      sayfa yan yanayken bar ve bilgi şeridinde yayılımın iki sayfası yazılır. */
   const [kitapCift, setKitapCift] = useState(false)
   const kitapElleRef = useRef(0)          // son elle çevirme anı (oynatıcı takibi bir süre beklesin)
@@ -2758,8 +2746,7 @@ const hizbSayfalari = (cuzNo) => {
     if (!kitapModu) return
     const a = player.aktifAyet
     if (!a || !a.sureNo || player.durum !== "caliyor") return
-    /* BESMELE (5 Kasım 2026 — kullanıcı: "Oynatıcı sûre başından başlarsa Fâtiha'ya gidip
-       geliyor"). Sûre başında önce besmele çalınıyor ve o sırada aktifAyet = Fâtiha 1
+    /* BESMELE (5 Kasım 2026 — sûre başında sayfa Fâtiha'ya gidip geliyordu). Sûre başında önce besmele çalınıyor ve o sırada aktifAyet = Fâtiha 1
        (sureNo 1), asıl sûre besmeleIcin'de. Bu yüzden sayfa önce Fâtiha'ya çevrilip sonra
        geri dönüyordu. Besmele çalarken hedef, besmelesi okunan sûrenin başladığı sayfa. */
     const sf = a.besmeleIcin
@@ -2783,8 +2770,7 @@ const hizbSayfalari = (cuzNo) => {
     return m
   }, [sayfaListesi])
   /* Oynatıcı payı: oynatıcının ÖLÇÜLEN gerçek boyu (playerYuk). Küçük yuvarlak düğmeye
-     indiğinde 0 → yer ayrılmaz. (5 Kasım 2026 — kullanıcı: "Mobilde kitap modu açıkken yan
-     döndürünce altta çok boşluk oluyor": önceki sürüm görülen EN BÜYÜK boyu ve oynatıcı
+     indiğinde 0 → yer ayrılmaz. (5 Kasım 2026 — mobilde kitap modunda yan çevirince altta fazla boşluk kalıyordu: önceki sürüm görülen EN BÜYÜK boyu ve oynatıcı
      küçükken de varsayılan boyu ayırıyordu.) 1-2 px'lik oynamaları SayfaKitabi zaten yok sayar. */
   const kitapOynatici = player.durum !== "kapali" ? (playerYuk || 0) : 0
   const sayfaEtiketi = (() => {
@@ -3131,8 +3117,7 @@ useEffect(() => {
 // ════════════════════════════════════════════════════════════════
 // EKRAN DÖNDÜRME — OKUNAN YERİ KORU
 // ════════════════════════════════════════════════════════════════
-// SORUN (kullanıcı bildirdi): "Ekranı yan döndürünce sayfa değişiyor, geri düz
-// çevirince başka bir yere gidiyor."
+// SORUN: ekran yan çevrilince sayfa değişiyor, geri çevrilince başka bir yere gidiliyordu.
 // SEBEP: dönünce satır genişliği değişiyor, sayfa yükseklikleri yeniden
 // hesaplanıyor; tarayıcı scrollTop'u PİKSEL olarak koruduğu için aynı piksel
 // bambaşka bir sayfaya denk geliyor.
@@ -3371,7 +3356,7 @@ function donuseGit(i) {
   }
   const kelimeTikla = useCallback((kelime, sure, ayet, e) => {
     // Kelime / kalıp renklendirme kipi: dokunulan kelime renklendirilir, başka hiçbir şey olmaz
-    // 15 Kasım 2026 — kullanıcı: "Kalıp seçmede de, birden fazla kelime seçilip onay alsın":
+    // 15 Kasım 2026 — kalıpta birden çok kelime seçilip onaylanır:
     // dokunuş kelimeyi seçime ekler/çıkarır; renk alttaki şeritteki onayla uygulanır.
     if (kelimeRenkSecRef.current) {
       const id = kelime.id ? String(kelime.id) : `${sure?.id}:${ayet?.no}:${kelime.arabic}`
@@ -3694,8 +3679,7 @@ function donuseGit(i) {
   }, [player, mevcutSureBilgisi])
 
   /* ── ODAK TAKİBİ — PlayerBar'daki gözlük (4 Kasım 2026) ─────────────────────
-     Kullanıcı: "istersek sürekli odak açık kalabilmeli … sonraki ayete geçtiğinde keskin,
-     göz yoran bir şekilde kaymak yerine yavaşça ama güzel bir denge ile takip edecek."
+     İsteğe bağlı sürekli odak; sonraki âyete sert değil, yavaş ve dengeli geçiş.
      Gözlük: kapalı → AÇ (okunan âyete yavaşça gel, sonra takip et) · açık → KAPAT ·
      askıda (elle kaydırıldı) → okunan yere dön ve takibe devam. Takip, âyet ekranın
      rahat bandından (≈%14–%60) çıkınca onu göz hizasına (≈%38) 0,8–1,8 sn'de yumuşakça
@@ -3925,8 +3909,7 @@ function donuseGit(i) {
   // boyu ekranın gerçekten kalan kısmına bağlanıyor (yatayDuzen.js). `en` yatayda
   // istenen genişlik; dikey düzende hiçbir etkisi yok.
   const panelPayi = barYuksekligi + (player.durum !== "kapali" ? playerBarYuksekligi : 4)
-  /* ARAYÜZ BOYUTU → PANEL ENİ (12 Kasım 2026, kullanıcı: "arayüz boyutu büyüdüğünde yazılar
-     büyüyor fakat kutulara sığmayabiliyor … sûre menüsü gibi menüler sağa sola gezilebiliyor").
+  /* ARAYÜZ BOYUTU → PANEL ENİ (12 Kasım 2026 — büyük arayüz ölçeğinde yazılar kutulara sığmıyor, menüler yatay kayıyordu).
      Panellerin eni sabit px'ti, içindeki yazılar ise arayüz ölçeğiyle büyüyordu → taşma ve yatay
      kaydırma. Artık en de ölçekle büyür (küçülürken eski en kalır), ekranı aşmaz. */
   // EKRANI KAPLAMASIN (12 Kasım 2026): en en çok ×1,3 büyür ve ekranın %78'ini geçmez;
@@ -3936,8 +3919,7 @@ function donuseGit(i) {
     position: "fixed",
     overflowX: "hidden",                 // yatay kaydırma olmasın (yazılar sarar)
     // MENÜ MODUNDA bar yok ve menü ortada açılıyor → öbür pencereler de ekranın ORTASINDA
-    // açılır (12 Kasım 2026, kullanıcı: "ortalanmış menü aktifken ayarlar gibi diğer pencerelerin
-    // de ortalanması gerekiyor"). Oynatıcı açıksa onun yüksekliği kadar yukarıda ortalanır.
+    // açılır (12 Kasım 2026). Oynatıcı açıksa onun yüksekliği kadar yukarıda ortalanır.
     ...(ortaBar
       ? { top: `calc(50% - ${player.durum !== "kapali" ? Math.round(playerBarYuksekligi / 2) : 0}px)`, left: "50%", transform: "translate(-50%, -50%)" }
       : { [barKonum === "alt" ? "bottom" : "top"]: `${panelPayi}px` }),
@@ -4213,7 +4195,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </div>
 
         {/* SEKMELER — açılır bölümlerin yerine (bkz. components/AyarSekmeleri.jsx).
-            Kullanıcı: "açılan paneller açılıp kapandığında rahat kullanılmıyor".
+            Açılır paneller kullanışsızdı.
             İçerik yerinde değişiyor; panel zıplamıyor, kaydırmak gerekmiyor. */}
         <SekmeCubugu
           sinif="yp-aa-ilk"
@@ -4344,8 +4326,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           duzen="satir"
           kalemBoyu={Math.round((isMobile ? 18 : 21) * barUiOlcegi)}
           onOzel={(t) => { setOzelRenkler({ ...(t || customTheme) }); setTemaAcik(false); setOzelTemaPanelAcik(true) }}
-          // Seçimden sonra panel AÇIK kalır (7 Ekim 2026, kullanıcı: "seçim sonrası
-          // panel açık dursun ki okuma ekranında önizleme gibi görülsün") — ana menüdeki gibi.
+          // Seçimden sonra panel AÇIK kalır (7 Ekim 2026 — seçim okuma ekranında önizleme gibi görülsün) — ana menüdeki gibi.
           onSec={() => {}}
         />
 
@@ -4481,9 +4462,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         maxHeight: "80vh",
         overflowY: "auto",
       }}>
-        {/* ── ÇEKMECELER (10 Kasım 2026) — kullanıcı: "Ayarlar kısımlarını da sadeleştirelim,
-              Okuma Düzeni, Meal, Menü ve Bar, Öge Görüntüleme, Gezinme başlıkları altında
-              çekmece stiline geçelim." Her çekmecenin başlığında kısa bir özet var (mevcut
+        {/* ── ÇEKMECELER (10 Kasım 2026) — ayarlar Okuma Düzeni, Meal, Menü ve Bar, Öge Görüntüleme, Gezinme çekmecelerinde. Her çekmecenin başlığında kısa bir özet var (mevcut
               durum açmadan görülsün); açık/kapalı durumu cihazda saklanıyor.
               Yatay telefonda (yp-iki) çekmeceler iki sütuna diziliyor. */}
 
@@ -4723,7 +4702,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           <GezinmeDugmeAyari theme={theme} yazi={ayarYazi} altYazi={ayarAlt} />
         </AyarCekmecesi>
 
-        {/* Kârî seçimi 4 Kasım 2026'da buradan kaldırıldı (kullanıcı: "diğer tarafta zaten var")
+        {/* Kârî seçimi 4 Kasım 2026'da buradan kaldırıldı (oynatıcıda zaten var)
             — oynatıcının ayar düğmesinde (PlayerBar) duruyor. */}
       </div>
     </>
@@ -5501,8 +5480,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       )}
 
       {/* KAYIT KOYMA ŞERİDİ (14 Kasım 2026): altta, barın üstünde — açıklama + kayıt listesi
-          düğmesi + vazgeç. Kullanıcı: "altta kayıt menüsü simgesi belirsin, bu simgeye basılırsa
-          kayıt menüsü açılsın, çarpı butonuna basılırsa da kayıt alma kısmı kapansın". */}
+          düğmesi + vazgeç. Listeden kayıt menüsü açılır, çarpıyla kip kapanır. */}
       {kayitKonumModu && (() => {
         const yz = Math.round((isMobile ? 12 : 13) * barUiOlcegi)
         const dg = Math.round(34 * Math.min(1.3, barUiOlcegi))
@@ -6177,8 +6155,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             player.listeCal(liste, false)
           }}
           ezberliMi={false}
-          /* EZBERLEDİM (2 Ekim 2026, kullanıcı: "yalnız ipucu sayacını sıfırlıyor,
-             sıradaki âyete geçmeli; sûrede sûre işaretlenmiyor").
+          /* EZBERLEDİM (2 Ekim 2026 — yalnız ipucu sayacı sıfırlanıyordu; sıradaki âyete geçmesi ve sûrenin işaretlenmesi amaçlandı).
              Zincirde: o âna kadar öğrenilenler işaretlenir VE zincir sıradaki
              âyete geçer (odaklanır, ipuçları temizlenir). Son âyette basılınca
              kapsamın TAMAMI işaretlenir → sûre listesinde ✓. Tüm aralıkta:
@@ -6201,7 +6178,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
               hifzOdakla(hifzYon === "asagi" ? hifzSinir - n : n)
             }
           }}
-          // SÛRE LİSTESİNDEN ✓ (kullanıcı önerisi): dokununca sûrenin bütün
+          // SÛRE LİSTESİNDEN ✓ (öneri üzerine): dokununca sûrenin bütün
           // âyetleri ezberli işaretlenir (yalnız eksikler); ✓'lıyken dokunmak
           // onay sorup işareti kaldırır (tekrar takvimi de silinir).
           onSureEzber={(id, isaretle) => {
@@ -6833,7 +6810,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             MASKE KABA DEĞİL PERDEYE: kaydırma kabının üstüne maske koymak uzun
             sayfalarda fazladan birleştirme katmanı doğurup kaydırmayı yorar; burada
             maskelenen, sabit duran küçük bir kutu.
-            ── BAR ÜSTTEYKEN PERDE ÇİZİLMİYOR (kullanıcı: "bar üstteyse perdeye gerek yok").
+            ── BAR ÜSTTEYKEN PERDE ÇİZİLMİYOR (bar üstteyken perde gereksiz).
             Zaten gereksizdi: bar `position:fixed; top:0` ve `background: theme.surface`
             ile durum çubuğu bölgesini tamamen opak kaplıyor; perde onun ALTINDA kalıyor,
             yumuşatacak kesik satır orada yok.
@@ -6846,8 +6823,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             yani ekranın gerçek tepesine taşındı — ek pay ÇİFT SAYIM oldu:
                 34px (bir satır) + 59px (çentik) = 93px'lik bant
             Üstelik `Math.max(24, …)` tabanı yüzünden PERDE_YUKSEKLIK 0 yapılsa bile
-            bant 24 + 59 = 83px kalıyordu; 93 → 83, %11'lik fark. Kullanıcının
-            "0 yaptığım hâlde bir şey değişmedi" demesinin sebebi tam olarak bu —
+            bant 24 + 59 = 83px kalıyordu; 93 → 83, %11'lik fark. PERDE_YUKSEKLIK 0 yapılınca bir şey değişmemesinin sebebi buydu —
             manifest'le ilgisi yok, ayar zaten bağlı değildi.
             Şimdi bant yalnız satır payı kadar (~34px) ve PERDE_YUKSEKLIK 0 = perde yok. */}
         {perdeVar && (

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ARAMA SONUCU ÖNİZLEMESİ (kitabın içindeymiş gibi kaydırılır)
    src/components/AramaOnizleme.jsx

@@ -1,8 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // OKUNAN ÂYET DAL SÜSÜ (11 Kasım 2026) — ayrı dosya: "DalSusu.jsx" meal penceresinin dal süsü
 // (dalPaleti ile birlikte TemaSecici, KitaplikModu, MealPopup kullanıyor), ona dokunulmuyor.
 // — okunan âyetin sonundaki rozetin üstünde ve altında, rozetten
-// iki yana kıvrılan yapraklı ince dallar. Kullanıcı: "çalarken âyet işaretlemesini …
-// dallar ile süsleyelim … sistemi yormayacaksa dalların hareketleri ile hafif efekt".
+// iki yana kıvrılan yapraklı ince dallar. Çalarken okunan âyeti dallarla süslemek; sistemi yormadan hafif salınım amaçlandı.
 // YORMAMASI İÇİN:
 //   • Sayfada yalnız OKUNAN âyetin rozetinde çizilir (tek örnek, 4 küçük SVG).
 //   • Mutlak konumlu, pointer-events yok → satır akışına, kırılıma, sayfa boyuna dokunmaz.

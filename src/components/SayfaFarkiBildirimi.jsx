@@ -1,32 +1,25 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useRef, useState } from "react"
 import { RotateCcw } from "lucide-react"
 import { okunanSayfaEkle, okunanSayfaGeriAl, gunlukOkunanSayfa, okunanSayfaAcikMi } from "../data/gecmis"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    SAYFA FARKI BİLDİRİMİ (26 Ekim 2026)
-   Kullanıcı: "Eski bir kayıttan yer değiştiriyorsak 'xxx sayfa okundu' bilgisini
-   3 sn ekranda kalacak gibi gösterebiliriz. Ya da geri gelinirse '5 sayfa geri
-   gelindi' gibi bir bilgi verebiliriz."
+   Kaydın yeri değişince kısa süre "N sayfa okundu" ya da "N sayfa geri gelindi" bilgisi.
    • "Yerine koy" (YerineKoySorusu → onYerine) ile bir kaydın yeri değişince
      KuranOkuma ve OkumaEkrani bunu gösteriyor.
    • bildirim = { nonce, eski, yeni, gecenSn }: eski/yeni sayfa numarası; nonce her yeni
      bildirimde değişir (aynı fark arka arkaya gelse de yeniden görünsün diye);
      gecenSn = eski kaydın konduğu/taşındığı andan bu yana geçen saniye.
-   • OKUNDU mu İLERLENDİ mi (26 Ekim 2026, kullanıcı: "normal okuma zamanından kısa
-     bir sürede çok ileri sayfa ile değişim yapılırsa 'okudunuz' yerine başka bir şey
-     olsun, 'ilerlediniz' olabilir"): sayfa başına en az ENAZ_SANIYE_SAYFA saniye
+   • OKUNDU mu İLERLENDİ mi (26 Ekim 2026 — okunamayacak kadar kısa sürede ileri gidildiyse "okundu" denmesin): sayfa başına en az ENAZ_SANIYE_SAYFA saniye
      geçmemişse "N sayfa ilerlendi" yazılır. Süre bilinmiyorsa (eski kayıtlar) "okundu".
-   • BUGÜN TOPLAMI (26 Ekim 2026, kullanıcı: "eser içinde 00:00–23:59 arası toplam
-     okunan sayfayı da kontrol etsin"; düzeltme: "1. bildirim: 2 sayfa okundu.
-     2. bildirim: 1 sayfa okundu, altta 'xxx eserinde bugün toplam 3 sayfa okundu';
-     ilk seferinde toplamı demesine gerek yok"):
+   • BUGÜN TOPLAMI (26 Ekim 2026 — eserde günün toplamı; ilk bildirimde değil, sonrakilerde altta "bugün toplam N sayfa"):
      sayfaFarkiOlustur() ileri taşımanın farkını günün toplamına ekler
      (3. düzeltme: her taşıma üst üste toplanır; "ilerlendi" de eklenir) (data/gecmis.js → okunanSayfaEkle) ve bildirim.bugun = { sayi, once,
      eser, kuran } verir. İkinci satır yalnız bugün bu eserde DAHA ÖNCE sayılmış
      sayfa varsa (once > 0) çıkar. Geçmiş kapalıysa toplam tutulmaz.
-   • GERİ AL (26 Ekim 2026, kullanıcı: "sayfa değiştiğinde kısa süreliğine geri al
-     butonu görünsün; hatalı kayıt değiştirmeye karşın yalnızca alınan kayıt
-     işlemini geri alsın"): sayfaFarkiOlustur'a geriAl verilirse bildirimde
+   • GERİ AL (26 Ekim 2026 — yanlışlıkla taşınan kaydı geri almak için): sayfaFarkiOlustur'a geriAl verilirse bildirimde
      "Geri al" düğmesi çıkar (GERI_AL_SURESI boyunca). Dokununca YALNIZ o kayıt
      taşıması geri alınır: kayıt eski yerine/tarihine döner (çağıranın geriAl'i) ve
      günün toplamına eklenen sayfalar düşülür (okunanSayfaGeriAl). Sayfanın

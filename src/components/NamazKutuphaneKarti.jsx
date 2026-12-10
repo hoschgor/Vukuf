@@ -1,18 +1,12 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KİTAPLIK'TA NAMAZ VAKTİ RAFI (dolabın en üst bölmesi)
    src/components/NamazKutuphaneKarti.jsx
 
-   14 Kasım 2026 — kullanıcı: "Ekstralar bölümündeki Namaz vakitleri için oluşturulan kart,
-   kütüphanede üst kısma istek dahilinde alınabilsin … Kütüphanede kartta görünecekler ise,
-   Şehir İsmi, alt kısımda cami ve vakitler (kerahat vakitleri ve mübarek günler sayacı
-   dahil) miladi ve hicri gün görüntülensin. Sonraki vakitlere tıklama işlevi aynı şekilde
-   çalışsın fakat bilgi vermeye gerek yok."
-   (2) "Kitaplıktaki kart da küçültülebilsin … Kartı kütüphane parçası gibi yapalım,
-   küçüldüğünde de raf gibi görünsün, ekstralar kısmındaki gibi sıradaki vakit ve kalan
-   zaman yazsın, kerahat vakti içerisindeysek onu da sağ kısma ufak olarak eklesin."
-   (3) [cami içi fotoğrafı] "Bunu da resimli modda kullanabiliriz, raf aralarında boşluk
-   olmasın, düzenleme kısmında nasılsa en üstte duracak … Raf açıldığında da resim
-   animasyonla gizlenip kart yukarıya çıkabilir."
+   14 Kasım 2026 — Ekstralar'daki namaz vakitleri kartı isteğe bağlı olarak kitaplığın üstüne alınır: şehir, cami çizimi ve vakitler (kerahat ve mübarek gün sayacıyla), miladi ve hicri tarih.
+   (2) Küçültülünce raf gibi görünür: sıradaki vakit, kalan süre, kerahatteyse sağda küçük not.
+   (3) Resimli modda raflar arasında boşluksuz; raf açılınca resim gizlenip kart yukarı çıkar.
 
    ARTIK DOLABIN İÇİNDE: dolabın tacının hemen altında, bütün genişlikte İLK BÖLME
    (Kutuphane.jsx → DOLAP). Aralarında boşluk yok; direkler, üst ray, raf dudağı ve levha

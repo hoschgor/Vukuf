@@ -1,13 +1,12 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { Play, Pause } from "lucide-react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { useEffect, useRef } from "react"
 import MushafPlayButton from "./MushafPlayButton"
 
 /* ── OYNAT DÜĞMESİ NABZI (16 Ekim 2026) ──────────────────────────────────────
-   Kullanıcı: "Sûre başlığındaki play butonu hiç dikkat çekmiyor; ekrana
-   odaklanınca o kısmın rengi kısa süreliğine değişip dönsün, tema renklerine
-   yakın; belirli aralıkla tekrarlayıp normale dönsün. Ekranda birden fazla
-   sûre varsa hepsi aynı anda oynasın."
+   Sûre başlığındaki oynat düğmesi dikkat çekmiyordu: ekrana gelince tema renklerine yakın kısa bir renk nabzı, aralıklarla tekrarlar; ekrandaki bütün sûre başlıkları birlikte.
    • Başlık ekrana girince (en az %60'ı görünür) ~0,35 sn sonra bir kez; ekranda
      kaldıkça 9 sn'de bir tekrar. Aynı anda görünen bütün başlıklar BİRLİKTE
      (tek zamanlayıcı, modül düzeyinde).
@@ -18,16 +17,13 @@ import MushafPlayButton from "./MushafPlayButton"
 const NABIZ_SINIF = "sure-oynat-nabiz"
 const NABIZ_PERIYOT = 9000
 const NABIZ_ARALIK = 1600          // iki nabız arası en az
-/* KAYDIRMA BEKLEMESİ (11 Kasım 2026; ilk sürümde "ekranda 1 sn kalma" şartıydı) — kullanıcı: "Sure başlık
-   player animasyonu ekranda 1 sn kalınması durumunda gösterilsin; kayarken animasyonu
-   çalıştırmak için kaydırmayı kısa süreli donduruyor."
+/* KAYDIRMA BEKLEMESİ (11 Kasım 2026; ilk sürümde "ekranda 1 sn kalma" şartıydı) — kayarken çalan canlandırma kaydırmayı bir an donduruyordu.
    • Sayfa kayıyorsa nabız ertelenir; kaydırma durunca kısa bir beklemeyle atar.
    • Animasyon artık YALNIZ transform + opacity: eski sürümdeki `filter` (hue-rotate +
      drop-shadow) her karede yeniden boyama istiyordu, kaydırmayı donduran asıl yük oydu.
      Hale, düğmenin arkasında ayrı bir katmanda (radial-gradient) yalnız opaklık/ölçekle
      yanıp sönüyor — ikisi de ekran kartında (compositor) çalışır. */
-// GÜNCELLEME (11 Kasım 2026 — kullanıcı: "1 saniye beklemek yerine kaymanın durmasını bekleyelim,
-// çok minik bir bekleme ile verebiliriz"): asıl şart artık KAYMANIN DURMASI. Sayfa durduktan
+// GÜNCELLEME (11 Kasım 2026): asıl şart artık KAYMANIN DURMASI. Sayfa durduktan
 // 220 ms sonra (parmak kalkıp momentum bitince) nabız atar; ekranda en az 150 ms görünmüş
 // olması yeterli (kayıp geçen başlık yine oynamaz, çünkü kayma sürdükçe hep ertelenir).
 const GORUNME_SURESI = 150

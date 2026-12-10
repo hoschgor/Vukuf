@@ -1,14 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KİTAPLIK MODU
    src/components/KitaplikModu.jsx
 
-   Kullanıcı (26 Ekim 2026): "Ana ekrandaki ayarlar kısmına mod seçeneği
-   ekleyelim: tüm eserler, seçilen eserler, Risale-i Nûr. Risale-i Nûr seçimi
-   yapıldığında Kur'ân-ı Kerîm, Evrâd u Ezkâr ve Risale-i Nûr rafları
-   görüntülensin. Tüm eserler şu anki gibi kalacak; seçilen eserlerde raf ve
-   âlim seçilebilsin, kolaylıkla işlem tamamlanabilsin. Uygulamaya yeni giren
-   birine mod sorgusu iletilerek başlatılsın; daha sonra ayarlardan mod
-   değiştirilebilsin. Son okunanlar ve Sık okunanlar her zamanki gibi çalışacak."
+   26 Ekim 2026 — kitaplıkta üç mod: Tüm eserler (her şey), Seçilen eserler (raf ve âlim seçilir), Risale-i Nûr (Kur'ân-ı Kerîm, Evrâd u Ezkâr ve Risale-i Nûr rafları). İlk açılışta sorulur, sonra Ayarlar'dan değişir; Son ve Sık Okunanlar her modda aynı.
 
    ── VERİ ────────────────────────────────────────────────────────────────────
      localStorage "vukuf-kitaplik-modu"  : "tum" | "secili" | "risale"
@@ -17,20 +13,15 @@
        • raflar  : BÜTÜNÜYLE seçilen raflar (sonradan eklenen âlimleri de kapsar)
        • alimler : bütünü seçilmemiş raflardan tek tek seçilen âlimler
      localStorage "vukuf-kitaplik-mod-hapi" : "1" → Kitaplık başlığının altında
-                                           "hızlı mod değiştirme" düğmesi (VARSAYILAN KAPALI;
-                                           kullanıcı, 26 Ekim 2026: "üst kısımda raf tipini
-                                           göstermesine gerek yok, ayarlarda seçenek olarak
-                                           sunulabilir ama varsayılanda kapalı olacak")
+                                           "hızlı mod değiştirme" düğmesi (VARSAYILAN KAPALI, Ayarlar'dan açılır)
    Değişince window olayı "vukuf-kitaplik-modu" yayınlanır (Navbar ↔ Kitaplık).
 
    ── NE ETKİLENİR ────────────────────────────────────────────────────────────
-   Kitaplık'taki kısım rafları ve Âlimler rafı; ayrıca (26 Ekim 2026, kullanıcı:
-   "seçilen raf sistemine göre tefeül ve arama bölümü de güncellenmeli, kapalı
-   kısımlar görüntülenmemeli") Arama ve Okuma Tefeülü'nün kapsam seçicisi
+   Kitaplık'taki kısım rafları ve Âlimler rafı; ayrıca (26 Ekim 2026) Arama ve Okuma Tefeülü'nün kapsam seçicisi
    (KapsamSecici), Arama'nın sûre adı sonuçları ve Söz Tefeülü (gorunenler,
    gorunenKitaplar). Kitaplık'ta (Risale-i Nûr modunda
    Âlimler rafı gösterilmez; seçilen eserlerde yalnız seçilenlerden kurulur).
-   Son Okunanlar, Sık Okunanlar ve kullanıcının kendi (özel) rafları her modda
+   Son Okunanlar, Sık Okunanlar ve özel raflar her modda
    aynen görünür. Hiçbir kayıt, sıra ya da gizleme ayarı silinmez; mod yalnız
    GÖRÜNENİ süzer, "Tüm eserler"e dönünce her şey eskisi gibidir.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -194,8 +185,7 @@ function alimDegistir(k, alimId, secim) {
 const birimAdi = (k) => (/ris[aâ]le|evr[aâ]d/i.test(`${k.id} ${k.baslik}`) ? "bölüm" : "âlim")
 
 /* ═══ GÖRÜNÜM — VUKUF'A ÖZEL (27 Ekim 2026) ═════════════════════════════════
-   Kullanıcı: "Kitaplık modu seçme bölümü çok bilinen bir tarzda oldu, bize özel
-   bir stil olsa daha güzel olacak."
+   Hazır görünen seçim ekranı yerine uygulamaya özgü bir görünüm amaçlandı.
    Hazır arayüz kalıbı (yuvarlak radyo, kare onay kutusu, düz kart) yerine
    kitaplığın kendi dili:
    • PENCERE: kitap sayfası gibi — "cetvel" (altın çift çizgi) çerçeve, köşelerde
@@ -362,10 +352,7 @@ export function EserSecici({ theme, secim, onDegis, kategoriler = TUM_KATEGORILE
 }
 
 /* ── MOD KARTLARI (ilk açılış ve Ayarlar ortak) ───────────────────────────────
-   27 Ekim 2026 (2. tasarım) — kullanıcı: "Kitapların çizimi burada çok fazla;
-   dümdüz bir kart da olmasın, belki dallar olabilir. Seçili olan tercih (üstten
-   inen ip, öncesinde yuvarlak) çok sade olmasın. Özel seçim kısmını beğendim;
-   görsellerimiz var ama genel kısımda böyle olmasına gerek yok."
+   27 Ekim 2026 (2. tasarım) — kitap çizimleri fazla, düz kart da sade kalıyordu: dallı çerçeve ve daha belirgin seçili işareti.
    • Kart sade ve açık: ince kenar, solda (3. adım) dal çelengi içinde yuvarlak
      raf resmi (Celenk); kitap çizimi yok.
    • SEÇİLEN KART: meal penceresindeki DAL SÜSÜ (DalSusu.jsx) kartın kenarına
@@ -374,9 +361,7 @@ export function EserSecici({ theme, secim, onDegis, kategoriler = TUM_KATEGORILE
      açmış gül (sekiz yapraklı hatâyî çiçeği, altın göbekli).               */
 
 /* ── RESİMLİ ÇELENK (27 Ekim 2026, 3. adım) ───────────────────────────────────
-   Kullanıcı: "Menü içinde simgelerin olduğu yerde eklediğimiz görseller olabilir,
-   yine etrafı dallar ile süslensin. Seçim kısmını beğendim, bu tarzda biraz daha
-   geliştirebiliriz."
+   Simgelerin yerine raf görselleri, çevresi dallı.
    Simge madalyonunun yerine YUVARLAK RAF RESMİ (Kitaplık'taki raf görselleri),
    etrafında İNCE BİR DAL ÇELENGİ: alttan iki yana açılan iki sap, üstte açık
    kalır (defne çelengi gibi); sap boyunca sırayla içe/dışa yapraklar ve goncalar.
@@ -570,10 +555,7 @@ const KOSELER = [
    ilk: true → ilk açılış karşılaması (kapatma düğmesi yok; seçim yapılınca kapanır).
    adim: "mod" | "secim" — "Seçilen eserler"de ikinci adım raf/âlim seçimi. */
 /* ── İLK AÇILIŞ: OKUMA MODU + TEMA (3 Kasım 2026) ──────────────────────────────
-   Kullanıcı: "İlk açılışta raf seçimi altında mod seçimi de olsun; sade mod bardaki
-   öğeleri başlangıçta gizlesin, kullanıcı isterse tabii ki tekrar açabilsin.
-   Sonrasında tema seçimi yaptırsın ve temanın daha sonra Ayarlar bölümünden
-   değiştirilebileceği bilgisini iletsin." Sade modda başlangıçta görünenler: Geri,
+   İlk açılışta raf seçiminin altında okuma modu (sade mod bardaki öğeleri başta gizler, sonra açılabilir), ardından tema seçimi ve Ayarlar'dan değiştirilebileceği notu. Sade modda başlangıçta görünenler: Geri,
    İçerik menüsü (sûre menüsü / içindekiler), Yazı tipi, Otomatik kaydırma, Ayarlar
    (varsayılanlar OkumaEkrani BAR_OGELERI ve KuranOkuma sadeGizli'de).
    Okuma ekranı "vukuf-sade-mode", mushaf "vukuf-sade-mod" anahtarını okuyor; ikisi
@@ -582,9 +564,7 @@ const OKUMA_MODLARI = [
   { id: "sade", ad: "Sade", aciklama: "Barda temel öğeler: içerik menüsü, yazı tipi, otomatik kaydırma, ayarlar ve sayfa bilgisi. Kelime ve âyet meali kapalı başlar. Diğerleri Ayarlar'dan açılabilir." },
   { id: "tam",  ad: "Tam",  aciklama: "Bütün öğeler barda görünür (lügat, arama, kayıtlar, görsel, paylaş…); kelime ve âyet meali açık başlar." },
 ]
-/* Seçilen mod "sıfırdan" uygulanır (3 Kasım 2026 — kullanıcı: "Başlangıçtaki mod da
-   ayarlar kısmından değiştirilebilsin, değiştirildiğinde sıfırdan (seçtiğimiz şekilde)
-   başlasın"): sade mod bayrağı iki ekrana yazılır, sade modda gizlenecekler listesi de
+/* Seçilen mod "sıfırdan" uygulanır (3 Kasım 2026 — mod Ayarlar'dan da değişir ve değişince seçilen düzenle baştan kurulur): sade mod bayrağı iki ekrana yazılır, sade modda gizlenecekler listesi de
    silinir → ekranlar açılınca varsayılan sade düzenine döner. */
 export function okumaModuOku() {
   try { return localStorage.getItem("vukuf-sade-mode") === "true" ? "sade" : "tam" } catch { return "tam" }
@@ -594,8 +574,7 @@ export function okumaModuYaz(okuma) {
   try {
     localStorage.setItem("vukuf-sade-mode", v); localStorage.setItem("vukuf-sade-mod", v)
     localStorage.removeItem("vukuf-bar-sade"); localStorage.removeItem("vukuf-kuran-sade-gizli")
-    // MEAL (11 Kasım 2026 — kullanıcı: "Açılışta tam mod seçilirse kelime meali de açılsın,
-    // sade mod seçilirse kelime ve âyet meal kısmı kapansın"). Kur'ân ekranı açılışta okur.
+    // MEAL (11 Kasım 2026 — tam modda kelime meali açık, sade modda kelime ve âyet meali kapalı başlar). Kur'ân ekranı açılışta okur.
     const tam = okuma !== "sade"
     localStorage.setItem("vukuf-kelime-meali", String(tam))
     localStorage.setItem("vukuf-ayet-meali", String(tam))

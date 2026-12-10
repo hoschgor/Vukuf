@@ -1,8 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DİYANET TV KATMANI (tek oynatıcı: kartta ya da yüzen pencerede)
    src/components/TvKatmani.jsx
 
-   14 Kasım 2026 — kullanıcı: "ekran içinde ekran ile sürekli oynatmaya devam edebiliriz".
+   14 Kasım 2026 — başka ekrana geçince küçük pencerede süren yayın.
    Oynatıcı (YouTube iframe'i) uygulama kökünde TEK KEZ çiziliyor ve hep body'de duruyor;
    yalnız biçimi değişiyor:
      • Ekstralar'da kart açıkken → kartın yerinin TAM ÜSTÜNE (position:absolute, belge

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // iOS tarzı aç/kapa anahtarı — GÖRSEL (tıklama üst satır/ebeveyn tarafından yönetilir,
 // böylece buton-içinde-buton sorunu olmaz). Tema rengine uyar.
 export default function IosSwitch({ acik, theme, boyut = 1 }) {

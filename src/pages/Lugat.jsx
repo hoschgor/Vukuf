@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState } from "react"
 import { useApp } from "../AppContext"
 import { Search } from "lucide-react"

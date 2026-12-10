@@ -1,14 +1,11 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KAYARKEN AÇILAN PENCERE, ÖĞESİYLE BİRLİKTE KAYAR
    src/components/OtoPopupTakip.jsx
 
-   16 Kasım 2026 — kullanıcı: "kayarken kelimeye tıklanırsa kaydırma duraklamayacak sadece popup
-   açılacak ve ekranın hareketi ile birlikte popup da hareket edecek, ta ki üst sınıra kadar …
-   kaydırma ekranından çıktığında popup kendiliğinden kapanacak."
-   16 Kasım 2026 (2) — kullanıcı: "popup yukarıya çıktığında her zaman kapanmayabiliyor, bazen
-   yukarıda bazen ortada takılı kalabiliyor. Ekranın üstünü %100 - altını %0 olarak düşünürsek,
-   %70 altında bir konumdan tıklanırsa yukarıya doğru opaklığı azalıp kaybolabilir, yukarıdan
-   tıklanırsa da 2 3 sn görünüp otomatik kaybolabilir."
+   16 Kasım 2026 — otomatik kaydırmada kelimeye dokununca kaydırma durmaz; açılan pencere sayfayla birlikte kayar, üst sınırı geçince kendiliğinden kapanır.
+   16 Kasım 2026 (2) — pencere bazen yukarıda ya da ortada takılı kalıyordu. Ekranın alttan %70'inin altında açılan pencere yukarı çıktıkça solar; üstte açılan 2–3 sn görünüp kaybolur.
 
    `etkin` iken çocuklar (kelime / âyet / lügat / dipnot penceresi) sıfır boyutlu, sabit bir
    katmana alınır; katman her karede dokunulan öğenin (hedefRef) ilk yerine göre kaydırılır

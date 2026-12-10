@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — BARIN OTOMATİK GİZLENME ŞEKLİ (bar üstte ya da alttayken)
    src/components/BarGizlemeSekli.jsx

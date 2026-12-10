@@ -1,7 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    TEMALAR (28 Eylül 2026 — yeniden düzenlendi)
 
-   Kullanıcı kararı: eski temalardan YALNIZ SEPYA kaldı (değerleri AYNEN);
+   Eski temalardan YALNIZ SEPYA kaldı (değerleri AYNEN);
    Açık · Koyu · Gece · Kahve · Yüksek Karşıtlık kaldırıldı, yerlerine
    yaygın kullanılan, rahat okunan tonlar geldi. İstenen tonlar ve karşılıkları:
      gül kurusu → Kurugül · gül → Gülnar · lavanta → Leylak
@@ -18,8 +20,7 @@
    Renk değiştirirken bu sınırları koru.
 
    `aciklama` alanı seçicideki alt satır; renk düzenleyici onu kullanmıyor.
-   Kaldırılan temaların kimlikleri `ESKI_TEMALAR` ile yenilere çevriliyor —
-   kayıtlı tema/favori eski kimlikteyse kullanıcı rastgele bir temaya düşmesin.
+   Kaldırılan temaların kimlikleri `ESKI_TEMALAR` ile yenilere çevriliyor — kayıtlı tema/favori eski kimlikteyse rastgele bir temaya düşülmesin.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 export const themes = {
@@ -176,9 +177,7 @@ export const themes = {
     lugatHighlight: "#e8c880",
     kavramHighlight: "#b9a6f2",
     arabicHighlight: "#7fd6e6",
-    // Âyet no MAVİDEN MERCANA (11 Kasım 2026 — kullanıcı: "rozet renkleri tema rengine zıt
-    // bir renkten seçilmeli … Derya ve Arduvaz'da mavi tonlar çok kullanıldığı için âyet
-    // rozetleri belirgin olmuyor"). Gece denizi lâciverdine karşı sıcak mercan — denizle de
+    // Âyet no MAVİDEN MERCANA (11 Kasım 2026 — rozet tema rengine zıt olmalı; mavi ağırlıklı temalarda belirgin değildi). Gece denizi lâciverdine karşı sıcak mercan — denizle de
     // uyumlu; pirinç vurgudan ve lügat altınından ayrışıyor. (Arduvaz'da farklı: gül kurusu.)
     ayetNoRengi: "#ef9f7f",
     border: "#243647",
@@ -194,8 +193,7 @@ export const themes = {
     lugatHighlight: "#e6c27a",
     kavramHighlight: "#8fd3a8",
     arabicHighlight: "#f2c46d",
-    // Mavi → GÜL KURUSU (11 Kasım 2026). Kullanıcı: "Arduvaz ve Derya'da aynı renk rozet olmaması
-    // gerekiyor, ikisi farklı tema." Derya gece denizi (lâcivert zemin, pirinç vurgu) → mercan;
+    // Mavi → GÜL KURUSU (11 Kasım 2026). Arduvaz ve Derya ayrı temalar; rozetleri de farklı. Derya gece denizi (lâcivert zemin, pirinç vurgu) → mercan;
     // Arduvaz nötr kurşuni taş + çelik mavisi vurgu, lügat ve Arapça altın → turuncu ailesi
     // (mercan/kiremit) burada Derya'nın tekrarı olurdu; taş grisiyle uyumlu, altından ve
     // maviden ayrışan soluk gül tonu seçildi. Karşıtlık zemin üzerinde ~6:1.

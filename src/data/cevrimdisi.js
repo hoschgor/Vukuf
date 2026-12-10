@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
  *  VUKUF — ÇEVRİMDIŞI YÖNETİMİ (sayfa tarafı)
  *  src/data/cevrimdisi.js
@@ -84,7 +86,7 @@ export function swSurum(zamanAsimi = 1500) {
 
 /* Kabuk saklandı mı? Soğuk açılış teşhisinin can alıcı sorusu: veri önbelleği
  *  doluyken bile kabuk boşsa uygulama çevrimdışı AÇILMAZ ama açıkken her şey
- *  çalışır — kullanıcının tarif ettiği belirti tam olarak budur. */
+ *  çalışır — karşılaşılan belirti buydu. */
 export function kabukDurumu(zamanAsimi = 1500) {
   return new Promise((coz) => {
     if (!destekVar() || !navigator.serviceWorker.controller) { coz(null); return }

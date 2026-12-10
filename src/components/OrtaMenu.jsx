@@ -1,14 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — MENÜ GİBİ BAR ("orta" bar konumu)
    src/components/OrtaMenu.jsx
 
-   28 Ekim 2026 — kullanıcı: "Android'de alttan Google araması çıkıyor, bar kapanıyor;
-   bardaki hiçbir öğe kullanılamıyor bazen. Bar açıkken öğeler ortalansın, arka hafif
-   kararsın, öğeler güzel bir çerçeve içinde görünsün; (3 Kasım 2026: TEK dokunuşla) açılsın, başka
-   yere dokununca kapansın." Ardından: "Kur'an-ı Kerîm ekranında da yapalım; menüyü
-   tezhip çizgileri, dallarla süsleyelim, öğeler biraz büyüsün, arka biraz daha kapansın.
-   Menü modundaysak altta bilgi şeridi olsun/olmasın ayarı; içerikleri bar öğelerinin
-   açık/kapalı ayarından gelsin. İki kez dokununca seçili metin gidebiliyor, telefonun
-   'Kopyala' çubuğu da görüntüye engel olabiliyor."
+   28 Ekim 2026 — Android'de alttan çıkan Google araması barı kapatıp öğeleri kullanılamaz hâle getiriyordu. Çözüm: dokununca (3 Kasım 2026'dan beri tek dokunuşla) ekranın ortasında, arkası kararan, tezhipli çerçeveli bir menü; başka yere dokununca kapanır. İki okuma ekranında ortak; isteğe bağlı alt bilgi şeridi (içeriği bar öğelerinin açık/kapalı ayarından). Çift dokunuşta metin seçimi ve telefonun "Kopyala" çubuğu çıkmasın.
 
    OkumaEkrani ve KuranOkuma bu dosyayı ORTAK kullanır:
      • barKonumOku / barKonumYaz — "ust" | "alt" | "orta". Üst/Alt iki ekranda ORTAK
@@ -38,10 +33,9 @@ import BarGizlemeSekli from "./BarGizlemeSekli"
 import { kitapDokunusuMu } from "./SayfaKitabi"
 
 /* ── OPAKLIK (4 Kasım 2026) ──────────────────────────────────────────────────
-   Kullanıcı: "bilgi kısmına ya da menü arka planına da opaklık verebilelim."
+   Bilgi şeridine ve menü zeminine opaklık ayarı.
    İki değer: `menu` = BAR YA DA MENÜ zemini (bar üstte/alttaysa barın zemini, Menü
-   seçiliyse ortadaki kartuşun zemini — kullanıcı: "bar konumu fark etmeksizin bar ya da
-   menüyü etkilesin"), `bilgi` = alttaki bilgi şeridi. İki okuma ekranı ortak; ayar
+   seçiliyse ortadaki kartuşun zemini — bar konumundan bağımsız), `bilgi` = alttaki bilgi şeridi. İki okuma ekranı ortak; ayar
    Ayarlar'daki ayrı "Opaklık" çekmecesinde (OpaklikCekmecesi). Anında güncellenir. */
 const OPAKLIK_ANAHTAR = "vukuf-orta-opaklik"
 const OPAKLIK_VARSAYILAN = { menu: 1, bilgi: 0.85 }
@@ -59,13 +53,12 @@ export function useOrtaOpaklik() {
 export const yariSaydam = (renk, o) => (o >= 1 ? renk : `color-mix(in srgb, ${renk} ${Math.round(o * 100)}%, transparent)`)
 
 // ── iOS ÜST ŞERİDİ KORUMASI (29 Ekim 2026) ─────────────────────────────────
-// Kullanıcı (iPhone): "Perde renge göre olmuş ama tema değişince çok kötü görünüyor;
-// eskiden perdesiz gibi kullanabiliyordum." SEBEP (araştırma): iOS 26 Safari ve ana
+// iPhone'da tema değişince saat şeridi eski renkte kalıyordu. SEBEP (araştırma): iOS 26 Safari ve ana
 // ekran uygulaması saat şeridinin rengini SAYFADAN ÖRNEKLİYOR: üst kenarın 4 px
 // içinde, yatay ortadaki noktada duran, genişliği ekranın %90'ından fazla olan
 // position: fixed / sticky bir öğe varsa onun arka planını alıp şeridi OPAK boyuyor
 // (saydam ya da yarı saydamsa sayfa rengiyle karıştırıp yine opak). Hiç böyle öğe
-// yoksa sistemin yumuşak cam bulanıklığı kalıyor — kullanıcının "perdesiz" dediği hâl.
+// yoksa sistemin yumuşak cam bulanıklığı kalıyor — "perdesiz" görünen hâl.
 // Örnekleme de her değişimde tazelenmiyor: tema değişince şerit ESKİ renkte kalıyor.
 // Bizde bu öğeler, panellerin/pencerelerin ekranı kaplayan SAYDAM "dışarı dokununca
 // kapat" katmanları ve karartma perdeleri (position: fixed; inset: 0). Panel/menü bir
@@ -112,7 +105,7 @@ const DISARI = "button, a, input, textarea, select, label, [role=dialog], [role=
   + ', .lugat-kelime, [data-kelime="1"], [data-ayet], [data-sure], [data-sure-baslik], sup'
 
 // ── KONUM ────────────────────────────────────────────────────────────────────
-// VARSAYILAN "orta" (29 Ekim 2026 — kullanıcı: "Varsayılanı orta menü seçeneği yapalım").
+// VARSAYILAN "orta" (29 Ekim 2026).
 // Bayrak hiç yazılmamışsa (yeni kullanıcı) Menü; daha önce Üst/Alt seçilmişse o korunur.
 export function barKonumOku() {
   try {
@@ -366,8 +359,7 @@ export function useOrtaMenu({ aktif, engelli, haric, secimKapsami = null, metinA
     return () => clearTimeout(t)
   }, [aktif])
 
-  // TEK DOKUNMA / TIKLAMA (3 Kasım 2026 — kullanıcı: "Menüyü çift tık ile değil, tek
-  // tıklama ile verelim"). PENCERE düzeyinde, yakalama evresinde dinlenir.
+  // TEK DOKUNMA / TIKLAMA (3 Kasım 2026 — çift dokunma yerine). PENCERE düzeyinde, yakalama evresinde dinlenir.
   // Sayılmayanlar: düğmeler/paneller (DISARI), etkileşimli kelimeler (lügat kelimesi,
   // mushaf kelimesi/âyet numarası, dipnot işareti — onların kendi penceresi açılır),
   // bir pencere/panel açıkken yapılan dokunuş (o dokunuş pencereyi kapatır), kaydırma
@@ -382,8 +374,7 @@ export function useOrtaMenu({ aktif, engelli, haric, secimKapsami = null, metinA
     const engelBak = (e) => { try { if (document.querySelector("[data-orta-engel]")) engelAni = e.timeStamp } catch { /* yoksay */ } }
     const sayilmaz = (el) => {
       if (acikRef.current) return true
-      /* AÇIK KÜÇÜK PENCERE (5 Kasım 2026 — kullanıcı: "Playerbar ayarları açıkken bir şey
-         seçmek istediğimde menü açılabiliyor"). [data-orta-engel] taşıyan bir pencere açıkken
+      /* AÇIK KÜÇÜK PENCERE (5 Kasım 2026 — oynatıcı ayarlarında seçim yaparken menü açılıyordu). [data-orta-engel] taşıyan bir pencere açıkken
          (oynatıcı ayar baloncuğu, karşılama yeri penceresi…) hiçbir dokunuş menüyü açmaz:
          içeride seçim yapılıyordur ya da dışarı dokunuş o pencereyi kapatıyordur. */
       try { if (document.querySelector("[data-orta-engel]")) return true } catch { /* yoksay */ }
@@ -400,8 +391,7 @@ export function useOrtaMenu({ aktif, engelli, haric, secimKapsami = null, metinA
       let nokta = null
       try { nokta = t ? document.elementFromPoint(t.clientX, t.clientY) : null } catch { nokta = null }
       bas = (t && e.touches.length === 1)
-        // OTOMATİK KAYDIRMA (11 Kasım 2026 — kullanıcı: "Otomatik kaydırma açıkken menü 1 tıklama
-        // ile açılması gerekiyor"): sayfa kendiliğinden kayarken her dokunuş "akarken dokunma"
+        // OTOMATİK KAYDIRMA (11 Kasım 2026): sayfa kendiliğinden kayarken her dokunuş "akarken dokunma"
         // sayılıyor ve menü hiç açılmıyordu. Otomatik kaydırma sürerken bu bekçi devre dışı.
         ? { x: t.clientX, y: t.clientY, t: e.timeStamp, nokta,
             akiyordu: !(cb.current.otoKaydiriyor && cb.current.otoKaydiriyor()) && e.timeStamp - sonKaydirma < 140 }
@@ -450,7 +440,7 @@ export function useOrtaMenu({ aktif, engelli, haric, secimKapsami = null, metinA
 }
 
 // ── SÜSLER ──────────────────────────────────────────────────────────────────
-/* 28 Ekim 2026 (4. tasarım) — kullanıcının örnek görsellerine göre: çifte altın
+/* 28 Ekim 2026 (4. tasarım) — örnek görsellere göre: çifte altın
    cetvelli kartuş; yanlarda kenar sivrilip dışa doğru bir HATÂYÎ PALMETİ (beş
    sivri yaprak, içleri temanın renginde), üstte ve altta küçük palmet tepelik,
    köşelerde rûmî kıvrımlar, kenar boyunca ince dallar. Süsler DOLGULU ve altın
@@ -528,8 +518,7 @@ function KenarDali({ a, g, uzun = 46 }) {
 
 /* UZUN KENAR DALI — üst/alt kenarda köşe ile orta dal arasındaki boşluğu doldurur.
    (0,0)'dan +x yönüne dalgalanarak uzanır (y eksi = dışarı); iki yanda yapraklar,
-   ortada küçük bir lâle goncası, uçta helezon. 29 Ekim 2026 — kullanıcı: "alt ve üst
-   kısımda boş kalan yerlere dallar atabiliriz, geri kalanı değiştirmeyelim." */
+   ortada küçük bir lâle goncası, uçta helezon. 29 Ekim 2026 — alt ve üst kenardaki boşluklara dal; geri kalan aynı. */
 function UzunDal({ a, g, uzun }) {
   const u = Math.max(24, uzun)
   return (
@@ -750,27 +739,23 @@ export function OrtaMenuCercevesi({ menu, theme, olcek = 1, etiket = "Okuma men�
 }
 
 // ── DÜĞME ADLARI (3 Kasım 2026) ─────────────────────────────────────────────
-// Kullanıcı: "Menülü modda butonların kısaca isimleri yazsın: Kaydır, Menü, Tema gibi."
+// Menüde düğmelerin altında kısa adları (Kaydır, Menü, Tema…).
 // Ekranın Bar'ı olduğu gibi kullanılır; menüde gösterilirken her ÜST DÜZEY düğmenin
 // altına kısa adı eklenir. Hangi düğmenin hangi öğe olduğu, barOge()'nin verdiği
 // `order` değerinden bulunur (etiketler: order → ad). Düğme olmayanlar (süre, kısım
 // bilgisi, hız kutusu) ve iç düğmeler olduğu gibi kalır.
-/* VURGULU DÜĞME (12 Kasım 2026, kullanıcı: "Otomatik kaydırma aktifken menü açıldığında
-   durdur butonu daha çok öne çıksın, daha kolayca durdurulabilsin"). `vurgulu`: öne çıkacak
+/* VURGULU DÜĞME (12 Kasım 2026 — otomatik kaydırmayı durdurmak kolay olsun). `vurgulu`: öne çıkacak
    düğmelerin `order` değerleri. Böyle bir düğme vurgu renginde dolu bir kapsül olur (beyaz
    simge ve ad, biraz daha iri, çevresinde yavaşça atan bir hale) — menünün öbür düğmeleri
    arasında ilk bakışta seçilir ve dokunma alanı büyür. */
 const VURGU_CSS = `@keyframes vk-menu-vurgu{0%,100%{box-shadow:0 0 0 0 var(--vk-vurgu-hale)}50%{box-shadow:0 0 0 6px transparent}}
 .vk-menu-vurgu{animation:vk-menu-vurgu 1.8s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.vk-menu-vurgu{animation:none}}`
-/* KAYDIRMA DENETİMİ EN ALTTA (12 Kasım 2026, kullanıcı: "durdurma ya da hız ayarı olan kısım,
-   kaydırma açıksa, orta menü kullanılıyorsa, kaydırma butonunun konulduğu sıra fark etmeksizin
-   en altta kontrol edilsin. Durdurulursa minik güzel bir animasyon ile kendi sırasına geçebilir.")
+/* KAYDIRMA DENETİMİ EN ALTTA (12 Kasım 2026 — kaydırma açıkken durdur ve hız denetimi, düğme sırası ne olursa olsun menünün en altında; durdurulunca kısa bir canlandırmayla kendi sırasına döner)
    `vurgulu` sıradaki öğeler (Durdur düğmesi + aynı sıradaki hız kutusu) bardan çıkarılıp barın
    ALTINDA ayrı bir satırda gösterilir. Kayma durunca düğme kendi yerine döner; dönüşte kısa bir
    "yerine otur" canlandırması oynar (bkz. sonVurgulu / donusAni).
-   "Önceki hâlin minik görünmesi" (kullanıcı: "durdurma butonu açılmadan önce minik bir şekilde
-   önceki hali gösteriliyor") bar düğmelerindeki `transition: all` yüzündendi: düğme eski
+   "Önceki hâlin minik görünmesi" (düğme açılırken bir an eski küçük hâli görünüyordu) bar düğmelerindeki `transition: all` yüzündendi: düğme eski
    (küçük, saydam) görünümünden yeni görünüme kayarak geçiyordu. Vurgulu düğmede geçiş kapalı;
    ayrıca alt satırda yeni bir öğe olarak çizildiği için arada hiçbir ara görünüm yok. */
 const YERINE_CSS = `@keyframes vk-menu-yerine{0%{opacity:0;transform:translateY(10px) scale(.7)}60%{opacity:1;transform:translateY(-2px) scale(1.06)}100%{opacity:1;transform:none}}
@@ -948,7 +933,7 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
       // 3 Kasım 2026: "alt menü daha aşağıda olabilir" — ev çubuğu payının bir kısmına iner.
       // ALTTA BİR ÇUBUK VARSA (mushafta oynatıcı): şerit gizlenmez, oynatıcının ÜST
       // KENARINA YAPIŞIK bir sekme olur — opak, oynatıcıyla aynı zemin, alt köşeleri düz
-      // (kullanıcı: "oynatıcılar açıkken bilgi kısmı gizlenmesin, sadece konumu kullanışlı olsun").
+      // (oynatıcı açıkken şerit gizlenmez, yeri değişir).
       ...(altPay > 0 ? {
         bottom: `${altPay - 1}px`, zIndex: 92,
         borderRadius: "12px 12px 0 0", borderBottom: "none",

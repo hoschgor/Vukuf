@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useRef, useEffect, useState } from "react"
 import {
   SkipBack, SkipForward, Glasses, Gauge, RotateCcw, ChevronRight, ChevronLeft, Crosshair,
@@ -6,10 +8,7 @@ import { SemseAmblem, NABIZ_CSS } from "./MiniOynatici"
 import { useHapKonumu } from "./DonusDugmesi"
 
 /* ── OTOMATİK GİZLEME (18 Ekim 2026) ──────────────────────────────────────────
-   Kullanıcı: "KuranOkuma ve OkumaEkranındaki oynatıcılara otomatik gizleme ayarı
-   ekleyelim, saniye seçilebilsin; açıkken playerbar mini moda geçsin ve sürüklenebilsin.
-   Mini moddan çıkarıldığında KuranOkuma'da eski yerine (barda seçili konuma göre alt ya
-   da üst) geri dönsün."
+   Oynatıcılara saniyesi seçilen otomatik gizleme; gizlenince sürüklenebilir küçük düğme, açılınca barın yanındaki eski yerinde (alt ya da üst).
    Açıksa oynatıcıya `sn` saniye dokunulmayınca (ses/hız kutusu kapalıyken) bar kalkar,
    yerine şemse amblemli tek yuvarlak düğme (MiniOynatici'nin küçük hâliyle aynı) çıkar.
    Düğme sürüklenir, yeri "vukuf-hap-konum-kuran-kucuk"te saklanır; dokununca oynatıcı
@@ -61,15 +60,11 @@ import { useOdak, surekliAyarla, disaridaAyarla } from "../data/odak"
 import OtomatikDurdurmaSecici from "./OtomatikDurdurmaSecici"
 import OdakKonumAyari from "./OdakKonumAyari"
 
-/* GÖRÜNÜM VE KONUM (4 Kasım 2026) — kullanıcı: "Playerbar altayken çok içte kalıyor,
-   padding gibi bir şey ile biraz daha üste alalım fakat çok abartmayalım. Belki opaklık ve
-   konum değeri kullanıp bunu da playerbar ayarları içine koyabiliriz … bu karışık ayarları
-   bu bölümde ayrı bir yere alıp sadeliği bozmayalım."
+/* GÖRÜNÜM VE KONUM (4 Kasım 2026) — alttayken oynatıcı ekranın alt kenarına fazla yakındı; ek boşluk, opaklık ve âyetin karşılanacağı yer, ayar kutusu sade kalsın diye ayrı sayfada.
    • Bar ekranın alt kenarındayken (ana bar gizli / menülü düzen) içerik telefonun alt
      çizgisinden biraz yukarı alınır: alt iç boşluk = max(0, güvenli alan − 12 px) + seçilen
      ek boşluk (0–24 px, varsayılan 4). Zemin kenara kadar uzanır, yalnız içerik yükselir.
-   • Opaklık iki ayrı değer (4 Kasım 2026, kullanıcı: "arka planı daha az opak olsun,
-     butonlar daha fazla opak olsun"): ZEMİN %20–100 (100'ün altında arkası hafifçe
+   • Opaklık iki ayrı değer (4 Kasım 2026 — zemin saydamlaşırken düğmeler belirgin kalsın): ZEMİN %20–100 (100'ün altında arkası hafifçe
      bulanıklaşır) ve DÜĞMELER %40–100 — zemin saydamlaşınca düğmelerin ve sûre yazısının
      arkasına kendi küçük zemini çizilir (düğmenin kendi rengi bozulmadan, altında).
    • Âyetin karşılanacağı yer → OdakKonumAyari (sürüklemeli önizleme).
@@ -152,8 +147,7 @@ export default function PlayerBar({
   const uyku = useOtomatikDurdurma()
   const uykuKalan = uyku.bitis ? Math.max(1, Math.ceil((uyku.bitis - Date.now()) / 60000)) : 0
   const isMobile = useMediaQuery("(max-width: 768px)")
-  // SES + HIZ TEK MENÜDE (28 Eylül 2026). Kullanıcı: bar fazla doluydu, kâri adı
-  // görünmüyordu; ayrı ses ve hız düğmeleri yerine "sonraki âyet" düğmesinin
+  // SES + HIZ TEK MENÜDE (28 Eylül 2026). Bar fazla doluydu, kâri adı görünmüyordu; ayrı ses ve hız düğmeleri yerine "sonraki âyet" düğmesinin
   // sağında tek düğme, yukarı doğru açılan ince menü. Döngü düğmesi de bardan
   // kalktı (aşağıdaki ana barda zaten var).
   const [ayarAcik, setAyarAcik] = useState(false)
@@ -301,8 +295,7 @@ export default function PlayerBar({
     }
   }, [baloncukAcik])
 
-  // EK DÜĞMELER AÇ/KAPA (11 Kasım 2026 — kullanıcı: "Playerbardaki fazlalık butonlar
-  // animasyonla açılıp kapanabilsin"). Gözlük · Meal · İzleme küçük bir okla gizlenip
+  // EK DÜĞMELER AÇ/KAPA (11 Kasım 2026). Gözlük · Meal · İzleme küçük bir okla gizlenip
   // açılır; tercih cihazda saklanır. Kapalıyken bunlardan biri etkinse ok üstünde nokta.
   const [ekAcik, setEkAcik] = useState(() => { try { return localStorage.getItem("vukuf-pb-ek") !== "0" } catch { return true } })
   const ekDegis = () => setEkAcik(v => { const y = !v; try { localStorage.setItem("vukuf-pb-ek", y ? "1" : "0") } catch { /* yoksay */ } return y })
@@ -502,9 +495,9 @@ export default function PlayerBar({
               satirStil={satirStil} ikonDugme={ikonDugme} degerStil={degerStil} sifirStil={sifirStil}
               kenarda={barKonum === "alt" && !barGorunur} />
           ) : (<>
-          {/* SIRA (11 Kasım 2026, kullanıcı): Kârî · Sürekli odak · Devamlı oynatma · Otomatik
+          {/* SIRA (11 Kasım 2026): Kârî · Sürekli odak · Devamlı oynatma · Otomatik
               durdurma · Otomatik gizleme · Okunan âyet görünümü · Görünüm ve konum · Hız · Ses */}
-          {/* KÂRÎ — 3 Kasım 2026 (kullanıcı: "Playerbar içine karileri alalım, hız ayarı altına") */}
+          {/* KÂRÎ — 3 Kasım 2026 (kâri seçimi oynatıcı ayarlarında) */}
           {setKariId && (
             <div style={satirStil}>
               <span style={{ ...ikonDugme, cursor: "default" }}><Music2 size={16} color={theme.accent} /></span>
@@ -858,7 +851,7 @@ export default function PlayerBar({
       }}>
         {/* Kontrol butonları */}
         {/* Önceki/sonraki de ok ile gizlenir; YER KAPLAMAYA DEVAM EDER (opaklık) → oynat,
-            durdur ve ayar düğmeleri yerinden oynamaz (11 Kasım 2026, kullanıcı isteği) */}
+            durdur ve ayar düğmeleri yerinden oynamaz (11 Kasım 2026) */}
         <button 
           onClick={oncekiAyet} 
           style={{ ...kucukButonStil(), ...ekGizliStil }} 
@@ -1003,10 +996,8 @@ function GorunumPaneli({ theme, gorunum, setGorunum, geri, konumAc, satirStil, i
 }
 
 /* ── OKUNAN ÂYET GÖRÜNÜMÜ SAYFASI (ayar kutusunun içinde, 11 Kasım 2026) ──────────
-   Kullanıcı: "…yorup yormadığına bakmak için de playerbar ayarları içinde okunan kısım
-   için görünüm ayarı bölümü ekleyip burayı düzenleriz." Değişiklik anında sayfaya yansır. */
-/* HARF RENGİ (12 Kasım 2026, kullanıcı: "'Harfleri renklendir' kısmında kullanıcı farklı renk
-   seçebilsin"). Yuvarlak renk düğmeleri: ilk üçü temanın kendi renkleri (vurgu, lügat, âyet
+   Okunan âyetin görünümünü oynatıcıdan çıkmadan denemek amaçlandı. Değişiklik anında sayfaya yansır. */
+/* HARF RENGİ (12 Kasım 2026). Yuvarlak renk düğmeleri: ilk üçü temanın kendi renkleri (vurgu, lügat, âyet
    rozeti — tema değişince onlar da değişir), sonra sabit renkler, en sonda gökkuşağı düğmesi
    dilediği rengi seçtirir (tarayıcının renk seçicisi). Seçim data/okunanGorunum.js'te. */
 const harfRenkAdi = (id) => OKUNAN_HARF_RENKLERI.find(r => r.id === id)?.ad || (id && id.startsWith("#") ? "özel renk" : "tema rengi")

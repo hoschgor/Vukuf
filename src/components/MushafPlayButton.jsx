@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import React from "react";
 
 export default function MushafPlayButton({ ac="currentColor", playing=false, size=56 }) {

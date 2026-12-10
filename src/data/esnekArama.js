@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ESNEK ARAMA (ayraç duyarsız eşleştirme)
    src/data/esnekArama.js
 
-   11 Ekim 2026, kullanıcı: "lisan-ı hâl kelimesini aramak için 'lisanıhal',
-   'lisan ı hal' veyahut 'lisan - ı hal' yazılsa da bulunabilmeli."
+   11 Ekim 2026 — "lisan-ı hâl" gibi terkipler "lisanıhal", "lisan ı hal", "lisan - ı hal" yazılınca da bulunsun.
 
    YÖNTEM: önce bildik arama (katlanmış alt dizi). Bulunamazsa AYRAÇLAR
    (boşluk, tire çeşitleri, kesme/hemze işaretleri, birleşik aksan ve Arapça
@@ -15,9 +16,7 @@
    Katlama UZUNLUK KORUYAN olmalı: bulunan yer orijinal satırdaki konumdur,
    önizleme ve vurgu ona göre yapılıyor.
 
-   NOKTALAMA (17 Kasım 2026, kullanıcı: "metin içi arama ya da genel arama işleminde, ',' -
-   '.' - '-' gibi işaretleri görmezden gelebilelim, ararken, ',' yerine boşluk bırakılabiliyor
-   ve tam bir arama gibi çalıştığı için bulamayabiliyor."): virgül, nokta, noktalı virgül, iki
+   NOKTALAMA (17 Kasım 2026 — noktalama farkı yüzünden sonuç bulunamaması durumu ile karşılaştık): virgül, nokta, noktalı virgül, iki
    nokta, ünlem, soru, tırnaklar, parantezler, üç nokta, eğik çizgi ve Arapça virgül / noktalı
    virgül / soru işareti de ayraç sayılır → "kalb ruh", "kalb. ruh" ↔ "kalb, ruh" eşleşir.
    Birebir (*) aramada eski davranış sürer.

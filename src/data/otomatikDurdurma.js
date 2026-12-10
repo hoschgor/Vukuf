@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — OTOMATİK DURDURMA (uyku zamanlayıcısı) — ortak sayaç
    src/data/otomatikDurdurma.js
 
-   4 Kasım 2026 — kullanıcı: "Radyo dinlemede de otomatik kapanma verelim … normal
-   okuma ekranındaki dinleme modunda da otomatik durdurma ekleyelim."
+   4 Kasım 2026 — radyo ve eserlerdeki sesli okuma için otomatik durdurma.
    Kur'ân oynatıcısındakiyle (data/oynatici.jsx → useUykuDurumu) aynı mantık, ama
    React dışında bir depo: sayaç, onu kuran ekran kapansa da sürer (radyo ve sesli
    okuma öbür ekranlarda da devam ediyor). Telefonda sayfa arka plandayken JS

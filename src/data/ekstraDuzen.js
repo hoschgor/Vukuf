@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — EKSTRALAR DÜZENİ (sıra + gizli bölümler)
    src/data/ekstraDuzen.js
 
-   11 Kasım 2026 — kullanıcı: "Ekstralar kısmına bir düzenleme simgesi butonu ekleyelim,
-   buna bastığımızda gizleme seçeneği olsun. Ana menüdeki gibi kullanacağız. Sıralamayı da
-   kullanıcı isterse değiştirebilecek."
+   11 Kasım 2026 — Ekstralar'da ana menüdeki gibi düzenleme düğmesi: bölümler gizlenir ve sıralanır.
    Depo: "vukuf-ekstralar-duzen" = { sira: [id…], gizli: [id…] }. Sayfaya sonradan yeni bir
    bölüm eklenirse kayıtlı sırada olmasa da varsayılan yerine (öncülünün arkasına) girer.
    Küçük haplar (radyo, Kur'an Dinle) Ekstralar'da gizlenir — ama kendi kartı gizliyse

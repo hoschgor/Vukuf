@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ÂYETİN KARŞILANACAĞI YER (sürüklemeli önizleme)
    src/components/OdakKonumAyari.jsx
 
-   4 Kasım 2026 — kullanıcı: "perdeye dokunmadan karşıladığı konumu varsayılan olarak biraz
-   daha aşağı alalım ve bunu ayetin karşılanacağı konum ayarı olarak kullanıcıya
-   bırakabilelim; sürüklemeli ön gösterimli bir panel ile ayarlanabilir."
+   4 Kasım 2026 — takipte okunan âyetin karşılanacağı yükseklik (varsayılan perdenin biraz altı) sürüklemeli önizlemeyle ayarlanır.
    Küçük bir telefon önizlemesi: üstte perde (durum çubuğu bölgesi), altta oynatıcı,
    arada satırlar. Vurgulu "âyet" şeridi parmakla yukarı/aşağı çekilir (ya da alttaki
    kaydırıcıyla); bırakılan yer gözlük takibinin ve odak penceresinin okunan âyeti

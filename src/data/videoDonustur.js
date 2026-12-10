@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — VİDEO DÖNÜŞTÜRÜCÜ (galeri için, cihazda)
    src/data/videoDonustur.js
 
-   13 Ekim 2026, kullanıcı: "farklı video formatları da desteklenebilmeli, geniş
-   bir skala sunmalı."
+   13 Ekim 2026 — geniş video biçimi desteği.
 
    NE YAPAR: tarayıcının doğrudan oynatamadığı (AVI, WMV, FLV, MPEG-2, bazı MKV
    ve HEVC…) ya da 150 MB'ı aşan videoları cihazda MP4'e (H.264) çevirir

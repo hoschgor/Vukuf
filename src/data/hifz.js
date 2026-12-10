@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — HIFZ MODU VERİ KATMANI
    src/data/hifz.js
 
@@ -97,7 +99,7 @@ const BOS = {
     donus: { bas: "son", sira: 0 },   // dönüşün başladığı uç + dizideki yer
     manuel: { sure: 1, bas: 1, son: 7 },   // elle yazılan sûre + âyet aralığı
     sureSira: "orijinal",  // sûre listesi: "orijinal" | "kisa" (kısadan uzuna) | "uzun" (uzundan kısaya)
-    // UYARILAR (3 Ekim 2026): kullanıcı "X gün gecikti" gibi uyarıları görmek istemeyebilir.
+    // UYARILAR (3 Ekim 2026): "X gün gecikti" gibi uyarılar kapatılabilir.
     bildirimGizle: false,  // gecikme rozetleri, panel rozeti ve yedek hatırlatması gizli
     yedekErtele: 0,        // yedek hatırlatması bu günden (bugun() sayısı) önce gösterilmez
     // ZAMANLAMA (3 Ekim 2026) — ayrıntısı aşağıda "ZAMANLAMA" bölümünde
@@ -154,15 +156,13 @@ export function ipucuAlindi(anahtar) {
 }
 
 /* ── ZAMANLAMA (3 Ekim 2026) ─────────────────────────────────────────────────
-   Kullanıcı: "zaten ezberinde olan kısımlar için tekrar gerekmez, yeni
-   ezberlenmişse gerekebilir. Kullanıcı isterse tekrar listesine alabilir;
-   isterse otomatik moddan devam eder, bugünün tekrarı otomatik oluşur."
+   Zaten ezberde olan kısımlar tekrar gerektirmez, yeni ezberlenenler gerektirebilir; istenen kısım tekrar listesine alınır ya da otomatik modda bugünün tekrarı kendiliğinden oluşur.
    Her ezberli birimin iki bağımsız bayrağı var:
      p  TAKVİMDE Mİ  — otomatik tekrar planına giriyor mu. Mushafta "Ezberledim"
         ile yeni ezberlenen → takvimde. "Ezberlediklerimi ekle" ile eklenen eski
         ezber → varsayılan takvim DIŞI (istenirse takvime alınır).
         Eski kayıtlarda alan yok → takvimde sayılır (önceki davranış).
-     l  TEKRAR LİSTEMDE — kullanıcının elle "Tekrara al" dediği; cevaplanınca
+     l  TEKRAR LİSTEMDE — elle "Tekrara al" denen; cevaplanınca
         listeden düşer. Takvimden bağımsız.
    Bugünün tekrarı = (otomatik modda) vadesi gelen takvimdekiler + listem.
    Elle modda yalnız listem. c = son cevap günü (bugün kaç tane bitti). */
@@ -258,7 +258,7 @@ export function geriAl(anahtarlar) {
 }
 
 /* ── DÜZENLEME GÜVENLİĞİ: SON DEĞİŞİKLİĞİ GERİ AL (2 Ekim 2026) ────────────
-   Kullanıcı: "ezberledikleri hatalı eklenirse diye düzenleme ve sıfırlama".
+   Hatalı eklenen ezberler için düzenleme ve sıfırlama.
    Hıfz ekranındaki her elle ekleme/çıkarma/sıfırlamadan ÖNCE birimlerin o anki
    hâli tek bir yedek yuvasına yazılıyor; "Geri al" onu geri koyuyor. Yuva
    localStorage'da — sayfadan çıkıp dönünce de geri alınabiliyor. Tek yuva:
@@ -593,7 +593,7 @@ export function gizlemeHaritasi({
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   EZBER PLANI (30 Eylül 2026) — kullanıcının tarif ettiği usuller
+   EZBER PLANI (30 Eylül 2026) — uygulanan ezber usulleri
 
    1) EZBER TERCİHİ — neyin ezberlendiği:
       • Sayfa  : bulunulan sayfa; tamamı ya da ÜST / ALT yarısı.

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // ─────────────────────────────────────────────────────────────
 // Vukuf — okuma kaydı, özel raflar ve gizli raflar (localStorage)
 // Kutuphane, Arama, KapsamSecici ve okuma ekranları paylaşır.

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useId } from "react"
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -5,8 +7,7 @@ import { useId } from "react"
    src/components/MushafYukleniyorRozeti.jsx
 
    ── 10 EKİM 2026: SÜSLEME VE KİTAP YENİLENDİ ───────────────────────────────
-   Kullanıcı: "Kenarlar süslenebilir, yuvarlağın etrafı süslenebilir; kitap kısmı
-   kötü duruyor ve çok sade kaldı." Beğendiği örnek: dört yönde kafes desenli
+   Kenarlar ve halkanın çevresi süslendi, sade kalan kitap yenilendi. Örnek alınan desen: dört yönde kafes desenli
    badem yapraklar, aralarında ince çizgi demetlerinden kıvrılan yapraklar.
    • ÇERÇEVE: çift halka + aralarında boncuk dizisi.
    • DÖRT YÖN: kafes (şebeke) desenli badem yaprak; ucu halkaya değer, geniş
@@ -90,8 +91,7 @@ export default function MushafYukleniyorRozeti({
       </defs>
 
       {/* DÖNEN HALKA (10 Ekim 2026, giriş ekranı): yalnız çift çember + boncuk
-          dizisi döner (kullanıcı: "çiçekler duracaktı, sadece ortadaki yuvarlak
-          dönecekti"). Bademler, demetler, V ve kitap yerinde. Hareket azaltma
+          dizisi döner (süsler sabit, yalnız halka döner). Bademler, demetler, V ve kitap yerinde. Hareket azaltma
           tercihi açıksa durur. */}
       {don && <style>{`
         .vk-rozet-don { transform-box: fill-box; transform-origin: center; animation: vkRozetDon ${donSure}s linear infinite; }

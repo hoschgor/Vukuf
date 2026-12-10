@@ -1,8 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — ORTAK AYAR ÖĞELERİ
    src/components/AyarOgeleri.jsx
 
-   Kullanıcı (7 Ekim 2026): "butonları daha kullanışlı yapalım, benzeri buton
-   yapılandırmasını hıfz modunda yapmıştık." Hıfz panelindeki bölünmüş düğme
+   Ayar düğmelerinin her panelde aynı ve kullanışlı olması amaçlandı (7 Ekim 2026). Hıfz panelindeki bölünmüş düğme
    (Secim) ve aç/kapa satırı (Anahtar) buraya alındı; izleme/meal ayarları ve
    görsel oluşturma paneli aynı öğeleri kullanıyor.
 
@@ -288,8 +289,7 @@ export function RenkSecici({ theme, deger, onSec, oneriler = [], sonRenkler = []
   )
 }
 
-/* SÜS RENKLERİ (13 Ekim 2026) — kullanıcı: "âyet isimleri (Arapça ve Türkçe) ve
-   rahle görselinin de rengi değiştirilebilmeli." Üç ayrı renk için üç ayrı satır
+/* SÜS RENKLERİ (13 Ekim 2026) — sûre adı (Arapça ve Türkçe), kaynak yazısı ve rahle görselinin rengini değiştirebilmek amaçlandı. Üç ayrı renk için üç ayrı satır
    yerine TEK satır: üstte hangi öğenin boyandığı (renk noktasıyla), altında
    aynı renk seçici. Otomatik = çerçevenin vurgu rengi (altın).
    degerler: { sureAdi, kaynak, rahle } (null = otomatik) · onSec(alan, renk) */

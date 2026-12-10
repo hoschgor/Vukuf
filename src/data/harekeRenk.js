@@ -1,14 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — RENKLİ HAREKE ve KELİME / KALIP RENKLENDİRME ayarları (Kur'ân-ı Kerîm)
    src/data/harekeRenk.js
 
-   15 Kasım 2026 — kullanıcı: "KuranOkuma bölümünde tema ayarlarına alt kısma renkli hareke
-   seçeneği koyalım, aktif edilirse harekeler renklendirilsin ve kullanıcı rengini
-   değiştirebilsin. Başlangıçta zıt renkli bir tema rengi verelim. Özel hareke değiştirmek
-   isteyen olursa da bunun için switch koyalım, aktif edildiğinde tüm harekeleri ayrı ayrı
-   renklendirebilsin, varsayılan başlangıç renkleri hepsinin üstte belirlediğimiz aynı zıt
-   renk olsun. Ek olarak kelime/kalıp renklendir kısmı ekleyelim, buton sonrasında kelime
-   seçilsin ve tüm mushaf içinde o kelime ile eşleşen kısımlar seçilen renkte boyansın."
+   15 Kasım 2026 — tema ayarlarında renkli hareke: başta temaya zıt tek renk; "Özel hareke" ile her hareke ayrı renk (başlangıçta hepsi o zıt renk). "Kelime/kalıp renklendir" ile seçilen kelimenin mushaftaki bütün eşleşmeleri seçilen renkte.
 
    HAREKE  "vukuf-renkli-hareke" = { acik, renk (null = temanın zıt rengi), ozel, renkler: { grup: renk|null } }
            Zıt renk: temanın lügat (vurgu) rengi — her temada yazı ve âyet no renginden ayrışan renk.
@@ -17,8 +13,7 @@
            tam      → harfleri aynı kelimeler (hareke farkı gözetilmez: ٱلْحَمْدُ = ٱلْحَمْدِ)
            harekeli → harfi harekesiyle aynı yazılan kelimeler
            iceren   → harfleri içinde bu kalıp geçen kelimeler (ör. ر ح م → رَحْمَة، ٱلرَّحِيمِ)
-           ÇOK KELİMELİ KALIP (15 Kasım 2026) — kullanıcı: "Kalıp seçmede de, birden fazla kelime
-           seçilip onay alsın, bu kalıp bitişik halde başka yerde varsa aynı renge boyasın."
+           ÇOK KELİMELİ KALIP (15 Kasım 2026) — birden çok kelime seçilip onaylanır; bitişik geçtiği her yer boyanır.
            Kuralda `parcalar: [arabic…]` (2+ kelime). Kalıp, kelimeler ARKA ARKAYA geldiğinde
            eşleşir; her kelime kuralın eşleşme biçimiyle karşılaştırılır. "İçinde geçen"de ilk
            kelime sonuyla, son kelime başıyla, aradakiler tam eşleşir (bitişik yazılış).

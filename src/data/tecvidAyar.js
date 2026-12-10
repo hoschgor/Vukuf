@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // RENKLİ TECVİD AYARI — tek kaynak (useSyncExternalStore). Mücevher panelindeki bölüm yazar,
 // MushafSayfa okur. Renkli tecvidin kendisi BAŞTA KAPALI; kuralların ilk durumu
 // TECVID_KURALLARI'ndaki `acik` alanından gelir (medd-i tabiî ve okunmayan harfler kapalı).

@@ -1,6 +1,8 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* Antalia-2 Mini 1.0.0 — PatientDesk AI, Apache-2.0 (huggingface.co/spaces/cloud0day3/antalia-mini).
    Vukuf: demodan alındı (16 Ekim 2026); src/data/vukufSesIsci.js kullanır.
-   TEK DEĞİŞİKLİK (17 Ekim 2026, kullanıcı: "şapkalı harfleri biraz az uzatıyor"): durations()
+   TEK DEĞİŞİKLİK (17 Ekim 2026 — şapkalı ünlüler kısa kalıyordu): durations()
    şapkalı ünlüleri (â, î, û) ayrıca uzatabiliyor — Engine.options.uzun_unlu = { ids, oran }.
    Verilmezse davranış demoyla birebir aynı. */
 // Antalia-2 Mini inference in the browser: four ONNX graphs and the glue between them, reproducing

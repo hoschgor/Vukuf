@@ -1,16 +1,16 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SAAT ŞERİDİ (iPhone ana ekran uygulamasında durum çubuğu)
    src/data/saatSeridi.js
 
-   5 Kasım 2026 — kullanıcı: "vercel ile yüklediğimde perde sorunu oluyor … perde
-   bazen geliyor, bazen gidiyor. Bu sebeple odaklama da karışabiliyor. Kendi
-   uygulamamızda daha rahat kontrol edebiliriz hatta kaldırabiliriz gibi bile geliyor."
+   5 Kasım 2026 — yayındaki uygulamada saat şeridi perdesinin bazen gelip bazen gitmesi durumu ile karşılaştık (odaklamayı da etkiliyordu).
    SEBEP (araştırma): Vercel değil iOS. iOS 26.1'den beri `black-translucent` ile ana
    ekrana eklenen web uygulamalarında sistem saat şeridinin üstüne bir gölge/bulanıklık
    (perde) çiziyor; sayfadan kapatılamıyor (WebKit 301994, 317153). Tek kesin çare
    şeridi opak yapmak: `default` → şerit `theme-color` ile boyanır, sayfa saatin
    ALTINDAN başlar, `env(safe-area-inset-top)` 0 olur (yerleşim kendiliğinden toparlanır).
-   Kullanıcı "Ayarlardan seçilsin" dedi:
+   Ayarlar'dan seçilir:
      "saydam" (varsayılan, eski davranış) — içerik saatin altına uzanır, perde iOS'ta
      "tema"   — perde yok, şerit tema renginde
    ⚠ iOS bu ayarı ana ekrana EKLENİRKEN saklıyor (uygulama simgesi gibi): seçim, uygulama

@@ -1,8 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    YAZI PANELİ YAPI TAŞLARI (28 Eylül 2026) — KuranOkuma ve OkumaEkrani ortak
 
-   Kullanıcı: "yazı tipi ayarlarındaki açılan paneller açılıp kapandığında rahat
-   kullanılmıyor, daha rahat bir şey yapabiliriz". Açılır bölümler (PanelAcilir)
+   Açılır bölümler (PanelAcilir)
    açılıp kapanınca panelin boyu zıplıyor, içerik kaydırılıp hizalanmak zorunda
    kalıyordu; iki bölüm arasında gidip gelmek hep "kapat → aç → kaydır" demekti.
 

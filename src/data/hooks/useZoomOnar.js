@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — KLAVYE YAKINLAŞMASINI GERİ ALMA
  *  src/data/hooks/useZoomOnar.js
  *

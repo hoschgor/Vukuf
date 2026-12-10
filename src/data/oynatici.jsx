@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — UYGULAMA GENELİ OYNATICI
    src/data/oynatici.jsx
 
-   Kullanıcı (6 Ekim 2026): "PlayerBar'daki ses ayarı kısmına devamlı oynatma
-   seçeneği; Kur'ân okuma ekranından çıkılsa da oynatıcı devam edebilsin. Bu
-   ekrandan çıkınca oynatıcı daha minimalist olsun, okumaya dönülebilsin, göz
-   yormamak için küçültülebilsin."
+   6 Ekim 2026 — oynatıcı ayarlarında devamlı oynatma: Kur'ân ekranından çıkınca ses sürer; öbür ekranlarda sade, küçültülebilir oynatıcı ve okumaya dönüş.
 
    NİÇİN BURADA: oynatıcı kancası (useAudioPlayer) eskiden KuranOkuma'nın
    içindeydi; ekrandan çıkınca bileşen sökülüyor, kancanın temizliği sesi
@@ -31,8 +30,7 @@ export function OynaticiSaglayici({ children }) {
 }
 
 /* ── OTOMATİK DURDURMA (uyku zamanlayıcısı) — 3 Kasım 2026 ─────────────────
-   Kullanıcı: "Otomatik durdurma: kullanıcı belli bir süre seçip o süre sonunda
-   oynatıcı sonlansın." Zamanlayıcı UYGULAMA KÖKÜNDE (oynatıcının yanında) tutulur:
+   Seçilen süre sonunda oynatıcı kapanır. Zamanlayıcı UYGULAMA KÖKÜNDE (oynatıcının yanında) tutulur:
    Kur'ân ekranından çıkılıp devamlı oynatmayla dinlenirken de çalışır.
    Telefonda sayfa arka plandayken JS sayaçları gecikebildiği için süre ayrıca her
    âyet değişiminde ve uygulamaya dönüldüğünde de denetlenir. Oynatıcı kapanınca
@@ -74,7 +72,7 @@ export function useOynatici() {
 }
 
 /* ── DEVAMLI OYNATMA AYARI ("vukuf-arka-calma", varsayılan AÇIK) ────────────
-   8 Ekim 2026 (kullanıcı kararı): hiç dokunulmamışsa (anahtar yok) açık sayılır;
+   8 Ekim 2026: hiç dokunulmamışsa (anahtar yok) açık sayılır;
    PlayerBar'dan kapatılırsa "0" yazılı kalır. */
 const ARKA_ANAHTAR = "vukuf-arka-calma"
 const aboneler = new Set()

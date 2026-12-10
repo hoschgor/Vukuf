@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DEPOLAMA GÖRÜNÜMÜ (Ayarlar → Veriler → Depolama)
    src/components/DepolamaGorunumu.jsx
 
-   11 Ekim 2026, kullanıcı: "kısımların harcadığı belleği ve en son da toplam
-   bellek ve ayrılan bellek aynı şekilde gösterilsin; Geçmiş'in yeri görünsün."
+   11 Ekim 2026 — her kısmın kapladığı yer, toplam ve ayrılan alan aynı düzende; Geçmiş'in yeri de görünür.
 
    DÜZEN:
      1) Üstte kullanılan toplam (büyük rakam) + ayrılan yerin yüzde kaçı + ince çubuk

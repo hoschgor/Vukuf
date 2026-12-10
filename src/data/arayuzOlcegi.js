@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DÜĞME BOYUTU (ortak ölçek ayarları)
    src/data/arayuzOlcegi.js
 
-   17 Kasım 2026 — kullanıcı: "Devamlı oynatma butonları ya da menü butonları vs için boyut
-   ayarı yapılabilsin, ana menüden değiştirilsin, rahat tıklanabilir olmalı ve ekranı
-   kaplamamalı. Web sürümü için daha da büyük olabilir, ekranda zaten küçük kalıyor."
+   17 Kasım 2026 — yüzen düğmelerin (devamlı oynatma, menü vb.) boyutu ana menüden ayarlanır: rahat dokunulsun, ekranı kaplamasın; web'de varsayılan daha büyük.
 
    İki ölçek, ikisi de Ayarlar → Düğme boyutu'ndan değişir (cihazda saklanır):
    • HAP ÖLÇEĞİ ("vukuf-hap-olcegi") — yüzen haplar: mini oynatıcı, radyo, Kur'ân dinle,

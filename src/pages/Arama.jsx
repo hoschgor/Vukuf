@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { Search, X, BookOpen, ChevronRight, ChevronLeft, Loader, SlidersHorizontal, Asterisk, History } from "lucide-react"

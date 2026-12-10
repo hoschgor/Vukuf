@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — EKSTRALAR SES DÜĞMESİ (radyo + Kur'an Dinle)
    src/components/EkstraSesDugmesi.jsx
 
-   13 Kasım 2026 — kullanıcı: "Ekstralar bölümünde çalan kısımlar için de ses butonu
-   gerekiyor." Yuvarlak düğme (çağıranın düğme biçimiyle); dokununca hemen yanında küçük
+   13 Kasım 2026 — Ekstralar'da çalan kısımlar için ses düğmesi. Yuvarlak düğme (çağıranın düğme biçimiyle); dokununca hemen yanında küçük
    bir ses kutusu açılır: susturma düğmesi + kaydırıcı + yüzde. Düzey radyo ve Kur'an
    Dinle'de ortak (data/ekstraSes.js). Ses düzeyinin yazılamadığı cihazlarda (iPhone)
    kutuda yalnız susturma var; düzey cihazın ses tuşlarıyla ayarlanır.

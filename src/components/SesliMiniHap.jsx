@@ -1,16 +1,16 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SESLİ OKUMA KÜÇÜK HAPI (okuma ekranı DIŞINDA)
    src/components/SesliMiniHap.jsx
 
-   17 Ekim 2026, kullanıcı: "Buraya da ses arttırma düğmesi ve sürekli oynatma ayarı
-   ekleyelim." Sesli okumada "Devamlı okuma" açıksa okuma ekranından çıkınca okuma
+   17 Ekim 2026 — sesli okumada ses düğmesi ve devamlı okuma. Sesli okumada "Devamlı okuma" açıksa okuma ekranından çıkınca okuma
    sürer; o sırada öbür ekranlarda bu küçük hap görünür (Kur'ân oynatıcısının
    MiniOynatici'si gibi):  [▶/❚❚]  Kitap adı · Sesli okuma  [📖 okumaya dön]  [■ durdur]
    • Yalnız okuma SÜRERKEN ve sesli okuma denetimi (SesliOkumaKontrol) AÇIK DEĞİLKEN.
    • "Okumaya dön": kitap açılır, denetim kendiliğinden açılıp süren okumaya bağlanır.
    • Sürüklenebilir; yeri "vukuf-hap-konum-sesli-mini"de saklanır (useHapKonumu).
-   • KÜÇÜK hâl (17 Ekim 2026, kullanıcı: "Devamlı oynatmayı da küçük modda verebilelim,
-     KuranOkuma için olan çok güzeldi … normal eserler için farklı bir şey çizerek"):
+   • KÜÇÜK hâl (17 Ekim 2026 — Kur'ân oynatıcısındaki küçük hâlin eserlere özgü çizimi):
      Kur'ân'daki şemse yerine RAHLE ÜSTÜNDE AÇIK KİTAP (KitapAmblem). ⌄ ile ya da
      10 sn dokunulmazsa küçülür; dokununca açılır; hâl "vukuf-sesli-mini-kucuk"te.
    MiniOynatici içinden çizilir (App.jsx'e dokunmadan).
@@ -26,8 +26,7 @@ import { useHapKonumu } from "./DonusDugmesi"
 import { zamanlayiciOlustur, useZamanlayici } from "../data/otomatikDurdurma"
 import { UykuRozeti } from "./OtomatikDurdurmaSecici"
 
-/* OTOMATİK DURDURMA (4 Kasım 2026, kullanıcı: "normal okuma ekranındaki dinleme
-   modunda da otomatik durdurma ekleyelim") — sayaç burada, modül düzeyinde: bu dosya
+/* OTOMATİK DURDURMA (4 Kasım 2026) — sayaç burada, modül düzeyinde: bu dosya
    uygulamanın her ekranında yüklü olduğu için okuma ekranından çıkılınca (devamlı
    okuma) da sürer. Seçici sesli okuma ayarlarında (SesliOkumaKontrol ⚙). Okuma
    kendiliğinden biterse ya da elle durdurulursa sayaç iptal olur; her durum
@@ -208,7 +207,7 @@ function Hap({ d, kitapta }) {
             {uyku.bitis && <> · <UykuRozeti theme={theme} bitis={uyku.bitis} /></>}
           </span>
         </span>
-{/* DÜĞME GRUBU (18 Kasım 2026, kullanıcı: "Buton boyutları ekranın dışına çıkarsa satır olarak artabilir"): hap
+{/* DÜĞME GRUBU (18 Kasım 2026 — büyük düğme boyutunda taşma olmasın): hap
             ekrana sığmazsa düğmeler alt satıra iner (ortalı), başlık üst satırı doldurur */}
         <div style={{ display: "flex", alignItems: "center", gap: "2px", flexWrap: "wrap", justifyContent: "center", margin: "0 auto", maxWidth: "100%" }}>
         <button onClick={() => odakAc("sesli")} aria-label="Odak — okunan cümleler" title="Odak — okunan cümleleri göster" style={yuvarlak(false)}>

@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — NAMAZ & HATİM TAKİBİ (veri)
    src/data/takip.js
 
-   4 Kasım 2026 — kullanıcı: "En alta Namaz & Hatim kontrolü ya da takibi kısmı açıp,
-   kaza namazları, günlük namazlar için ve hatim takibi ya da planı için bir bölüm
-   yapabiliriz. Hatim için grup ile seçeneği oluşturup, cüz dağıtma vs işlemi
-   yapılabilir, tabii zamanlama seçeneği de sunulur. Başlangıç - bitiş zamanı vs."
+   4 Kasım 2026 — günlük ve kaza namazı takibi ile hatim planı (grupla cüz dağıtma, başlangıç–bitiş zamanı).
    Grup hatmi için seçilen yol: BAĞLANTIYLA, SUNUCUSUZ.
      • Grubu kuran kişi grubu kendi cihazında tutar (vukuf-hatim-gruplar).
      • Her katılımcıya kendi cüzlerinin bağlantısı gider: ?hg=<veri>  (davet)

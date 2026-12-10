@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ÜZERİNE GELİNCE BELİREN GÖZ (gizle/göster) — ortak stil
    src/components/gozUzerine.js
 
-   11 Kasım 2026 — kullanıcı: "web için gizleme için kullandığımız göz simgesini hover
-   efekti ile verelim, nasılsa PC'de yorulmaz. Ana menüde de bu şekilde yapabiliriz."
+   11 Kasım 2026 — farelı cihazlarda gizleme gözü üzerine gelince görünür (ana menüde de).
    Düzenleme kipinde (Kitaplık, Ekstralar) gizleme kipi kapalıyken de fareli cihazlarda
    satırın / rafın üzerine gelince göz belirir. Dokunmatikte hiç görünmez — orada araç
    çubuğundaki göz düğmesi gizleme kipini açar.

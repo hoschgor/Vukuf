@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — GALERİM (slayt gösterisi düzenleyicisi)
    src/components/GaleriDuzenleyici.jsx
 
-   13 Ekim 2026, kullanıcı: "Slayt gösterisi için olan resimler fazla ise ekranda
-   çok yer kaplıyor. Bir seçenek gibi sunalım; seçenek aktif olduğunda resimleri
-   düzenlemek için bir düğme olsun, çok fazla düğme olmadan. Video da eklenebilsin
-   (sesi kullanılmadan arka plan olarak); video ve resim birlikte kullanılabilsin,
+   13 Ekim 2026 — slayt resimleri çok olunca ekranda fazla yer kaplıyordu. Seçenek açıkken tek düğmeyle açılan düzenleyici; video da eklenebilir (sessiz, arka plan), resimle birlikte kullanılabilir,
    sırası düzenlenebilsin. Bütün düzenleme o kısım açıkken yapılsın."
 
    PARÇALAR (izleme modu ayarları ve görsel oluşturma ortak kullanır):
@@ -283,8 +282,7 @@ export default function GaleriDuzenleyici({ acik, kapat, theme, isMobile, baglam
   const [geriAl, setGeriAl] = useState(null)       // { id, sira } — kaldırılan, henüz silinmeyen
   const geriAlRef = useRef(null)
   const zamanRef = useRef(null)
-  // TÜMÜNÜ KALDIR (13 Ekim 2026, kullanıcı: "eklenen görsel ya da videoları tek seferde
-  // uyarı ile silebilmeliyiz"). Önce onay penceresi; onaylanınca dosyalar cihazdan
+  // TÜMÜNÜ KALDIR (13 Ekim 2026 — eklenenlerin hepsini uyarıyla tek seferde silmek). Önce onay penceresi; onaylanınca dosyalar cihazdan
   // hemen silinir (yer açılır). Tek tek kaldırmadaki "Geri al" burada yok — uyarı bunu söyler.
   const [tumOnay, setTumOnay] = useState(false)
   const [siliniyor, setSiliniyor] = useState(false)

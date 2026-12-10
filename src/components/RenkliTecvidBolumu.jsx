@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // RENKLİ TECVİD — Mücevher ("İşaretler ve Tecvid") panelindeki ayrı bölüm.
 // Ana anahtar BAŞTA KAPALI. Her kuralın kendi anahtarı ve örneği var; örnekler Diyanet
 // mushafının KENDİ metninden alındı (âyet numarasıyla) ve aynı kural motoruyla boyanıyor —

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — İZLEME MODU (tam ekran)
    src/components/IzlemeModu.jsx
 
@@ -66,7 +68,7 @@ export default function IzlemeModu({
   const aktif = player?.aktifAyet || null
   const caliyor = player?.durum === "caliyor"
 
-  /* SES (13 Kasım 2026) — kullanıcı: "İzleme moduna ses butonu da ekleyelim." Oynatıcının
+  /* SES (13 Kasım 2026) — izleme moduna ses düğmesi. Oynatıcının
      ses seviyesini kullanır (PlayerBar'daki ses kutusu ile aynı): susturunca önceki seviye
      hatırlanır, tekrar açınca ona dönülür. Seviye ortak olduğu için çıkınca da korunur. */
   const ses = typeof player?.ses === "number" ? player.ses : 1
@@ -74,7 +76,7 @@ export default function IzlemeModu({
   useEffect(() => { if (ses > 0) oncekiSesRef.current = ses }, [ses])
   const sesDegistir = () => player?.sesAyarla?.(ses === 0 ? (oncekiSesRef.current || 1) : 0)
   const SesIkon = ses === 0 ? VolumeX : ses < 0.5 ? Volume1 : Volume2
-  /* 13 Kasım 2026 — kullanıcı: "izleme modundaki ses butonu ile ses kısılabilmeli de."
+  /* 13 Kasım 2026 — yalnız susturma değil, ses düzeyi de ayarlanabilsin.
      Ses düğmesi artık küçük bir ses kutusu açıyor: susturma düğmesi + kaydırıcı + yüzde.
      Kutu açıkken düğmeler solmuyor; düğmeler gizlenince kutu da kapanıyor. */
   const [sesKutusu, setSesKutusu] = useState(false)
@@ -277,7 +279,7 @@ export default function IzlemeModu({
         if (sl.bas < 0) sl.bas = t
         // RESİM: süre kipinde süre dolunca, âyet kipinde YENİ ÂYETTE (bayrak) sıradakine.
         // Geçiş sürerken âyet değişirse bayrak bekler, geçiş bitince uygulanır.
-        // VİDEO (13 Ekim 2026, kullanıcının tarifi): iki kipte de BİR KEZ sonuna kadar
+        // VİDEO (13 Ekim 2026): iki kipte de BİR KEZ sonuna kadar
         // oynar ve BİTTİĞİ ANDA (âyetin ortası da olsa) sıradakine geçilir; video
         // sürerken gelen âyet değişimleri sayılmaz. Başa sarmaz (loop kapalı).
         // "Âyetle değişsin" seçiliyse eski davranış: her âyette geçer, kaldığı yerden sürer.
@@ -316,8 +318,7 @@ export default function IzlemeModu({
 
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"
       ctx.fillStyle = "#0a0d14"; ctx.fillRect(0, 0, W, H)
-      // VİDEO HAREKETİ (13 Ekim 2026, kullanıcı: "videolar hareketsiz istenebilir, çeken
-      // kişi zaten hareket ettiriyor"): varsayılan SABİT; "resim" seçiliyse resimlerle aynı.
+      // VİDEO HAREKETİ (13 Ekim 2026 — videolar zaten hareketli çekildiği için): varsayılan SABİT; "resim" seçiliyse resimlerle aynı.
       // VİDEO YERLEŞİMİ: video sabitken ya da sığdırılırken (yön farkı) videoCiz çizer;
       // sığdırılmış videoya kamera hareketi uygulanmaz (bulanık zemin kayardı).
       const ciz = (i) => () => {

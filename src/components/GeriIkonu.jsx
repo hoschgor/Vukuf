@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — GERİ (KİTAPLIĞA DÖN) İKONU
    src/components/GeriIkonu.jsx
@@ -7,7 +9,7 @@
 
    ── NİÇİN OK DEĞİL DE RAF + OK ────────────────────────────────────────────
    Düğme her iki ekranda da KİTAPLIĞA dönüyor, "bir önceki sayfaya" değil. Düz
-   bir sola ok bunu söylemiyor; kullanıcı da "Kitaplık ve ok çizebiliriz" dedi.
+   bir sola ok bunu söylemiyor; bu yüzden kitaplık ve ok birlikte çizildi.
    Soldaki köşeli ayraç, Kitaplık başlığındaki raf motifinin aynısı (üst/alt
    raf + sol dikme), içinde iki dolu kitap. Ok rafın İÇİNE doğru giriyor: "rafa dön".
 
@@ -38,7 +40,7 @@ export default function GeriIkonu({ boyut, size = 17 }) {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      // translateY(1px) + scale(1.04): kullanıcının elle yaptığı son ince ayar.
+      // translateY(1px) + scale(1.04): elle yapılan son ince ayar.
       // Simge lucide komşularının yanında bir tık küçük ve yüksek duruyordu;
       // ölçüm bandın içinde çıksa da göz farkı görüyordu. Bu, çizimi değiştirmeden
       // yalnız boyamayı kaydırdığı için düğme kutusunu ve satır genişliğini

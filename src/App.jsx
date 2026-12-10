@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useState, lazy, Suspense, Component } from "react"
 import IpucuKatmani from "./components/IpucuKatmani"
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom"
@@ -134,8 +136,7 @@ export default function App() {
   const navigate = useNavigate()
 
   /* ── PAYLAŞILAN BAĞLANTI (18 Ekim 2026) ───────────────────────────────────
-     Kullanıcı: "Bağlantı önce ana sayfayı açacak, ana sayfadan kurulan bir köprüye
-     gider gibi seçilen bölüme gidilip açılacak." Adres ?k=… (eser) ya da ?a=… (âyet)
+     Bağlantının önce ana sayfayı açıp oradan köprüyle gider gibi seçilen bölüme geçmesi amaçlandı. Adres ?k=… (eser) ya da ?a=… (âyet)
      taşıyorsa: sorgu adres çubuğundan silinir (yenileyince tekrar gitmesin), ana
      sayfada kısa bir "Paylaşılan bölüm açılıyor" kartı görünür, sonra o ekrana
      geçilir — Arama sonucuna gider gibi (data/paylasim.js). Giriş animasyonu açıksa
@@ -175,8 +176,7 @@ export default function App() {
   }, [])
   useEffect(() => {
     if (!girisVar) return
-    // 10 Ekim 2026: 2 → 3,2 sn (çerçeve, köşebentler ve dallar sırayla belirebilsin;
-    // kullanıcı: "süre kısa, dallar tam oturmuyor"). Dokununca hemen geçilebilir.
+    // 10 Ekim 2026: 2 → 3,2 sn (çerçeve, köşebentler ve dallar sırayla belirebilsin; 2 sn'de dallar tam oturmuyordu). Dokununca hemen geçilebilir.
     // Paylaşılan bağlantıyla açılışta kısa (1 sn): kişi bir an önce paylaşılan yere geçsin
     const gor = paylasim ? 1000 : 3200
     const t1 = setTimeout(() => setGirisSoluyor(true), gor)    // 3,2 sn görün

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SERVİS İŞÇİSİ
    public/sw.js        (site kökünden servis edilmeli: kapsamı tüm origin)
@@ -35,7 +37,7 @@
      de çalışır ama eski varlıklar önbellekte birikir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const SURUM = "11-12-2026-3"
+const SURUM = "11-12-2026-4"
 
 const KABUK = `vukuf-kabuk-${SURUM}`
 const VARLIK = `vukuf-varlik-${SURUM}`
@@ -54,13 +56,9 @@ const SES = "vukuf-ses"            // SÜRÜMSÜZ ve AYRI — aşağıdaki nota 
 const VERI_DESENI = /\.(json|ttf|otf|woff2?|png|jpe?g|webp|avif|gif|svg|ico)$/i
 
 /* ── YÖNLENDİRME TUZAĞI ───────────────────────────────────────────────────
-   Sunucu `/` için yönlendirme yapıyorsa (nginx/Netlify/Vercel çok yapar) gelen
-   yanıtın `redirected` bayrağı true olur. Böyle bir yanıt önbelleğe konup sonra
-   bir GEZİNME isteğine verilirse tarayıcı onu reddeder:
-     "a redirected response was used for a request whose redirect mode is not follow"
-   Sonuç: soğuk açılışta BEYAZ EKRAN — ama uygulama zaten açıkken her şey
-   çalışmaya devam eder, çünkü gezinme isteği hiç olmaz. Kullanıcının tarif
-   ettiği belirti tam olarak budur. Çözüm: bayrağı taşımayan yeni bir yanıt kur. */
+   Sunucu "/" için yönlendirme yapıyorsa yanıtın `redirected` bayrağı true olur; böyle bir yanıt
+   önbellekten bir GEZİNME isteğine verilirse tarayıcı reddeder ve soğuk açılışta beyaz ekran
+   kalır (uygulama açıkken sorun görünmez). Çözüm: bayrağı taşımayan yeni bir yanıt kurmak. */
 async function yonlendirmesiz(y) {
   if (!y || !y.redirected) return y
   const govde = await y.blob()
@@ -387,18 +385,14 @@ self.addEventListener("message", (olay) => {
     if (olay.ports && olay.ports[0]) olay.ports[0].postMessage({ surum: SURUM })
     return
   }
-  /* TOPLU İNDİRME — GÜVENLİ SÜRÜM (18 Kasım 2026, kullanıcı: "Kitap indirme işlemi yaparken fazla
-     hızlı indiği ya da farklı bir sebeple uygulama çöküp yeniden başlıyor, daha güvenli bir yol
-     bulmalıyız.")
-     • TEK KUYRUK: ikinci bir ON_YUKLE yeni bir döngü başlatmaz, kuyruğa eklenir (iki döngü aynı
-       anda ağı ve belleği zorlamaz).
-     • ÖNCEDEN İNMİŞ DOSYA ATLANIR (zorla: false): yarıda kalan indirme yeniden başlatılınca
-       baştan inmez, kaldığı yerden sürer. Varlık `keys()` ile bakılır — gövde okunmaz
-       (WebKit'te match() gövdeyi belleğe alır).
-     • GÖVDE KOPYALANMAZ: put(a, y) — eskiden y.clone() ile okunmayan kopya bellekte tamponlanıyordu.
-     • DOSYALAR ARASI SOLUK (60 ms) ve SEYREK BİLDİRİM (en çok ~400 ms'de bir + son): sayfa her
-       dosyada yeniden çizilip önbelleği taramıyor. Bildirim, inen dosyaların boyunu da taşıyor
-       (boyutlar: { adres: bayt }) → sayfa önbelleği taramadan sayacı günceller. */
+  /* TOPLU İNDİRME — GÜVENLİ SÜRÜM (18 Kasım 2026): kitap indirirken uygulamanın çöküp yeniden
+     başlaması durumu ile karşılaştık; ağı ve belleği yormayan bir yol amaçlandı.
+     • TEK KUYRUK: ikinci bir ON_YUKLE yeni döngü başlatmaz, kuyruğa eklenir.
+     • ÖNCEDEN İNMİŞ DOSYA ATLANIR (zorla: false): yarıda kalan indirme kaldığı yerden sürer.
+       Varlık keys() ile bakılır (WebKit'te match() gövdeyi belleğe alıyor).
+     • GÖVDE KOPYALANMAZ: put(a, y) — clone() okunmayan kopyayı bellekte tamponluyordu.
+     • DOSYALAR ARASI SOLUK (60 ms) ve SEYREK BİLDİRİM (~400 ms'de bir + son); bildirim inen
+       dosyaların boyunu da taşır (boyutlar: { adres: bayt }), sayfa önbelleği taramaz. */
   if (veri.tip === "ON_YUKLE" && Array.isArray(veri.adresler)) {
     // kimlik: sayfanın hangi indirmeyi dinlediği (kuyruktaki işlerin bildirimleri karışmasın)
     const is = { adresler: veri.adresler.slice(), zorla: !!veri.zorla, kimlik: veri.kimlik || null }

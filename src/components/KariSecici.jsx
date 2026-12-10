@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState } from "react"
 import { Music2, ChevronDown, Check } from "lucide-react"
 import { KARILAR } from "../data/hooks/useAudioPlayer"

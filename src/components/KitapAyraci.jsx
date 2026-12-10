@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 export default function KitapAyraci({ kayit, theme, onTikla, vurgulu = false }) {
   if (!kayit) return null
 

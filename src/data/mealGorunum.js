@@ -1,13 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — MEALİN MUSHAFTAKİ YERİ (Kur'ân-ı Kerîm · Ayarlar → Meal)
    src/data/mealGorunum.js
 
-   15 Kasım 2026 — kullanıcı: "Meal seçeneklerine kelime meali aktif ise, altında farklı bir
-   switch açılsın, altında ve gizli. Ayet mealinde de aynı şekilde altında ve gizli seçenekleri
-   bulunsun. Altında seçilirse, âyet meali için ayet ve meal sıra sıra olacak şekilde
-   gösterilsin, kelime meali için altında seçilirse de, arapça kısmın hemen altında türkçe
-   anlamı da görüntülensin, Kelime meali için altında ifadesi seçiliyse, kelimeleri farklı
-   renklendir switch i de aktif edilsin … renklendirme rastgele olacak."
+   15 Kasım 2026 — kelime ve âyet mealinde "altında" / "gizli" seçimi: altında seçilince âyet ile meali sıra sıra, kelime anlamı Arapçanın hemen altında; kelime mealinde isteğe bağlı rastgele renklendirme.
 
    "vukuf-meal-gorunum" = { kelime: "gizli"|"altinda", ayet: "gizli"|"altinda", renkli, tohum }
      gizli   → eskisi gibi: meal dokununca açılan balonda
@@ -15,10 +12,7 @@
      renkli  → (yalnız kelime "altinda"yken) kelimeler ve anlamları rastgele renklerde;
                `tohum` anahtar her açılışta yenilenir → her seferinde başka bir dağılım,
                ama açık kaldıkça (sayfa çevirince, yeniden çizilince) renkler sabit.
-   15 Kasım 2026 (2) — kullanıcı: "Kelime meali açıksa morfoloji bilgisi için de switch koyalım,
-   switch kapalıysa kelimeye tıklandığında bir işlem yapmaması gerek, zaten meal kısmı altında
-   olacak … Ayet meali için de renklendir seçeneği koyalım, arapça ve meal ayetin tamamı aynı
-   rastgele renge boyanabilir."
+   15 Kasım 2026 (2) — morfoloji anahtarı (kapalıyken kelimeye dokunmak bir şey açmaz); âyet mealinde Arapça ve meal aynı rastgele renge boyanabilir.
      morfoloji  → kelime penceresinde fiil çekimi (şahıs · sayı · cins · kip · çatı). Kelime
                   anlamı ALTINDAYKEN kapalıysa kelimeye dokunmak hiçbir şey açmaz (anlam zaten
                   görünüyor); gizli kipte pencere yine açılır, yalnız çekim satırı çıkmaz.

@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KAYDIRMA MENÜSÜ (otomatik kaydırma açıkken, ekranın altında)
    src/components/KaydirmaMenusu.jsx
 
-   16 Kasım 2026 — kullanıcı: "herhangi bir yere basıldığında … alt kısımda kaydırma menüsü
-   açılsın, hız seçimi rakam girilerek ya da sürüklenebilen şekilde olsun … modu kapamak için,
-   kaydırma menüsü üzerine çarpı işareti koyalım, rahat görülebilir olsun."
+   16 Kasım 2026 — otomatik kaydırmada ekrana dokununca altta açılan menü: hız sürgüyle ya da rakamla seçilir, belirgin bir çarpıyla mod kapanır.
    İçerik: hız sürgüsü (1–70, sürüklenir) + rakam kutusu (yazılarak) + belirgin çarpı (modu
    kapatır). Bir süre dokunulmazsa kendiliğinden gizlenir; okuma alanına dokunmak da açar/kapatır.
    Kullanan: KuranOkuma, OkumaEkrani (motor: data/hooks/useOtoKaydirma.js).
@@ -56,8 +56,7 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
   const px = (n) => `${Math.round(n * olcek)}px`
   const yuzde = ((hiz - OTO_EN_AZ) / (OTO_EN_COK - OTO_EN_AZ)) * 100
   const uygula = () => { const v = otoHizSinirla(yazi); setHiz(v); setYazi(String(v)) }
-  /* İKİ SATIR (18 Kasım 2026, kullanıcı: "Buton boyutları ekranın dışına çıkarsa satır olarak
-     artabilir şekilde ayarlayalım"): büyük arayüz ölçeğinde düğmeler ve rakam kutusu sığıp sürgüye
+  /* İKİ SATIR (18 Kasım 2026 — büyük arayüz ölçeğinde düğmeler ekrandan taşıyordu): büyük arayüz ölçeğinde düğmeler ve rakam kutusu sığıp sürgüye
      rahat bir yer kalmıyorsa sürgü alt satıra, tam genişliğe iner. */
   const en = Math.min(440 * olcek, (typeof window !== "undefined" ? window.innerWidth : 440) - 24)
   const gerek = ((setEtkilesim ? 3 : 2) * 38 + 48 + 22 + (setEtkilesim ? 4 : 3) * 10) * olcek + 140

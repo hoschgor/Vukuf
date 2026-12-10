@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useRef, useState, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft } from "lucide-react"
@@ -44,8 +46,7 @@ import { useHapGorunum } from "../data/hapGorunum"
 
 /* ── ÜST ÇENTİK EK PAYI — TEK AYAR NOKTASI ──────────────────────────────────
    `env(safe-area-inset-top)` cihazın bildirdiği çentik payıdır; içerik tam o
-   çizgide başlar ve görsel olarak saate "yapışık" durur. Kullanıcı birkaç
-   piksel daha nefes istedi. Bu sayı o nefes payı:
+   çizgide başlar ve görsel olarak saate "yapışık" durur. Saatle bar arasında birkaç piksel nefes payı amaçlandı; bu sayı o pay:
      BÜYÜT → bar ve içindekiler AŞAĞI iner · KÜÇÜLT → yukarı çıkar · 0 → eski hâl
    Çentiksiz cihazlarda env() 0 döner; orada da bu pay kadar boşluk kalır, o
    yüzden abartılmamalı.
@@ -112,10 +113,7 @@ export default function Navbar() {
   // Ayarlar paneli de akordiyon: aynı anda tek bölüm açık, panel kısa kalıyor.
   // TEMA varsayılan olarak açık — en sık dokunulan yer orası.
   const [acikBolum, setAcikBolum] = useState("tema")
-  /* YATAY AYARLAR (11 Kasım 2026) — kullanıcı: "yatay format kullanılırken camiyi ve tema
-     bilgilerini aynı boyutta sola alıp diğer ögeleri sağ tarafa alabiliriz; herhangi bir ayar
-     seçildiğinde ayar öne gelir ve içeriği açılır. Mobilde yatayda da bu kısım küçültülüp
-     uygun şekilde sığdırılabilir." Yatay ve yeterince genişse (≥700 px): solda cami önizlemesi
+  /* YATAY AYARLAR (11 Kasım 2026) — yatay ekranda cami ve tema bilgisi solda, öbür öğeler sağda; seçilen ayar öne gelip açılır. Mobil yatayda küçültülerek sığdırılır. Yatay ve yeterince genişse (≥700 px): solda cami önizlemesi
      sabit (yapışkan), sağda bölümler; açılan bölüm sağ sütunun başına geçer (CSS order) ve
      sütun başa kayar. Telefon yatayda cami ekran boyuna göre küçülür. Dikeyde hiçbir şey değişmez. */
   const yatayAyar = useMediaQuery("(orientation: landscape) and (min-width: 700px)")
@@ -223,9 +221,7 @@ export default function Navbar() {
       setGecmisAcik(false)
     } else setGecmisAcik(true)
   }
-  /* GEÇMİŞ ALT AYARLARI (26 Ekim 2026) — kullanıcı: "Geçmiş için ayarlar kısmında
-     Okunan sayfalar ayarı açılıp kapanabilsin, bir de sadece bu sayfada
-     görüntülenecek geçen süre ayarı." Yalnız Geçmiş açıkken görünür; ikisi de
+  /* GEÇMİŞ ALT AYARLARI (26 Ekim 2026) — Geçmiş'te "Okunan sayfalar" ve yalnız o sayfada görünen "Geçen süre" açılıp kapanabilir. Yalnız Geçmiş açıkken görünür; ikisi de
      varsayılan açık. Ayrıntı: data/gecmis.js (OKUNAN_SAYFA_AYAR, GECEN_SURE_AYAR) */
   const [okunanSayfaAyar, setOkunanSayfaAyar] = useGecmisBayragi(OKUNAN_SAYFA_AYAR)
   const [gecenSureAyar, setGecenSureAyar] = useGecmisBayragi(GECEN_SURE_AYAR)

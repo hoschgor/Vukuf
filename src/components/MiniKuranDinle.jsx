@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KÜÇÜK "KUR'AN DİNLE" HAPI (Ekstralar → Kur'an Dinle)
    src/components/MiniKuranDinle.jsx
@@ -175,7 +177,7 @@ function DinleHapi({ dinle, kitapta }) {
                 {uyku.bitis && <span style={{ fontSize: "10px" }}>· <UykuRozeti theme={theme} bitis={uyku.bitis} /></span>}
               </span>
             </span>
-{/* DÜĞME GRUBU (18 Kasım 2026, kullanıcı: "Buton boyutları ekranın dışına çıkarsa satır olarak artabilir"): hap
+{/* DÜĞME GRUBU (18 Kasım 2026 — büyük düğme boyutunda taşma olmasın): hap
                 ekrana sığmazsa düğmeler alt satıra iner (ortalı), başlık üst satırı doldurur */}
             <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap", justifyContent: "center", margin: "0 auto", maxWidth: "100%" }}>
             <button onClick={() => dinle.atla(1)} aria-label="Sonraki" title="Sonraki" style={yuvarlak(false)}>

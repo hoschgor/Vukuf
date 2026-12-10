@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ÖZEL RAF RESMİ SEÇİCİ
    src/components/RafResimSecici.jsx
 
-   19 Ekim 2026, kullanıcı: "Özel raflara resim eklenebilmesi için bir ayar yapalım."
-   Kararlar (kullanıcı seçti):
+   19 Ekim 2026 — özel raflara resim eklemek. Kararlar:
      • Kaynak: kısım raflarındaki HAZIR resimler + cihazdan yüklenen resim
      • Yer: kitaplık DÜZENLEME modunda özel rafın üzerindeki resim düğmesi
      • Kırpma: raf biçimli önizlemede resim sürüklenerek görünen kısım seçilir

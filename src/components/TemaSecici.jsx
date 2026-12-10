@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { Sun, Moon, Pencil, Plus, Trash2, X } from "lucide-react"
@@ -18,7 +20,7 @@ import "./yatayDuzen"
      • OkumaEkrani → tema paneli        (duzen="satir": dar, 240 px panel)
      • KuranOkuma → tema paneli         (duzen="satir")
 
-   Kullanıcı kararı: "çoğu uygulama bu kartları kullanıyor, bize özgü olmalı".
+   Yaygın tema kartları yerine uygulamaya özgü bir önizleme amaçlandı.
    Beş taslaktan ikisi seçildi ve birleştirildi:
      ÜSTTE  CAMİ silüeti, ortasında MİHRAP — CANLI ÖNİZLEME — seçili temanın kendi
             renkleriyle besmele, âyet halkası, meal yerine içeriksiz çizgiler
@@ -108,8 +110,7 @@ const STIL = `
 const GECIS = "fill .35s ease, stroke .35s ease"
 
 /* ── CAMİ ÖNİZLEME ───────────────────────────────────────────────────────
-   Kullanıcı: "mihrap çok geniş oldu, üst kısmı camiye benzetip orta kısma
-   mihrap çiz; çiçekleri bölüm içlerine al". viewBox 300×262, genişliğe göre
+   Üst kısım cami, ortası mihrap; çiçekler bölümlerin içinde. viewBox 300×262, genişliğe göre
    ölçeklenir. Parçalar ve renkleri (hepsi seçili temadan):
      kubbe · yan kubbeler · kasnak pencereleri · iki kalem minare  → yüzey + vurgu
      cephe (gövde)                                                → yüzey / kenarlık
@@ -139,7 +140,7 @@ export function RozetSekli({ cx, cy, r, t }) {
 
 /* Yatık hilal (alem): ağzı SAĞ ÜSTE bakan, 45° eğik. Yerel koordinatta ağız
    +x yönünde: dış çember (0,0) R, iç çember (0.45R,0) 0.82R; iki büyük yay
-   kesişim noktalarında birleşiyor. OTURUŞ (kullanıcı örnekleriyle): hilal
+   kesişim noktalarında birleşiyor. OTURUŞ (örnek görsellere göre): hilal
    direğin TAM ÜSTÜNDE ORTALI — dış çemberin EN ALT noktası direk ucuna
    (ux,uy) değiyor; o nokta hilalin dolu sırtında kaldığı için (boynuzlar
    ağız yönünden ±54°, alt nokta ağızdan 135° uzakta) direk gövdeye girer. */
@@ -163,8 +164,7 @@ export function hilalYolu(ux, uy, R, aci = -45) {
    (çevrimdışı ilk açılış) niş boş çizgilerle kalıyor — uydurma metin yok.
    SÖZ: İmam Gazâlî, İhyâ — Kitâbü'l-İlm: ilmin fazileti bahsi (ilim kendi zatında
    lezzetlidir, bu yüzden kendisi için istenir; âhiret saadetine de vesiledir). Kısa
-   Türkçe ifadesi — birebir tercüme değil, kullanıcı doğrulayacak. Kullanıcı "ağır
-   olmasın, ümit verici olsun" dedi (önceki iki söz: "amelsiz ilim cünûndur",
+   Türkçe ifadesi — birebir tercüme değil, doğrulanmalı. Ağır değil, ümit verici bir söz seçildi (önceki iki söz: "amelsiz ilim cünûndur",
    "yüz sene ilim okusan…"). Ortadaki "saadet" lügat kelimesi, temanın lügat rengiyle. */
 const ORNEK_SURE = 2, ORNEK_AYET = 32
 let ornekAyetBellek = null   // { kelimeler: [...] } — modül ömrü boyunca bir kez
@@ -243,8 +243,7 @@ function AyiracDali({ y, t }) {
 }
 
 /* ── ÖRNEK LÜGAT KELİMESİ (11 Kasım 2026) ─────────────────────────────────
-   Kullanıcı: "'saadetine' kısmındaki 'saadet' kısmı işaretli kalsın, aynı bizdeki gibi
-   tıklanabilir olsun, bizdeki gibi pop up açılıp anlamını göstersin." Yalnız kök kelime
+   Örnek sözdeki "saadet" okuma ekranındaki gibi işaretli ve dokunulabilir; anlamı aynı pencerede açılır. Yalnız kök kelime
    işaretli (eki düz yazı); dokununca okuma ekranındaki lügat penceresinin aynısı açılır.
    Anlam uygulamanın lügatinden (data/lugat.json) — 2,5 MB olduğu için ana pakete girmesin
    diye ilk dokunuşta ayrı parça olarak yüklenir. Pencere body'ye taşınıyor (portal): alt
@@ -347,10 +346,10 @@ function CamiOnizleme({ t, ad }) {
     const el = ayetRef.current
     if (!el || !ayet) return
     // En fazla %20 küçülür — okunaklılık sınırı (ilk sürümde %62'ye kadar iniyor,
-    // kullanıcı "hiç okunmuyor" dedi). Yer darlığı artık alanı büyüterek çözülüyor.
+    // okunmuyordu). Yer darlığı artık alanı büyüterek çözülüyor.
     if (el.scrollHeight > el.clientHeight + 1 && ayetOlcek > 0.8) setAyetOlcek(o => +(o * 0.94).toFixed(3))
   })
-  // Kullanıcı: "piksel biraz artmalı, rozet de dengeli büyümeli; 2 satırdan fazla olabilir"
+  // Önizleme biraz büyüdü, rozet dengeli büyür, söz 2 satırı aşabilir.
   // SIKIŞIK (11 Kasım 2026): yatay telefonda Ayarlar'ın sol sütununda cami ekran boyuna
   // sığsın diye ~250 px'e iniyor → alt sınırlar küçülür, künye kısalır (taşmasın).
   const sikisik = k < 0.95
@@ -422,8 +421,7 @@ function CamiOnizleme({ t, ad }) {
           <rect x="116" y="222" width="68" height="4" rx="2" style={f(t.textSecondary, "none", 0, { opacity: 0.35 })} />
         </>}
 
-        {/* ÂYET · SÖZ AYIRACI — minik dal (kullanıcı: "kırmızı çizgi yerine minik
-            bir dal, tema renkleriyle; alttaki âyet meali sanılmasın"). Renk, meal
+        {/* ÂYET · SÖZ AYIRACI — minik dal (düz çizgi yerine tema renkli minik dal; alttaki söz âyet meali sanılmasın). Renk, meal
             penceresindeki dal süsüyle aynı hesaptan (dalPaleti). */}
         <AyiracDali y={AYIRAC_Y} t={t} />
 
@@ -457,7 +455,7 @@ function CamiOnizleme({ t, ad }) {
           </span>
         </div>
       )}
-      {/* Söz nişin DİBİNE yaslı (kullanıcı: "alttaki yazı en altta bitsin") —
+      {/* Söz nişin DİBİNE yaslı (söz en altta bitsin) —
           âyetle arasında süs dalı var, meal sanılmasın diye. */}
       <div style={{
         ...katman, ...yuzde(82, SOZ_UST), width: `${(136 / VB_G) * 100}%`,
@@ -541,7 +539,7 @@ function OnizlemeAlani({ theme, dar = false }) {
   return (
     <>
       {/* Önizleme panel genişliğince büyür (400 px'e kadar) — mihraptaki âyet ve
-          söz küçük ekranda da okunaklı kalsın (kullanıcı: "böyle hiç okunmuyor"). */}
+          söz küçük ekranda da okunaklı kalsın (küçükken okunmuyordu). */}
       <div className="vts-cami" style={{ maxWidth: "400px", margin: "18px auto 0", padding: "0 2px" }}>
         <CamiOnizleme t={gt} ad={gAd} />
       </div>

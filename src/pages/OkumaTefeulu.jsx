@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useMemo, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Shuffle, Loader, Sparkles } from "lucide-react"

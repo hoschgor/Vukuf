@@ -1,12 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — GEÇMİŞ (aramalar + okuma oturumları)
    src/data/gecmis.js
 
-   Kullanıcı (4 Ekim 2026): "Ana menüde ayarlara 'Geçmiş' ayarı; aktifse Okuma
-   Tefeülü'nün altında Geçmiş sayfası. Aramalar, okunan kısımlar, okuma süreleri
-   ve tarihleri kaydedilsin; işlemlere köprü kurulsun — okumada başlangıç ya da
-   bitiş seçilip oraya gidilsin. Ayar, kayıt varken kapatılırsa geçmişin
-   silineceği söylensin; kapalıyken kayıt tutulmaz."
+   4 Ekim 2026 — Ayarlar'dan açılan Geçmiş: aramalar, okunan kısımlar, süre ve tarihler; kayıtlardan okumanın başına ya da sonuna gidilir. Kayıt varken kapatılırsa silineceği bildirilir; kapalıyken kayıt tutulmaz.
 
    ── KAYIT BİÇİMİ (localStorage "vukuf-gecmis", EN YENİ BAŞTA) ───────────────
      Arama : { id, tur: "arama", z, sorgu, ayrinti? }
@@ -25,15 +23,11 @@
    2 sn'den kısa ve yerinden kıpırdamamış (yanlışlıkla açılmış) oturumlar atılır.
 
    ── OKUNAN SAYFALAR (26 Ekim 2026; 2. sürüm) ───────────────────────────────
-   Kullanıcı: "Eser içinde 00:00–23:59 arası toplam okunan sayfayı da kontrol
-   etsin … Geçmiş kısmında okunan sayfa toplamları bölümü yapılabilir."
-   1. sürüm sayfada ~10 sn durmayı sayıyordu; kullanıcı: "Sayfaları toplamıyor,
-   bugün … toplam 2 sayfa okundu olarak kalıyor" — beklenen, KAYIT TAŞIMALARININ
+   Eserde günün (00:00–23:59) okunan sayfa toplamı; Geçmiş'te toplamlar bölümü.
+   1. sürüm sayfada ~10 sn durmayı sayıyordu; toplamlar beklendiği gibi artmıyordu; beklenen, KAYIT TAŞIMALARININ
    toplamı ("2 sayfa okundu" + "1 sayfa okundu" → bugün toplam 3).
    • Kayıt "yerine koy" ile ileri taşınınca fark o günün o eser toplamına eklenir.
-   • 3. düzeltme (kullanıcı: "eser içinde birden fazla kez kayıt değişimi olduğunda
-     üst üste toplayarak ilerlemesi lazım, 10 kez değişim yapılsa da toplam
-     değişen sayfa sayısını güncellemesi gerekiyor"): her ileri taşıma toplama
+   • 3. düzeltme (her kayıt taşıması toplama eklenmeli): her ileri taşıma toplama
      EKLENİR (tekrarsız sayfa kümesi değil). "İlerlendi" denen hızlı taşımalar da
      eklenir; geri dönüşler eklenmez, düşülmez.
    • Ayrı anahtarda tutulur: localStorage "vukuf-okunan-sayfalar"
@@ -52,8 +46,8 @@ const ARAMA_BIRLESTIR = 2 * 60 * 1000     // aynı arama bu süre içinde tekrar
 
 /* ── AYAR ─────────────────────────────────────────────────────────────────── */
 const ayarAboneleri = new Set()
-/* VARSAYILAN AÇIK (8 Ekim 2026, kullanıcı kararı). Hiç dokunulmamışsa (anahtar
-   yok) açık sayılır; kullanıcı kapattıysa "0" yazılı olduğu için kapalı kalır. */
+/* VARSAYILAN AÇIK (8 Ekim 2026). Hiç dokunulmamışsa (anahtar
+   yok) açık sayılır; kapatıldıysa "0" yazılı olduğu için kapalı kalır. */
 export function gecmisAcikMi() {
   try {
     const v = localStorage.getItem(GECMIS_AYAR)
@@ -79,8 +73,7 @@ export function useGecmisAyari() {
 }
 
 /* ── GEÇMİŞ ALT AYARLARI (26 Ekim 2026) ─────────────────────────────────────
-   Kullanıcı: "Geçmiş için ayarlar kısmında Okunan sayfalar ayarı açılıp
-   kapanabilsin, bir de sadece bu sayfada görüntülenecek geçen süre ayarı."
+   "Okunan sayfalar" ve yalnız Geçmiş'te görünen "Geçen süre" açılıp kapanabilir.
    İkisi de VARSAYILAN AÇIK (anahtar yoksa açık; kapatılınca "0").
    • Okunan sayfalar: kapalıyken sayfa toplamı TUTULMAZ, bildirimde günün
      toplamı ve Geçmiş'teki sayfa bilgileri görünmez (eski toplamlar silinmez).
@@ -265,8 +258,7 @@ export function gunlukOkunanSayfa(kaynak, kitapId = null, gun = gunKodu()) {
   return v ? v.toplam : 0
 }
 /* Kayıt eski → yeni İLERİ taşındı: (yeni − eski) günün o eser toplamına EKLENİR
-   (kullanıcı: "00:00–23:59 arasında 10 kez değişim yapılsa da toplam değişen sayfa
-   sayısını güncellemesi gerekiyor"). → { once, sonra }: eklemeden önceki/sonraki toplam */
+   (gün içindeki her taşıma toplanır). → { once, sonra }: eklemeden önceki/sonraki toplam */
 export function okunanSayfaEkle(kaynak, kitapId, baslik, eski, yeni) {
   const once = gunlukOkunanSayfa(kaynak, kitapId)
   const e = Math.floor(Number(eski)), y = Math.floor(Number(yeni))
@@ -348,9 +340,7 @@ export function aralikMetni(araliklar) {
   return zincir.map(([e, y]) => `s. ${e} → ${y}`).join(", ")
 }
 
-/* GERİ AL (26 Ekim 2026, kullanıcı: "sayfa değiştiğinde kısa süreliğine geri al
-   butonu görünsün; hatalı kayıt değiştirmeye karşın yalnızca alınan kayıt
-   işlemini geri alsın"): okunanSayfaEkle'nin eklediği TEK taşıma (zamanıyla
+/* GERİ AL (26 Ekim 2026 — yanlışlıkla taşınan kaydı geri almak için): okunanSayfaEkle'nin eklediği TEK taşıma (zamanıyla
    bulunur) toplamdan çıkarılır. → silindiyse true */
 export function okunanSayfaGeriAl(kaynak, kitapId, z) {
   if (!z) return false
@@ -485,7 +475,7 @@ function oturumKapat(id) {
   if (!id) return
   const liste = gecmisOku()
   const e = liste.find(x => x.id === id)
-  // Kullanıcı: "kitap açıp kaparsam da listede görünmeli". Yalnız yanlışlıkla
+  // Açılıp kapanan kitap da listede görünsün. Yalnız yanlışlıkla
   // dokunma sayılacak kadar kısa (2 sn altı) ve hiç kıpırdamamış oturum atılır.
   if (e && (e.sure || 0) < 2 && ayniYer(e.bas, e.bitis)) {
     yaz(liste.filter(x => x.id !== id))

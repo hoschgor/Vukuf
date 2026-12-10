@@ -1,12 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ODAK (gözlük düğmesi): durum, yumuşak kaydırma, veri yükleyiciler
    src/data/odak.js
 
-   4 Kasım 2026 — kullanıcı: "Playerbardaki gözlük butonu için bir geliştirme yapalım.
-   Amacımız başka sayfadan okumaya odaklanabilmek, istersek sürekli odak açık
-   kalabilmeli, okunan ayetleri ya da yazıları ekranda gösterecek, sonraki ayet ya da
-   cümleye geçtiğinde keskin, göz yoran bir şekilde kaymak yerine yavaşça ama güzel
-   bir denge ile takip edecek."
+   4 Kasım 2026 — oynatıcıdaki gözlük: başka ekranda da okunanı göstermek, isteğe bağlı sürekli odak; sonrakine geçerken sert değil yavaş ve dengeli kayma.
    • ODAK PENCERESİ (components/OdakPenceresi.jsx) — öbür ekranlarda küçük oynatıcıdaki
      gözlükle açılır; Kur'ân'da çalan sûrenin âyetleri (Arapça + meal), sesli okumada
      okunan cümleler. Okunan öğe sakin bir kaydırmayla göz hizasına gelir.
@@ -15,8 +13,7 @@
    • EKRAN DIŞINDA (disarida, kaynak başına) — açıksa öbür ekranlarda okuma sürerken odak
      penceresi kendiliğinden açılır (kapatılırsa o okuma boyunca yeniden açılmaz).
    • yumusakKaydir — tarayıcının "smooth" kaydırması kısa ve sert; burada süre mesafeye
-     göre uzar (0,8–1,8 sn), yavaş başlayıp yavaş biten bir eğriyle ilerler; kullanıcı
-     dokunursa/kaydırırsa hemen bırakır. "Hareketi azalt" açıksa anında konumlanır.
+     göre uzar (0,8–1,8 sn), yavaş başlayıp yavaş biten bir eğriyle ilerler; dokunulursa / kaydırılırsa hemen bırakır. "Hareketi azalt" açıksa anında konumlanır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useSyncExternalStore } from "react"
@@ -28,21 +25,15 @@ export const GORUNUM_ANAHTAR = "vukuf-odak-gorunum"     // { arapca, meal }
 
 const okuSurekli = () => { try { return localStorage.getItem(SUREKLI_ANAHTAR) === "1" } catch { return false } }
 
-/* KARŞILAMA KONUMU (4 Kasım 2026) — kullanıcı: "Odaklanma tek seferde kullanıldığında
-   perdenin altında karşılayabiliyor; perdeye dokunmadan karşıladığı konumu varsayılan
-   olarak biraz daha aşağı alalım ve bunu ayetin karşılanacağı konum ayarı olarak
-   kullanıcıya bırakabilelim." Ekran yüksekliğine oran (0 üst … 1 alt).
-   DÜZELTME (4 Kasım 2026, kullanıcı: "Uzun ayetlerde çok daha yukarıda, kısa ayetlerde
-   çok daha aşağıda karşılıyor … uzun ayeti baz alıp karşılamayı ona göre ayarlamalıyız"):
+/* KARŞILAMA KONUMU (4 Kasım 2026) — tek seferlik odakta âyet perdenin altında kalabiliyordu; karşılama yüksekliği ayarlanabilir oldu. Ekran yüksekliğine oran (0 üst … 1 alt).
+   DÜZELTME (4 Kasım 2026 — uzun âyetler yukarıda, kısalar aşağıda karşılanıyordu):
    Eskiden öğenin ORTASI çizgiye geliyordu → uzun âyetin başı yukarıda, kısanınki aşağıda
    kalıyordu. Artık âyetin BAŞI her zaman bu çizgiye gelir; âyet ekrana (oynatıcıya
    kadar) sığmıyorsa sığacak kadar — en fazla perde sınırına dek — yukarı alınır.
    Mushafta âyetin bütün kelimeleri birlikte ölçülür (yalnız ilk kelime değil).
    Anlam değiştiği için yeni anahtar. Ayar: PlayerBar → Görünüm ve konum → sürüklemeli
    önizleme (components/OdakKonumAyari.jsx).
-   İKİNCİ AYAR (4 Kasım 2026, kullanıcı: "Bu şekilde de çok aşağıda karşılıyor, değeri
-   biraz düşük varsayılandan başlatmamız gerekebilir ya da − değere inebilecek şekilde
-   ayarlamak gerekebilir."): varsayılan 0,30 → 0,15; alt sınır −0,20 (âyetin başı
+   İKİNCİ AYAR (4 Kasım 2026 — hâlâ aşağıda kalıyordu): varsayılan 0,30 → 0,15; alt sınır −0,20 (âyetin başı
    ekranın üst kenarının biraz üstünde, perdenin/barın altında kalabilir). Varsayılan
    değişince eski kayıt karışmasın diye anahtar yine yenilendi. */
 const KONUM_ANAHTAR = "vukuf-odak-hiza"

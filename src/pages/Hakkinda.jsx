@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useApp } from "../AppContext"
 import { useEffect, useId, useMemo, useState } from "react"
 import { Mail, BookOpen, Globe, Headphones, Type } from "lucide-react"
@@ -8,8 +10,7 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    HAKKINDA (8 Ekim 2026)
-   Kullanıcı: "Meal penceresini bizdeki gibi yapalım, sayfayı güzelleştirelim;
-   sayfa besmele ile başlasın, sonra Hakkında yazsın."
+   Sayfa besmeleyle başlar, ardından Hakkında; âyetlerde Kur'ân ekranındaki meal penceresi.
    • Âyete dokununca Kur'ân ekranındaki MealPopup açılıyor (aynı tezhipli pencere,
      aynı konum/boyut ayarları). Aynı âyete tekrar dokununca ya da ✕ ile kapanıyor.
    • Arapça metinler ve mealleri dosyanın önceki hâlindekilerle AYNEN aynı.
@@ -19,7 +20,7 @@ const BESMELE = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّ
 const TEVFIK = "وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ"
 
 /* ── MUSHAFTAKİ GİBİ GÖRÜNÜM (8 Ekim 2026) ─────────────────────────────────
-   Kullanıcı: "Besmele yanlış görünüyor, âyet kısmı da mushaftaki gibi olmalı."
+   Besmele ve âyetlerin mushaftaki gibi görünmesi amaçlandı.
    Önce tüm Arapça `arabicHighlight` (mavi) ile tek renk yazılıyordu. Artık:
    • Kelimeler MUSHAF VERİSİNDEN (kuran-mushaf.json — Fâtiha 1 ve Hûd 88) alınıp
      mushafın kendi `MushafKelime` bileşeniyle çiziliyor: aynı yazım, aynı
@@ -292,7 +293,7 @@ export default function Hakkinda() {
         </div>
 
         {/* ── YAZI TİPİ ATFI (21 Ekim 2026) ────────────────────────────────
-           Kullanıcı: "Vukuf Fontu ile ilişkilendirildiğini de yazarız."
+           Vukuf yazı tipinin kaynağı belirtilir.
            Vukuf yazı tipi (public/fonts/Vukuf.ttf, sürüm 1.000) Scheherazade New üzerine kurulu.
            OFL 1.1 gereği: kaynağın telif sahibi ve lisansı belirtilir; "Scheherazade" ve "SIL"
            ayrılmış adlar olduğu için fontun kendi adı "Vukuf"tur, burada yalnız kaynak olarak anılır. */}
@@ -382,8 +383,7 @@ export default function Hakkinda() {
         }}>
           <MiniGul ac={ac} />
           <span>Geliştirilmeye devam ediyor</span>
-          {/* SÜRÜM + BAŞLANGIÇ TARİHİ — alt satırda (18 Ekim 2026, kullanıcı: "Vukuf v1.0.0 · 18 Mayıs
-              2026 · 1 Zilhicce 1447"). Proje klasöründeki en eski dosyalar 18 Mayıs 2026 gece
+          {/* SÜRÜM + BAŞLANGIÇ TARİHİ — alt satırda (18 Ekim 2026): "Vukuf v1.0.0 · 18 Mayıs 2026 · 1 Zilhicce 1447". Proje klasöründeki en eski dosyalar 18 Mayıs 2026 gece
               00:30–01:08 arasında oluşturulmuş; git'teki ilk kayıt 7 Haziran 2026. Hicrî karşılık
               Ümmü'l-Kurâ takvimiyle (Intl "islamic-umalqura") hesaplandı. */}
           <span style={{ flexBasis: "100%", textAlign: "center" }}>

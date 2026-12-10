@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KÜÇÜK RADYO HAPI (Ekstralar'dan açılan radyo için)
    src/components/MiniRadyo.jsx
 
-   3 Kasım 2026 — kullanıcı: "Radyolardan biri açık olduğunda devamlı oynatılabilsin;
-   devamlı oynatma efektinin benzer versiyonu, fakat görseli buraya özel olsun,
-   Ekstralar kısmından geldiği belli olsun."
+   3 Kasım 2026 — radyo başka ekranlarda da sürer; devamlı oynatma hapının radyoya özgü, Ekstralar'dan geldiği belli olan görünümü.
 
    Kur'ân'ın küçük oynatıcısıyla (MiniOynatici) aynı davranış — sürüklenebilir,
    10 sn dokunulmazsa yuvarlak düğmeye iner — ama görünüşü ayrı: yayın kulesi ve
@@ -141,7 +141,7 @@ function RadyoHapi({ radyo, kitapta }) {
                 {uyku.bitis && <span style={{ fontSize: "10px" }}>· <UykuRozeti theme={theme} bitis={uyku.bitis} /></span>}
               </span>
             </span>
-{/* DÜĞME GRUBU (18 Kasım 2026, kullanıcı: "Buton boyutları ekranın dışına çıkarsa satır olarak artabilir"): hap
+{/* DÜĞME GRUBU (18 Kasım 2026 — büyük düğme boyutunda taşma olmasın): hap
                 ekrana sığmazsa düğmeler alt satıra iner (ortalı), başlık üst satırı doldurur */}
             <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap", justifyContent: "center", margin: "0 auto", maxWidth: "100%" }}>
             {/* Ses düzeyi — Kur'an Dinle ile ortak (13 Kasım 2026) */}

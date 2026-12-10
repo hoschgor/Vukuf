@@ -1,8 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DÖNME TEŞHİSİ (GEÇİCİ)
    src/data/donmeTeshis.js
 
-   Kullanıcı: "yatay-dikey dönme yavaş; çalma olmadan bile". Tahminle düzeltme
+   Ekran dönmesinin (çalma olmadan da) yavaş olması durumu ile karşılaştık. Tahminle düzeltme
    YAPILMIYOR — ses geçişinde olduğu gibi önce telefonda ölçülüyor.
 
    NE ÖLÇÜYOR (yalnız Kur'ân ekranında, yalnız ölçüm AÇIKKEN):
@@ -23,7 +25,7 @@
      • sadeKelime    : işaretsiz kelimede konumlu katman + iç span YOK
      • susResim      : sûre başlığı tezhibi (~1100 öğe) ve âyet rozeti çerçevesi
                        (~44 öğe) tek <img>; ad hattı ve rakam canlı kalıyor
-   (yenidenCiz deneyi kaldırıldı: özellik kullanıcı kararıyla koddan çıktı.)
+   (yenidenCiz deneyi kaldırıldı: özellik koddan çıkarıldı.)
    Aynı dönmeyi deneyli/deneysiz ölçüp karşılaştırınca suçlu sayıyla çıkıyor.
 
    Ölçüm bitince bu dosya, çağrıları ve Veriler'deki bölüm SİLİNECEK.
@@ -45,8 +47,7 @@ export function deneyAyarla(ad, deger) {
 // Ölçümle karara bağlanan deneyler kaldırıldı (30 Eylül 2026):
 //   vakıf katı / âyet sonu katı → hıza etkisi YOK, olduğu gibi kaldı;
 //   sade kelime / süsler resim → KALICI yapıldı; yeniden çizim → koddan çıktı.
-//   uzak sayfalar ertelenir → dönmeyi %18 hızlandırdı AMA kullanıcı yukarı
-//   kaydırmada SIÇRAMA gördü → kapalı kaldı (HIZLI_YERLESIM = false).
+//   uzak sayfalar ertelenir → dönmeyi %18 hızlandırdı AMA yukarı kaydırmada SIÇRAMA görüldü → kapalı kaldı (HIZLI_YERLESIM = false).
 const DENEY_ADLARI = {}
 for (const eski of ["yenidenCiz", "vakifKat", "ayetSonuKat", "sadeKelime", "susResim", "hizliYerlesim"]) delete DENEY[eski]
 
@@ -76,7 +77,7 @@ export function donmeCizimBitti() {
 }
 
 // Ölçüm açık mı: bayrak ya da HERHANGİ bir deney açıksa (deney açıp ölçümü
-// açmayı unutmak kayıtsız kalmak demekti — kullanıcı: "kayıt yapmıyor").
+// açmayı unutmak kayıtsız kalmak demekti — ölçüm kaydı tutulmuyor gibi görünüyordu).
 export function teshisAcikMi() {
   let bayrak = false
   try { bayrak = localStorage.getItem(ANAHTAR) === "1" } catch { /* yoksay */ }
@@ -191,7 +192,7 @@ export function donmeOlceriKur() {
     for (const c of pc) for (const ad of c.degisen) sayim.set(ad, (sayim.get(ad) || 0) + 1)
     const degisenMetin = [...sayim.entries()].sort((x, y) => y[1] - x[1]).map(([ad, n]) => `${ad}×${n}`).join(", ") || "-"
     const cizimZaman = pc.map(c => `${r(c.t - t0)}:${Math.round(c.dt)}`).join(" ")
-    // EKRANDA KISA BİLDİRİM — ölçümün alındığı görülsün (kullanıcı: "kayıt yapmıyor")
+    // EKRANDA KISA BİLDİRİM — ölçümün alındığı görülsün (kayıt alındığı belli olsun)
     try {
       const b = document.createElement("div")
       b.textContent = `Dönme ölçüldü · en uzun donma ${bosluklar.length ? Math.round(bosluklar[0].g) : 0} ms`

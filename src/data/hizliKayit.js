@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — HIZLI VİDEO DIŞA AKTARMA (WebCodecs + Mediabunny)
    src/data/hizliKayit.js
 
-   14 Ekim 2026, kullanıcı: "Dışa aktarma süresini ne kadar kısaltabiliriz?" →
-   "O zaman buna geçmemiz gerekiyor."
+   14 Ekim 2026 — video dışa aktarma süresini kısaltmak amaçlandı.
 
    ESKİ YOL (MediaRecorder): tuval canlı çizilir, tarayıcı saatle kaydeder →
    12 dk'lık sûre 12 dk'da hazırlanır. Yedek olarak duruyor.

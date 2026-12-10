@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF SESİ — tarayıcı içinde Türkçe sinir ağı sesi (Piper)
    src/data/vukufSes.js
 
-   15 Ekim 2026, kullanıcı: "Ahmet'i beğenmedim, Fahrettin iyi gibi; Fettah ve
-   Fahrettin'i indirip bir seferlik kuralım."
+   15 Ekim 2026 — cihaz sesleri yetersiz kaldığı için indirilen Türkçe sesler.
 
    NİÇİN: Web Speech API yalnız cihazdaki sesleri kullanabiliyor (Linux Chrome'da
    Türkçe yok, Floorp'ta hiç ses yok, telefonda tek kadın sesi). Piper sesleri
@@ -28,20 +29,18 @@
    anahtarı Web Audio'yu susturuyor, medya çalmayı susturmuyor.
    HIZ: ses hızlandırılmıyor (tonu bozar); Piper'ın `length_scale` değeri ayarlanıyor.
 
-   ARAPÇA SES (16 Ekim 2026, kullanıcı: "ikili kombinasyon yapabiliriz"): Kaynağı bilinen
+   ARAPÇA SES (16 Ekim 2026): Kaynağı bilinen
    âyetler hafız kaydıyla (everyayah) okunur — burada değil, sesliOkuma.js'te. Kaynağı
    BİLİNMEYEN Arapça ibareler için isteğe bağlı Kerîm sesi (Piper ar_JO-kareem-medium,
    ~63 MB, ayrı indirilir — "ar" grubu). Harekeli metinde iyi okur; harekesizde
    telaffuz hataları olabilir (tarayıcı fonemleyicisinde harekeleme modeli yok).
-   FAHRETTİN ÇIKARILDI (16 Ekim 2026, kullanıcı: "Fahrettin'i beğenmedim, aksanı Amerikan gibi
-   okuyor; Fettah şimdilik kalabilir, daha doğal yeni bir ses kaynağı bulalım"). İndirilmiş
+   FAHRETTİN ÇIKARILDI (16 Ekim 2026 — aksanı doğal bulunmadı). İndirilmiş
    Fahrettin dosyaları ESKI_PARCALAR ile depodan silinir (~63 MB yer açılır).
-   DFKI SESİ (16 Ekim 2026, kullanıcı: "Piper'ı deneyelim, mevcut sistem üzerinden; Hakkında'da
-   atıf veririz, ticari amacımız yok"). tr_TR-dfki-medium — erkek, 22 050 Hz; veri seti MaryTTS
+   DFKI SESİ (16 Ekim 2026 — Piper denendi; atıf Hakkında'da, ticari amaç yok). tr_TR-dfki-medium — erkek, 22 050 Hz; veri seti MaryTTS
    DFKI Turkish (github.com/marytts/dfki-ot-data), lisans CC BY-NC-SA 4.0 (ticari olmayan,
    atıf, aynı lisansla paylaşım). Otomatik doğallık ölçüsünde (UTMOS) küçük Türkçe modellerin
    en iyilerinden (3,71). Ayrı, isteğe bağlı indirme (~63 MB) — Fettah inmiş olan tekrar indirmez.
-   ANTALIA-2 MINI (16 Ekim 2026, kullanıcı: "Antalia2 güzel, hatta Piper'dan daha iyi"; Okur kötü).
+   ANTALIA-2 MINI (16 Ekim 2026 — Piper'dan daha iyi olduğunu gözlemledik; Okur zayıf kaldı).
    PatientDesk AI, Apache-2.0; sentetik erkek ses (gerçek kişi değil), 48 kHz, 7,6 M parametre.
    Piper değil: harf tabanlı (espeak yok) + kendi Türkçe normalleştiricisi (sayı, tarih,
    kısaltma) → dört ONNX grafiği (text, cond, flow, vocoder) + JS iSTFT. Kod (src/data/antalia/
@@ -52,24 +51,21 @@
    GRUPLAR (her ses ayrı indirilir; motor hepsinde ortak):
      "antalia" · "ar" (Kerîm). ("tr" = Fettah, "dfki" = DFKI, "mms" = MMS idi; çıkarıldılar.)
 
-   MMS ÇIKARILDI (18 Ekim 2026, kullanıcı: "MMS'yi de kaldıralım. Daha sonra farklı bir ses
-   bulursak ekleriz, Antalia şu an için gayet iyi"). İndirilmiş dosyası ESKI_PARCALAR ile
+   MMS ÇIKARILDI (18 Ekim 2026 — Antalia yeterli; ileride başka ses eklenebilir). İndirilmiş dosyası ESKI_PARCALAR ile
    silinir. Parçalı indirme (`parcalar`) ve işçideki harf tabanlı belirteçleyici genel
    olduğu için yerinde bırakıldı; ileride başka bir VITS sesi eklenirse kullanılabilir.
 
-   DÜZELTME (17 Ekim 2026, kullanıcı): beğenilmeyen ses DFKI değil MMS'ti — "içinde birden fazla
-   ses var, bir cümleyi biri, diğerini başkası okuyor; ilk okuyan sürekli okusa güzel olur".
-   (DFKI bir süre geri alındı; 17 Ekim 2026 akşamı kullanıcı: "DFKI'yi kaldıralım, daha sonra MMS
-   için geliştirme yapacağız" → DFKI KESİN çıkarıldı, dosyaları ESKI_PARCALAR ile silinir.)
+   DÜZELTME (17 Ekim 2026): sorunlu ses DFKI değil MMS'ti — cümleden cümleye ses rengi değişiyordu.
+   (DFKI bir süre geri alındı; 17 Ekim 2026 akşamı → DFKI KESİN çıkarıldı, dosyaları ESKI_PARCALAR ile silinir.)
    MMS kalıyor ama SES TUTARLILIĞI için gürültü düşük (MMS_AYAR):
    VITS her cümlede ses rengini öncül dağılımdan RASTGELE örnekliyor (noise_scale); MMS'in
    Türkçe verisinde birden çok okuyucu olduğundan bu, cümleden cümleye farklı kişi gibi
    duyuluyor. noise_scale 0,667 → 0,2 ile örnek ortalamaya yaklaşır → tek ses.
 
-   FETTAH ÇIKARILDI (17 Ekim 2026, kullanıcı: "Fettah'ı kaldıralım"). İndirilmiş dosyaları
+   FETTAH ÇIKARILDI (17 Ekim 2026). İndirilmiş dosyaları
    ESKI_PARCALAR ile depodan silinir.
 
-   MMS-TTS (Meta) TÜRKÇE (17 Ekim 2026, kullanıcı: "MMS'i kurup deneyelim, atıfla ekleriz").
+   MMS-TTS (Meta) TÜRKÇE (17 Ekim 2026 — atıfla denendi).
    facebook/mms-tts-tur — VITS, harf tabanlı, 16 kHz, CC BY-NC 4.0. Hugging Face'te ONNX'i
    yok → mms_onnx_cevir.py ile Piper arayüzünde (input / input_lengths / scales → output)
    ONNX'e çevrildi, ağırlıklar fp16 saklı (~55 MB), 20 MB'lık PARÇALAR hâlinde
@@ -89,8 +85,7 @@
 
 export const ONBELLEK_ADI = "vukuf-ses-motoru"
 export const VUKUF_SESLERI = [
-  // tempo: konuşma uzunluğu çarpanı (>1 yavaşlatır). 16 Ekim 2026, kullanıcı: "Fahrettin'in
-  // sesi fazla hızlı geldi; Fettah güzel." → Fettah varsayılan, Fahrettin %18 yavaş.
+  // tempo: konuşma uzunluğu çarpanı (>1 yavaşlatır). 16 Ekim 2026: Fahrettin fazla hızlı geldi → Fettah varsayılan, Fahrettin %18 yavaş.
   { id: "antalia",   ad: "Antalia",   grup: "antalia", motor: "antalia",                                        tempo: 1 },
   { id: "kareem",    ad: "Kerîm",     grup: "ar", yol: "ar/ar_JO/kareem/medium/ar_JO-kareem-medium",       tempo: 1 },
 ]
@@ -108,7 +103,7 @@ export const KAYNAK = {
   fonemJs:   "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js",
   fonemWasm: "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm",
   fonemVeri: "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data",
-  // 16 Ekim 2026: `resolve/main` bu seslerde 404 veriyor (kullanıcının curl denemesi).
+  // 16 Ekim 2026: `resolve/main` bu seslerde 404 veriyor (curl ile denendi).
   // Sesler, depoda bulunduğu doğrulanan SABİT bir sürümden alınıyor (değişmez adres);
   // ulaşılamazsa piper-tts-web'in kullandığı yansıdan denenir.
   model: (id) => `https://huggingface.co/rhasspy/piper-voices/resolve/6fb8245d6d27fef8988272e0c8e9f5018da1bbbf/${sesBul(id).yol}.onnx`,
@@ -165,7 +160,7 @@ function dosyaListesi(grup = "antalia") {
 }
 
 /* ── DEPO ─────────────────────────────────────────────────────────────────────
-   16 Ekim 2026, kullanıcı: "Mobilde 'Bu tarayıcıda önbellek yok' dedi." Cache
+   16 Ekim 2026 — mobilde "Bu tarayıcıda önbellek yok" uyarısı ile karşılaştık. Cache
    Storage yalnız GÜVENLİ kökende (https / localhost) var; geliştirme sunucusuna
    yerel ağ adresiyle (http://192.168…) girilince yok. O durumda IndexedDB'ye düşülür
    (her kökende var). Anahtar her iki depoda da dosyanın ASIL adresi. */
@@ -341,8 +336,7 @@ async function arabellek(url) {
    Çıkarım işçide (data/vukufSesIsci.js) — ana iş parçacığı ve ses olayları beklemez.
    Her işçi tek iş parçacığıyla çalışır (SharedArrayBuffer/COOP gerekmez).
 
-   16 Ekim 2026, kullanıcı (iPhone): "Çok uzun sürede ses hazırlanıyor diyor, sonra
-   1 cümle okuyor, tekrar hazırlanıyor." → Cihaz bir cümleyi okunduğundan YAVAŞ
+   16 Ekim 2026 — iPhone'da her cümleden önce uzun "ses hazırlanıyor" beklemesi durumu ile karşılaştık → Cihaz bir cümleyi okunduğundan YAVAŞ
    üretiyor. Önden hazırlık bunu tek başına çözemez (üretim hızı çalma hızının
    altında kaldıkça boşluk büyür). Çözüm: İKİNCİ BİR İŞÇİ — telefonlarda birden çok
    çekirdek var; iki işçi iki cümleyi aynı anda üretir (üretim ~2 kat). İkinci işçi

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — MEAL & İZLEME AYARLARI (ortak küçük depo)
    src/data/izlemeAyar.js
 

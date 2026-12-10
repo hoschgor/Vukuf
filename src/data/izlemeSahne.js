@@ -1,11 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — İZLEME MODU SAHNESİ (hareketli arka plan, geçişler, hava ve ışık)
    src/data/izlemeSahne.js
 
-   Kullanıcı (7 Ekim 2026): "izleme modunda arka plana efekt ekleyebilelim, resmin
-   içinde gezebilsin, sınırsız bir döngü gibi görünebilsin; kayma ve diğer güzel
-   efektler, kar-yağmur-rüzgâr gibi efektler; galeriden birden fazla resimle slayt
-   gösterisi ve geçiş efektleri. Tek resimde âyet değişince resim sabit kalsın,
-   efekt aynı şekilde devam etsin."
+   7 Ekim 2026 — izleme modu arka planı: resimde gezinen sonsuz kamera, kar/yağmur/rüzgâr gibi efektler, slayt gösterisi ve geçişler; tek resimde âyet değişse de resim ve efekt sürer.
 
    Bu dosya YALNIZ ÇİZER (React yok): her işlev o anki zamandan (t, saniye) kareyi
    hesaplıyor, hiçbir durum tutmuyor. Bu yüzden kare atlansa da akış bozulmuyor,
@@ -112,9 +110,7 @@ export function resimCiz(ctx, W, H, kaynak, hareket, hiz, t, faz = 0) {
 }
 
 /* ── SLAYTTA VİDEONUN EKRANDA KALIŞI (13 Ekim 2026) ─────────────────────────
-   Kullanıcı: "video tamamlanacak, o esnada geçtiği âyette sınır yok; bittiği yerde
-   (âyetin ortası da olsa) sıradaki video ya da resme geçecek. Resimden sonraki
-   öğeye ise yalnız yeni âyette geçilir." Video BİR KEZ oynar (başa sarmaz); geçiş
+   Video sonuna kadar oynar, bittiği an (âyetin ortası da olsa) sıradakine geçilir; resimden sonrakine yalnız yeni âyette geçilir. Video BİR KEZ oynar (başa sarmaz); geçiş
    videonun son ~0,9 sn'sinde başlar ki çıkan video donmuş kare olmasın.
    En çok 2 dk; çok kısa videoda en az 2 sn. İzleme ve video çıktısı aynı sayıyı kullanır. */
 export function videoKalis(sure) {
@@ -123,8 +119,7 @@ export function videoKalis(sure) {
 }
 
 /* ── VİDEO YERLEŞİMİ (13 Ekim 2026) ─────────────────────────────────────────
-   Kullanıcı: "videolar dikeyse ve ekran yataysa ya da tersi durumda (mobilde
-   yatay video gelirse) ne yapabiliriz?"
+   Video ile ekranın yönü farklıysa:
      kapla  : ekranı doldurur (kenarlar kırpılır — yön farklıysa çok şey kaybolur)
      sigdir : video bütünüyle ortada; boşluklar AYNI videonun bulanık, koyulaştırılmış
               hâliyle dolar (siyah bant yok)

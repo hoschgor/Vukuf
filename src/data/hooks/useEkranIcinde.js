@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — BALONCUK EKRAN İÇİNDE KALSIN
    src/data/hooks/useEkranIcinde.js
 
-   Kullanıcı (yatay telefon): "meal popup'ı ekran dışına çıkıyor; âyete yakın
-   yerde ama ekran içinde olmalı". Âyet baloncuğu konumunu TAHMİNLE seçiyordu:
+   Yatay telefonda meal penceresi ekrandan taşıyordu; âyete yakın ama ekran içinde kalması amaçlandı. Âyet baloncuğu konumunu TAHMİNLE seçiyordu:
    `asagiMi` koşulu hiç doğru olamayacak biçimde yazılmıştı (y + ekranBoyu <
    ekranBoyu), baloncuk hep "dokunulan yerin ekran boyunun %20'si kadar üstüne"
    konuyordu. Dikey telefonda (932 px) bu 186 px ediyor ve çoğu zaman sığıyordu;
@@ -21,8 +22,7 @@
 
    `konum`: { x, y } eski biçim (sol üst tahmini) + varsa { ax, ay } — dokunulan
    noktanın KENDİSİ. ax/ay yoksa x/y dokunma noktası sayılır.
-   16 Kasım 2026 — kullanıcı: "açılan popup ı kelimenin bir üst satırına alalım, okurken engel
-   olmasını da engellemiş olacağız." `konum` { ust, alt } (dokunulan kelimenin / rozetin kutusu)
+   16 Kasım 2026 — pencere okunacak satırları örtmesin diye kelimenin üst satırında açılır. `konum` { ust, alt } (dokunulan kelimenin / rozetin kutusu)
    taşıyorsa öncelik ÜSTTE: baloncuğun alt kenarı kelimenin üst kenarına oturur (okunmuş satırı
    örter, okunacak satırlar açık kalır); üstte yer yoksa kelimenin hemen ALTINA, ikisine de
    sığmıyorsa en yakın yere. ust/alt yoksa (diğer kullananlar) eski sıra geçerli.

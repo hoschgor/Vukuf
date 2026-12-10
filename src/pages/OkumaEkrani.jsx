@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo, lazy, Suspense } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useApp, ozelMi } from "../AppContext"
@@ -137,7 +139,7 @@ const VURGU_RENKLERI = [
 ]
 
 // Bar'da gösterilip gizlenebilen öğeler (Geri ve Ayarlar hariç)
-// sadeVarsayilan: true = sade modda GİZLİ. 3 Kasım 2026 (kullanıcı): sade modda başlangıçta
+// sadeVarsayilan: true = sade modda GİZLİ. 3 Kasım 2026: sade modda başlangıçta
 // düğmelerden yalnız Geri, İçerik menüsü, Yazı tipi, Otomatik kaydırma ve Ayarlar görünsün;
 // bilgilerden yalnız OKUMA SÜRESİ gizlensin (sayfa ve kısım bilgisi görünür). Gerisi
 // Ayarlar → Sade mod içeriklerinden açılabilir. (Kayıtlı tercihi olanlarda değişmez;
@@ -249,15 +251,13 @@ function kelimeAra(kelime) {
   if (!temiz || STOPKELIMELER.has(temiz)) return null
   return lugatVerisi[temiz] || null
 }
-/* EKLİ KELİME → KÖK (17 Ekim 2026, kullanıcı: "kelimelerin içinde lügat eşleşmesi olanların
-   tamamını yakalamıyor; kelime içinde işaretleyip kelimenin tamamını ayırmadan göstermeli").
+/* EKLİ KELİME → KÖK (17 Ekim 2026 — ekli kelimelerde lügat karşılığı bulunamıyordu; kelime bölünmeden işaretlenir).
    Tam eşleşme yoksa kelimenin sonundan harf harf kırpılıp lügatta bulunan EN UZUN baş kısım
    aranır ("hakikatlerin" → hakikat, "Mün'im-i" → mün'im, "Hakikîyi" → hakikî). Yanlış eşleşmeyi
    azaltmak için kök en az 4 harf ve (5+ harf ya da kelimenin en az yarısı) olmalı.
    Dönen { kok, anlam, kavram, son } — `son`: ORİJİNAL yazımda kökün bittiği konum (noktalama,
    kesme ve büyük harf korunarak); ekranda kelime bölünmeden yalnız o kısım lügat renginde. */
-/* KISA KÖK + BİLİNEN EK (17 Ekim 2026, kullanıcı: "nehyledilmiş kelimesinde lügat açmıyor fakat
-   nehy lügatte var"). 3-4 harflik kökler (nehy, ilm, akl, nur, hak…) yukarıdaki oran kuralına
+/* KISA KÖK + BİLİNEN EK (17 Ekim 2026 — "nehyledilmiş" gibi kısa kökler bulunamıyordu). 3-4 harflik kökler (nehy, ilm, akl, nur, hak…) yukarıdaki oran kuralına
    takılıyordu. Artık kökten sonra kalan kısım tanınan bir ek dizisiyse de kabul ediliyor:
    • Yardımcı fiil: [l/y] + ed/et/ol/eyle/kıl/buyur… → nehyedilmiş, nehyledilmiş, kalbolunur
    • İsim ekleri (çokluk, iyelik, hâl, ek-fiil sırasıyla): nehyi, nehyini, ilmin, aklından, nurları
@@ -556,8 +556,7 @@ function MetinParcasiIc({
   // Eskiden tıklayınca 1.4 sn yanıp sönen yerel bir `basili` durumu vardı; ayrıca
   // kelimelerde inline `onMouseEnter/onMouseLeave` ile opacity 0.75 uygulanıyordu.
   // iOS'ta dokunma sahte bir `mouseenter` üretiyor ama `mouseleave` başka bir yere
-  // dokunulana kadar GELMİYOR — kullanıcının "iOS'ta tıkladığım kelimede kalan efekt"
-  // dediği şey buydu: yalnız parmağın değdiği kelimeye inen, öbeğin diğer kelimesine
+  // dokunulana kadar GELMİYOR — iOS'ta dokunulan kelimede kalan efekt buydu: yalnız parmağın değdiği kelimeye inen, öbeğin diğer kelimesine
   // geçmeyen bir kalıntı. Artık vurgu bizim kendi durumumuz: baloncuk açıkken öbeğin
   // tamamında durur, baloncuk kapanınca gider, her cihazda aynıdır. Fare üzerinde
   // gezinme efekti ise CSS'e taşındı (@media (hover: hover)) — dokunmatikte hiç çalışmaz.
@@ -1016,8 +1015,7 @@ function MetinParcasiIc({
 const MetinParcasi = memo(MetinParcasiIc)
 const BOS_DIZI = []
 
-// SEÇİLEN METNİ AYIKLA (28 Ekim 2026) — kullanıcı: "Görsel oluşturma modunda normal
-// bir eserdeyken sayfa sayısını da seçili kısma alıyor." getSelection().toString()
+// SEÇİLEN METNİ AYIKLA (28 Ekim 2026) — görsel oluşturmada seçilen metne sayfa numarası da karışıyordu. getSelection().toString()
 // iki sayfa arasındaki ayraçtaki sayfa numarasını, dipnot [n] ve haşiye "H"
 // işaretlerini de metne katıyordu. Burada yalnız okuma satırlarındaki ([data-satir])
 // yazı alınır; [data-secim-disi] işaretli öğeler atlanır, satırlar boşlukla birleşir.
@@ -1220,8 +1218,7 @@ function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render }) {
 // ════════════════════════════════════════════════════════════════
 
 /* YAZI TİPİ SEÇİCİ — LİSTE YERİNDE AÇILIR (26 Ekim 2026)
-   Kullanıcı: "Yatay düzende açılan kısım varsa tam kaydırılamıyor; yazı ayarları
-   içinde yazı tipi seçeceğimiz kısım tamamen kaydırılamıyor."
+   Yatay düzende yazı tipi listesi tam kaydırılamıyordu.
    NEDEN: liste düğmenin ÜSTÜNE doğru (position: absolute; bottom: 100%) açılıyor,
    arkasına da ekranı kaplayan görünmez bir kapatma katmanı konuyordu.
      1) Kaydırılan panelin TEPESİNDEN taşan kısım kaydırma alanına girmez (tarayıcı
@@ -1312,7 +1309,7 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
    ════════════════════════════════════════════════════════════════════════════
    "Pay" = gidilen hedefin, kaydırma alanının ÜSTÜNDEN kaç piksel aşağıda duracağı.
    SAYI BÜYÜRSE hedef ekranda AŞAĞI iner, küçülürse YUKARI çıkar.
-   Kullanıcının şikâyeti "mobilde çok yukarıda karşılıyor" → sayıyı BÜYÜT.
+   Mobilde hedef çok yukarıda karşılanıyorsa → sayıyı BÜYÜT.
 
    NİÇİN ORTAM ORTAM AYRI — üç ortamda ekranın üstü farklı şeyle doludur:
      • PWA (ana ekrana eklenmiş): iOS'ta durum çubuğu (saat/pil) İÇERİĞİN ÜSTÜNE
@@ -1330,7 +1327,7 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
    Ana başlıklar ayrı bir yoldan (odak çizgisi + elemanaGit) gidiyor; onlar
    elemanaGit içindeki ölçülü hizalamayı kullanır.
    ════════════════════════════════════════════════════════════════════════════ */
-// Kayda gidiş. Değerler kullanıcının elle denediği son hâl.
+// KAYIT_PAYI ve ALTBASLIK_PAYI aşağıda (perde ve çentik ayarlarından sonra); değerler elle denenip oturtulan son hâl.
 /* ════════════════════════════════════════════════════════════════════════════
    ÜST SOLMA PERDESİ — TEK AYAR NOKTASI
    ════════════════════════════════════════════════════════════════════════════
@@ -1338,12 +1335,12 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
    arka plana eriyerek bitsin. iOS'ta bar altta olduğunda metin durum çubuğunun
    (saatin) altına kadar çıkıyor; perde oradaki çakışmayı yumuşatıyor.
 
-   ⚠ KULLANICI ŞARTI: "saatin orada dahi yazılar görülebilir" — yani perde
+   ⚠ ŞART: saatin altında da yazılar görülebilmeli — yani perde
    ÖRTMEYECEK, yalnız yumuşatacak. Bu yüzden değerler BİLEREK düşük.
    Bu sayı bir kez 1.0 (tam kapatıyordu) ve 0.55 denendi, ikisi de fazla mat
    bulundu; sonra perde tümden kaldırıldı ve şimdi hafif hâliyle geri geliyor.
 
-   NİÇİN DEĞERLER BİR KEZ DAHA DÜŞTÜ (kullanıcı: "blur çok fazla olmuş"):
+   NİÇİN DEĞERLER BİR KEZ DAHA DÜŞTÜ (bulanıklık fazla kaçmıştı):
    0.34 ölçülürken içerik durum çubuğunun ALTINDAN başlıyordu, yani bant yalnız
    tek satırlık ~34px'ti. `black-translucent` ile içerik artık saatin altına
    uzanıyor ve banda `env(safe-area-inset-top)` (iPhone'da ~59px) EKLENİYOR →
@@ -1373,8 +1370,7 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
    0.5-0.7 arası bir değerle geri açılabilir. */
 /* ── ÜST ÇENTİK EK PAYI — TEK AYAR NOKTASI ──────────────────────────────────
    `env(safe-area-inset-top)` cihazın bildirdiği çentik payıdır; içerik tam o
-   çizgide başlar ve görsel olarak saate "yapışık" durur. Kullanıcı birkaç
-   piksel daha nefes istedi. Bu sayı o nefes payı:
+   çizgide başlar ve görsel olarak saate "yapışık" durur. Saatle bar arasında birkaç piksel nefes payı amaçlandı; bu sayı o pay:
      BÜYÜT → bar ve içindekiler AŞAĞI iner · KÜÇÜLT → yukarı çıkar · 0 → eski hâl
    Çentiksiz cihazlarda env() 0 döner; orada da bu pay kadar boşluk kalır, o
    yüzden abartılmamalı.
@@ -1390,24 +1386,24 @@ const PERDE_YUKSEKLIK  = 0     // 0 = perde yok (yukarıdaki nota bak)
 const PERDE_MASKESI = `linear-gradient(to bottom, rgba(0,0,0,${PERDE_KOYULUK}) 0%, rgba(0,0,0,${PERDE_ORTA}) ${PERDE_ORTA_YERI}%, transparent ${PERDE_BITIS}%)`
 
 const KAYIT_PAYI = {
-  pwaUstBar:   32,   // Pwa bölümü üst bar aktifken
-  mobilUstBar: 32,   // mobil üst bar aktifken
-  webUstBar:   31,   // web üst bar aktifken
-  pwaAltBar:   95,   // Pwa bölümü alt bar aktifken
-  mobilAltBar: 32,   // mobil alt bar aktifken
-  webAltBar:   31,   // web alt bar aktifken
+  pwaUstBar:   32,   // ana ekran uygulaması, bar üstte: ayraç barın altından bu kadar aşağıda karşılanır (bar boyu ayrıca eklenir)
+  mobilUstBar: 32,   // mobil tarayıcı, bar üstte: ayracın barın altındaki payı
+  webUstBar:   31,   // masaüstü tarayıcı, bar üstte: ayracın barın altındaki payı
+  pwaAltBar:   95,   // ana ekran uygulaması, bar altta: saat ve pil içeriğin üstüne bindiği için en büyük pay
+  mobilAltBar: 32,   // mobil tarayıcı, bar altta: adres çubuğu görüntü dışında, az pay yeter
+  webAltBar:   31,   // masaüstü tarayıcı, bar altta: üstte engel yok, en az pay
 }
-// İçindekiler ALT başlıkları — VE lâhikalardaki "- 12 -" gibi RAKAMLA bulunan
-// mektup ayraçları. İkisi de metnin içindeki bir SATIRA gidiyor; ana başlıklar
-// (#baslik + odak çizgisi) bundan ayrı, kendi ölçülü hizalamasını kullanıyor.
-// Değerler kullanıcının elle denediği son hâl.
+// ALTBASLIK_PAYI — İçindekiler'deki ALT başlıklara ve lâhikalardaki "- 12 -" gibi rakamla
+// bulunan mektup ayraçlarına gidiş: hedef satırın kaydırma alanının üstünden kaç px aşağıda
+// vurgulanacağı. Ana başlıklar bundan ayrı, kendi ölçülü hizalamasını kullanır.
+// Değerler elle denenip oturtulan son hâl.
 const ALTBASLIK_PAYI = {
-  pwaUstBar:   64,   // Pwa bölümü üst bar aktifken
-  mobilUstBar: 10,   // mobil üst bar aktifken
-  webUstBar:   10,   // web üst bar aktifken
-  pwaAltBar:   70,   // Pwa bölümü alt bar aktifken
-  mobilAltBar: 10,   // mobil alt bar aktifken
-  webAltBar:   10,   // web alt bar aktifken
+  pwaUstBar:   64,   // ana ekran uygulaması, bar üstte: başlık satırı barın altından bu kadar aşağıda vurgulanır
+  mobilUstBar: 10,   // mobil tarayıcı, bar üstte: başlık satırının barın altındaki payı
+  webUstBar:   10,   // masaüstü tarayıcı, bar üstte: başlık satırının barın altındaki payı
+  pwaAltBar:   70,   // ana ekran uygulaması, bar altta: saatin altında kalmasın diye büyük pay
+  mobilAltBar: 10,   // mobil tarayıcı, bar altta: üst temiz, az pay
+  webAltBar:   10,   // masaüstü tarayıcı, bar altta: en az pay
 }
 
 
@@ -1472,7 +1468,7 @@ const [fontSecimler, setFontSecimler] = useState(() => {
   try {
     const k = JSON.parse(localStorage.getItem("vukuf-fontlar") || "null")
     if (k && typeof k === "object") {
-      // Dönen kullanıcı: kayıtlı seçim; Türkçe/Arapça boşsa varsayılana tamamla
+      // Daha önce seçim yapılmışsa kayıtlı seçim; Türkçe/Arapça boşsa varsayılana tamamla
       return { turkce: k.turkce || "bookerly", osmanlica: k.osmanlica ?? null, arapca: k.arapca || "kfgqpc" }
     }
   } catch {}
@@ -1582,11 +1578,9 @@ useEffect(() => {
   window.addEventListener("vukuf-sesli-ac", ac)
   return () => window.removeEventListener("vukuf-sesli-ac", ac)
 }, [id])
-// LÜGAT ARAMASI (17 Ekim 2026, kullanıcı: "bir buton ekleyip lügat araması yaptıralım; göz yormayan
-// şekilde sonuçları göstersin, kolayca çıkılabilsin") — components/LugatArama.jsx
+// LÜGAT ARAMASI (17 Ekim 2026) — components/LugatArama.jsx
 const [lugatAramaAcik, setLugatAramaAcik] = useState(false)
-// PAYLAŞ (18 Ekim 2026, kullanıcı: "Okuma Ekranında butona basınca kelime ya da cümle seçilecek,
-// paylaşma ekranı açılacak") — düğme seçim kipini açar; metne dokununca o kelimenin CÜMLESİ seçilir
+// PAYLAŞ (18 Ekim 2026) — düğme seçim kipini açar; metne dokununca o kelimenin CÜMLESİ seçilir
 // (vurgulanır) ve components/PaylasimPenceresi açılır (orada "yalnız kelime"ye geçilebilir).
 const [paylasSecim, setPaylasSecim] = useState(false)
 const [paylasVeri, setPaylasVeri] = useState(null)
@@ -1637,10 +1631,7 @@ useEffect(() => {
 // ~8 web'e yakın kompakt durur; home-indicator payı istersen 16-20 yapabilirsin.
 const pwaAltBosluk = 8
 // BAR KONUMU: "ust" | "alt" | "orta" (28 Ekim 2026).
-// "orta" = MENÜ GİBİ BAR — kullanıcı: "Android'de alttan Google araması çıkıyor, bar kapanıyor;
-// bardaki hiçbir öğe kullanılamıyor bazen. Bar açıkken öğeler ortalansın, arka çok hafif
-// kararsın, öğeler güzel bir çerçeve içinde görünsün; çift dokunmayla açılsın, başka yere
-// dokununca kapansın." Okuma/yazma ve bütün davranış components/OrtaMenu.jsx'te; mushafla
+// "orta" = MENÜ GİBİ BAR — Android'de alttan çıkan Google araması barı kullanılamaz hâle getiriyordu; dokununca ortada çerçeveli menü açılır, başka yere dokununca kapanır. Okuma/yazma ve bütün davranış components/OrtaMenu.jsx'te; mushafla
 // ORTAK (Üst/Alt "vukuf-bar-konum"da, "orta" ayrı bayrakta → orta'dan çıkınca Üst/Alt geri gelir).
 const [barKonum, setBarKonum] = useState(barKonumOku)
 const ortaBar = barKonum === "orta"
@@ -1657,9 +1648,7 @@ const [bilgiOlcegi, setBilgiOlcegi] = useState(() => parseFloat(localStorage.get
 usePanelKilidi()
 
 /* ══ KİTAP MODU (5 Kasım 2026) ══════════════════════════════════════════════
-   Kullanıcı: "okuma ekranı ve KuranOkuma için normal mod haricinde bir de sayfa ile okuma
-   modu … arapça eserlerde [sayfa sola], normal eserlerde de sağa doğru ilerleyecek …
-   Fakat bu hali hiç bozmamamız lazım." Açıkken kaydırma kutusu GİZLENİR ve içine sayfa
+   Sayfa sayfa okuma: Arapça eserlerde sola, öbürlerinde sağa ilerler; kaydırmalı okuma hiç değişmez. Açıkken kaydırma kutusu GİZLENİR ve içine sayfa
    çizilmez; yerine components/SayfaKitabi. Gösterilen sayfa = mevcutSayfa → fihrist,
    sayfaya git, arama, kayıtlar onu zaten ayarlıyor. Taşan sayfa önce biraz küçültülür
    (en çok %80'e), yine sığmazsa sayfanın içi kaydırılır. */
@@ -1667,7 +1656,7 @@ const [kitapModu, setKitapModu] = useKitapModu(KITAP_MODU_ESER)
 const guvenliUst = useGuvenliUst()
 const kitapElleRef = useRef(0)
 const kitapCiftRef = useRef(false)
-// Kitap modunda iki sayfa yan yanayken bar/şeritte "13-14" (5 Kasım 2026, kullanıcı isteği)
+// Kitap modunda iki sayfa yan yanayken bar/şeritte "13-14" (5 Kasım 2026)
 const [kitapCift, setKitapCift] = useState(false)
 const kitapMevcutRef = useRef(mevcutSayfa)
 kitapMevcutRef.current = mevcutSayfa
@@ -1860,7 +1849,7 @@ const [kayitlar, setKayitlar] = useState(() => {
   try { return JSON.parse(localStorage.getItem(`vukuf_kayitlar_${id}`)) || [] } catch { return [] }
 })
 const [kayitKonumModu, setKayitKonumModu] = useState(false)
-// İŞARETLER (19 Ekim 2026, kullanıcı): kalem/sil yalnız "Düzenle"de; yeni işarette "yerine koy" sorusu
+// İŞARETLER (19 Ekim 2026): kalem/sil yalnız "Düzenle"de; yeni işarette "yerine koy" sorusu
 const [isaretDuzenle, setIsaretDuzenle] = useState(false)
 const [bekleyenKayit, setBekleyenKayit] = useState(null)   // { sayfa, oran }
 // "Yerine koy" sonrası 3 sn: "N sayfa okundu" / "N sayfa geri gelindi" (26 Ekim 2026)
@@ -1922,8 +1911,7 @@ useLayoutEffect(() => {
   const ustBar = (barKonum === "ust" && barGorunur) ? barYuk : 0
   const altSinir = vh - altBar - kenar, ustSinir = ustBar + kenar
   const r = popup.rect
-  // 16 Kasım 2026 — kullanıcı: "açılan popup ı kelimenin bir üst satırına alalım, okurken engel
-  // olmasını da engellemiş olacağız." Öncelik ÜSTTE (okunmuş satır örtülür), sığmazsa altta.
+  // 16 Kasım 2026 — pencere okunacak satırları örtmesin. Öncelik ÜSTTE (okunmuş satır örtülür), sığmazsa altta.
   let y
   if (r.top - bosluk - ph >= ustSinir) y = r.top - bosluk - ph          // üstte sığıyor
   else if (r.bottom + bosluk + ph <= altSinir) y = r.bottom + bosluk    // altta sığıyor
@@ -2034,7 +2022,7 @@ const ortaMenu = useOrtaMenu({
   acilinca: () => { setPopup(null); setDipnotPopup(null) },
   // Bunlardan biri açılınca menü kapanır (lügat, vurgu, oto kaydırma gibi aç/kapalarda açık kalır)
   // TEMA paneli BİLEREK yok: menü açıkken tema değiştirilince menü açık kalsın, yeni tema
-  // menüde de görülsün (kullanıcı: "menü açıkken tema açılırsa menü kapanıyor").
+  // menüde de görülsün (tema açılınca menü kapanıyordu).
   kapatanlar: [ayarlarAcik, sayfaGitAcik, aaAcik, kayitAcik, aramaAcik, menuAcik, lugatAramaAcik, !!gorselVeri, paylasSecim, sesliAcik, kayitKonumModu],
 })
 
@@ -2189,8 +2177,7 @@ useEffect(() => {
   if (stabilGenislikRef.current == null) stabilGenislikRef.current = el.clientWidth
   const sayfaNolari = kitapMetni.map(sf => sf.sayfa)
   function onScroll() {
-    /* KİTAP MODU (5 Kasım 2026 — kullanıcı: "Kitap moduna geçildiğinde kaldığı yerden devam
-       etmiyor, kitabı baştan açıyor"). Kutu gizlenip içi boşalınca tarayıcı scrollTop'u
+    /* KİTAP MODU (5 Kasım 2026 — kitap moduna geçince kitap baştan açılıyordu). Kutu gizlenip içi boşalınca tarayıcı scrollTop'u
        sıfırlayıp bir scroll olayı gönderiyor; gizli kutuda bütün ölçüler 0 olduğundan
        aşağıdaki arama 1. sayfayı "bulup" mevcutSayfa'yı ezer. Kitap modunda takip yok. */
     if (kitapModuRef.current) return
@@ -2484,7 +2471,7 @@ useEffect(() => {
 /* 16 Kasım 2026 — ortak motor (data/hooks/useOtoKaydirma.js): basılı tutma durdurur, elle
    kaydırma (yukarı da) zorlanmaz, kısa dokunuş alttaki KAYDIRMA MENÜSÜNÜ açar/kapatır
    (hız sürgüsü + rakam, çarpı modu kapatır). Mod açılınca menü bir kez görünür. */
-/* Dokunuş (16 Kasım 2026, kullanıcı): menü açıkken → menü gizlenir, kayma sürer; menü kapalı ve
+/* Dokunuş (16 Kasım 2026): menü açıkken → menü gizlenir, kayma sürer; menü kapalı ve
    kayarken → duraklar, menü (Devam düğmesiyle) açılır; duraklamışken menü kapalıysa → menü açılır. */
 const { hedefRef: otoHedefRef } = useOtoKaydirma({
   elRef: scrollRef, acik: otomatikKaydirma && !kitapModu, hiz: kaydirmaHizi, durdu: otoDurdu,
@@ -2500,7 +2487,7 @@ const { hedefRef: otoHedefRef } = useOtoKaydirma({
   dokunEngel: () => vurguModu || paylasSecim || kayitKonumModu,
 })
 // Başlatınca menü kapalı, kayma hemen başlar; kapatınca her şey sıfırlanır
-// Başlatınca (16 Kasım 2026, kullanıcı: "orta menü kapanıp alt menü kısa süreliğine açık kalmalı"):
+// Başlatınca (16 Kasım 2026):
 // orta menü kapanır, kayma hemen başlar; kaydırma menüsü yalnız ilk kurulumda görünür.
 const [kaydirmaKisa, setKaydirmaKisa] = useState(false)
 // İLK KURULUM: hiç ayarlanmadıysa duraklatılmış başlar, menü açık kalır (hız seçilip ▶ ile başlatılır)
@@ -3340,7 +3327,7 @@ function dipnotTikla(metin, e, etiket = "DİPNOT") {
   /* Altta yer yoksa pencere dokunulan yerin HEMEN ÜSTÜNE oturur: alt kenarı dokunuşa
      bağlanır (eskiden üst kenarı 260 px yukarı konuyordu; kısa metinde pencere — ör. menü
      modunda alttaki bilgi şeridinin kısım bilgisi — dokunulan yerden çok uzakta kalıyordu.
-     5 Kasım 2026, kullanıcı: "çok alakasız bir yere gidiyor, kısım bilgisine yakın olmalı"). */
+     5 Kasım 2026 — kısım bilgisine yakın açılması amaçlandı). */
   /* 16 Kasım 2026 — öncelik ÜSTTE ("kelimenin bir üst satırına"): pencerenin alt kenarı dipnot
      işaretinin satırına oturur; üstte en az 120 px yer yoksa işaretin hemen altına açılır. */
   const H = window.innerHeight
@@ -3462,16 +3449,14 @@ const gorselYap = () => {
 // (56 px bar payı + karşı kenarda 12 px). Dikey düzende etkisi yok (yatayDuzen.js).
 // ARAYÜZ BOYUTU → PANEL ENİ (12 Kasım 2026): yazılar arayüz ölçeğiyle büyürken panel eni sabit
 // kalıyor, içerik taşıyordu. En de ölçekle büyür (küçülürken eski en kalır), ekranı aşmaz.
-// EKRANI KAPLAMASIN (12 Kasım 2026, kullanıcı: "arayüz boyutunun çok büyük olması açılan menülerin
-// ekranı kaplamasına sebep oluyor"): en, yazıyla birlikte değil en çok ×1,3 büyür ve ekranın
+// EKRANI KAPLAMASIN (12 Kasım 2026 — büyük arayüz ölçeğinde menüler ekranı kaplıyordu): en, yazıyla birlikte değil en çok ×1,3 büyür ve ekranın
 // %78'ini geçmez; büyük yazı içeride satır kırarak sığar.
 const olcekliEn = (n) => `min(${Math.round(n * Math.min(1.3, Math.max(1, barUiOlcegi)))}px, 78vw, calc(100vw - 56px))`
 const panelStil = (konum = "center", en = 620) => ({
   position: "fixed",
   overflowX: "hidden",                 // yatay kaydırma olmasın (yazılar sarar)
   // MENÜ MODUNDA bar yok ve menü ortada açılıyor → öbür pencereler de (Ayarlar, Tema…)
-  // ekranın ORTASINDA açılır (12 Kasım 2026, kullanıcı: "ortalanmış menü aktifken ayarlar gibi
-  // diğer pencerelerin de ortalanması gerekiyor").
+  // ekranın ORTASINDA açılır (12 Kasım 2026).
   ...(ortaBar
     ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)" }
     : { [barKonum === "alt" ? "bottom" : "top"]: "56px" }),
@@ -3620,7 +3605,7 @@ const AaPanel = aaAcik && (
         </div>
       </div>
 
-      {/* METİN HİZALAMA — EN ÜSTTE (28 Eylül 2026, kullanıcı isteği). AÇILIR BÖLÜME KONMADI, ÜSTELİK TEK DOKUNUŞ.
+      {/* METİN HİZALAMA — EN ÜSTTE (28 Eylül 2026). AÇILIR BÖLÜME KONMADI, ÜSTELİK TEK DOKUNUŞ.
           Ortalanmış başlık + üç geniş metin düğmesi olarak duruyordu ve panelin
           geri kalanına benzemiyordu: çevresindeki her şey "ikon + etiket + sağda
           denetim" biçiminde tek satırlık kabuklar. Buraya da aynı kabuk verildi.
@@ -3686,7 +3671,7 @@ const AaPanel = aaAcik && (
           min={14} max={40} step={1} onChange={setYaziBoyutu} />
         <Kaydirici theme={theme} etiket="ARAPÇA YAZI BOYUTU" deger={arapBoyutu} gosterim={(v) => `${yaziBoyutu + v}px`}
           min={-6} max={40} step={1} onChange={setArapBoyutu} />
-        {/* BAŞLIK: üst sınır 3 → 5 kat (kullanıcı: "başlık boyutu çok küçük kalabiliyor").
+        {/* BAŞLIK: üst sınır 3 → 5 kat (başlık küçük kalabiliyordu).
             Satıra sığmayan başlık OtoFit ile düzgün alta geçiyor. */}
         <Kaydirici theme={theme} etiket="BAŞLIK BOYUTU" deger={baslikBoyutu} gosterim={(v) => `${Math.round(yaziBoyutu * v)}px`}
           min={1.2} max={5} step={0.1} onChange={setBaslikBoyutu} />
@@ -3962,8 +3947,7 @@ const TemaPanel = temaAcik && (
         theme={theme}
         duzen="satir"
         onOzel={(t) => { setOzelRenkler({ ...(t || customTheme) }); setTemaAcik(false); setOzelTemaPanelAcik(true) }}
-        // Seçimden sonra panel AÇIK kalır (7 Ekim 2026, kullanıcı: "seçim sonrası
-        // panel açık dursun ki okuma ekranında önizleme gibi görülsün") — ana menüdeki gibi.
+        // Seçimden sonra panel AÇIK kalır (7 Ekim 2026 — seçim okuma ekranında önizleme gibi görülsün) — ana menüdeki gibi.
         onSec={() => {}}
       />
 
@@ -4674,8 +4658,7 @@ const barOge = (k) => ({
 const perdeBandi = PERDE_YUKSEKLIK > 0
   ? Math.min(60, Math.round(yaziBoyutu * satirAraligi * PERDE_YUKSEKLIK))
   : 0
-// MENÜ MODUNDA PERDE YOK (29 Ekim 2026) — kullanıcı: "menü bir kez açılıp kapandıktan sonra
-// üstteki solma gidiyor, opaklık geliyor; o kısmı boş yapabilsek, perdesiz tam ekran olsa".
+// MENÜ MODUNDA PERDE YOK (29 Ekim 2026) — menü bir kez açılıp kapanınca üstteki solma kayboluyordu; perdesiz tam ekran amaçlandı.
 // Bar ekranda durmadığı için metin ekranın en üstüne kadar akar.
 const perdeVar = barKonum === "alt" && PERDE_KOYULUK > 0 && perdeBandi > 0
 
@@ -4791,7 +4774,7 @@ const Bar = (
 
     {gorunurMu("kayit") && (
       <button onClick={() => {
-        // 14 Kasım 2026 — kullanıcı: "Kayıt menüsü ayarını normal okuma ekranına da uygulayalım."
+        // 14 Kasım 2026 — Kur'ân ekranındaki kayıt düzeni eserlerde de.
         // Kur'ân ekranındaki gibi: düğme doğrudan kayıt koyma kipini açar (yeniden basınca kapatır);
         // kayıt menüsü (İşaretler · Notlar · Vurgular) alttaki şeridin liste düğmesinden açılır.
         if (kayitKonumModu) { setKayitKonumModu(false); return }
@@ -5442,7 +5425,7 @@ return (
                         {kitap.yazar && <div style={{ color: theme.textSecondary, fontSize: `${Math.round(yaziBoyutu * 1.05)}px`, marginTop: "6px" }}>{kitap.yazar}</div>}
                       </div>
                     )}
-                    {/* Ayraçlar: sol sayfada solda ve aynalı (kullanıcı: "yansıma modu gibi") */}
+                    {/* Ayraçlar: sol sayfada solda ve aynalı (yansıma gibi) */}
                     {kayitlar.filter(k => k.sayfa === sayfa.sayfa).map(k => (
                       <div key={k.id} style={{ position: "absolute", top: `${(k.oran || 0) * 100}%`, zIndex: 30,
                         ...(taraf === "sol" ? { left: "0px", transform: "scaleX(-1)" } : { right: "0px" }) }}>

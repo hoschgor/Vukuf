@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — GERİ DÖN DÜĞMESİ + DÖNÜŞ NOKTALARI LİSTESİ
    src/components/DonusDugmesi.jsx
@@ -12,16 +14,12 @@
    Sağ alttaki "Aramaya dön" hapıyla çakışmasın diye SOLDA duruyor.
    Ayrıntı: data/donusNoktalari.js
 
-   KÖPRÜ DÜĞMESİ (4 Ekim 2026, kullanıcı: "buton renklendirmesini çok
-   beğendim, diğer köprüler için de bu şekilde ama farklı konumda"): başka
+   KÖPRÜ DÜĞMESİ (4 Ekim 2026 — geri dön düğmesinin görünümü öbür köprülerde de, farklı konumda): başka
    ekrana dönüş köprüleri ("Aramaya dön", "Tefeüle dön", "Okumaya dön") aynı
    çerçeveli görünümle SAĞDA. Eskiden dolu vurgu renginde tek satırdı.
    Her iki hap da ekrana hafif bir kayma + belirme ile giriyor.
 
-   SÜRÜKLENEBİLİR + KONUM HAFIZASI (4 Ekim 2026). Kullanıcı: "geri dön düğmesi
-   playerbar'ın üzerine çıkabiliyor; köprü düğmelerini kullanıcı sürükleyerek
-   taşıyabilmeli, konum kaydedilsin; başlangıçta playerbar gibi öğeleri takip
-   etsin, görünümlerine engel olmasın (meal penceresi gibi)."
+   SÜRÜKLENEBİLİR + KONUM HAFIZASI (4 Ekim 2026). Geri dön düğmesi oynatıcının üstüne binebiliyordu; düğmelerin sürüklenip konumunun saklanması, başlangıçta oynatıcı gibi öğelerin üstünde durması amaçlandı.
      • VARSAYILAN YER ölçülen dolu alanlara göre: alttaki bar + oynatıcı
        yüksekliği (altPay) / üstteki (ustPay) — oynatıcı açılınca hap onun
        üstüne kayar, bar gizlenince aşağı iner (yumuşak geçişle).
@@ -33,10 +31,7 @@
        olsun oynatıcının/barın altında kalmaz, ekrandan taşmaz.
      • Sıfırlama: Ayarlar → Gezinme → "Düğme konumlarını sıfırla".
 
-   ENGELLERDEN KAÇMA (11 Ekim 2026). Kullanıcı: "köprü butonları meal
-   penceresini de tanımalı, üstüne gelememeli; kendi çerçeveleri de üst üste
-   gelememeli. Meal penceresi büyüyüp küçülünce barda olduğu gibi üstünü takip
-   etmeli."
+   ENGELLERDEN KAÇMA (11 Ekim 2026). Köprü düğmeleri meal penceresinin ve birbirlerinin üstüne binmesin; meal penceresi büyüyüp küçüldükçe üstünü takip etsin.
      • ENGEL: `useHapEngeli(ref, acik)` ile kaydolan öğeler (meal penceresi).
        Hap bir engelle kesişirse en yakın boş yere — engelin üstüne/altına, sığmazsa
        yanına — kayar. Engel büyüyüp küçüldükçe (ResizeObserver) ya da yer
@@ -44,8 +39,7 @@
      • HAPLAR BİRBİRİNİ TANIR: öncelik sırası geri → kopru → mini. Her hap,
        kendinden ÖNCELİKLİ hapları da engel sayar (eşit öncelik yok → birbirini
        iterek salınmazlar).
-     • Kayıtlı konum DEĞİŞMİYOR: kaçma yalnız görüntüde. Engel kalkınca hap
-       kullanıcının bıraktığı yere döner. Sürüklerken kaçma yok (parmağın altından
+     • Kayıtlı konum DEĞİŞMİYOR: kaçma yalnız görüntüde. Engel kalkınca hap bırakıldığı yere döner. Sürüklerken kaçma yok (parmağın altından
        kaçmasın); bırakınca uygulanıyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -153,8 +147,7 @@ const KENAR = 8       // px — dolu alanlardan / ekran kenarından en az boşlu
 const BEKLE_SURUKLE = 280   // ms — kaydırma geçiren hapta dikey sürükleme için basılı tutma
 
 /* ── KAYDIRMAYI ALTTAKİ SAYFAYA GEÇİR (7 Ekim 2026) ──
-   Kullanıcı: "oynatıcı açıkken diğer eserler içinde gezme işlemi scrollde
-   zorlaştı." Sabit (fixed) hap parmağın kaydırdığı bölgede duruyor; üstünden
+   Oynatıcı açıkken eserlerde kaydırma zorlaşmıştı. Sabit (fixed) hap parmağın kaydırdığı bölgede duruyor; üstünden
    başlayan kaydırma hapı sürüklüyor ya da hiçbir şeyi kaydırmıyordu (fixed
    öğenin kaydırma zinciri kitabın iç kaydırıcısına ulaşmaz).
    ÇÖZÜM (yalnız `kaydirGecir` verilen hapta — mini oynatıcı):
@@ -243,8 +236,7 @@ export function useHapKonumu({ ad, yan, altta, altPay = 0, ustPay = 0, ek = 0, k
   }, [])
   // Ölçek değişince yeniden ölç (ResizeObserver zoom değişimini her tarayıcıda bildirmeyebilir)
   useLayoutEffect(() => { olcRef.current && olcRef.current() }, [z])
-  /* ★ DÖNME (4 Ekim 2026, kullanıcı: "yatay moda çevrilince butonlar yatayda
-     belirli sınırda sürüklenebiliyor"). Ekran ölçüsü bir duruma (state)
+  /* ★ DÖNME (4 Ekim 2026 — yatayda düğmeler dikeydeki sınırlarla sürükleniyordu). Ekran ölçüsü bir duruma (state)
      yazılıyor ve yalnız `resize`ta tazeleniyordu; iOS dönmede `resize`ı
      innerWidth henüz ESKİ (dikey) değerdeyken gönderebiliyor → sınır dikeydeki
      ~430 px'te kalıyor, hap ekranın sol kısmında hapsoluyordu. ARTIK ölçü her

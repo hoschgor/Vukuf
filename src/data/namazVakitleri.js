@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — NAMAZ VAKİTLERİ (Diyanet aylık vakitleri)
    src/data/namazVakitleri.js
 
-   3 Kasım 2026 — kullanıcı: "Konum ile bulma ya da manuel il ilçe seçerek takvim alma
-   seçeneği ile buraya takvim bilgisi de ekleyebiliriz. Sıradaki vakte kalan süre -
-   günün namaz vakitleri - Kandil ve mübarek günler takvimi bu kısma alınabilir."
+   3 Kasım 2026 — konumla ya da il/ilçe seçerek vakit takvimi: sıradaki vakte kalan süre, günün vakitleri, kandil ve mübarek günler.
 
    KAYNAK: EzanVakti API (https://ezanvakti.emushaf.net — Diyanet'in yayımladığı aylık
    vakitleri sunan açık kaynak servis; github.com/furkantektas/EzanVaktiAPI).
@@ -115,8 +115,7 @@ export function konumBilgisiniSil() {
 }
 export function secimYaz(s) { if (s) yaz(SECIM_ANAHTAR, s); else { try { localStorage.removeItem(SECIM_ANAHTAR) } catch { /* yoksay */ } } }
 
-/* KİTAPLIK KARTI (14 Kasım 2026) — kullanıcı: "Namaz vakitleri için oluşturulan kart,
-   kütüphanede üst kısma istek dahilinde alınabilsin." Ekstralar → Namaz Vakitleri →
+/* KİTAPLIK KARTI (14 Kasım 2026) — namaz kartı isteğe bağlı olarak kitaplığın üstüne alınır. Ekstralar → Namaz Vakitleri →
    İşlevler'deki "Kütüphane'ye kart olarak ekle / Kütüphaneden kaldır" ile değişir. */
 export const NAMAZ_KARTI_ANAHTAR = "vukuf-namaz-kutuphane-karti"
 let namazKarti = (() => { try { return localStorage.getItem(NAMAZ_KARTI_ANAHTAR) === "1" } catch { return false } })()
@@ -152,8 +151,7 @@ export function durumHesapla(liste, simdi = Date.now()) {
 }
 
 /* ── RAMAZAN (4 Kasım 2026) ─────────────────────────────────────────────────
-   Kullanıcı: "Ramazan modunu ekleyelim ama kullanıcıya belirtmeye gerek yok, Ramazan
-   ayı girdiğinde otomatik çalışsın." Ölçüt Diyanet'in kendi hicrî tarihi
+   Ramazan ayında ayrıca seçim gerekmeden kendiliğinden çalışır. Ölçüt Diyanet'in kendi hicrî tarihi
    (HicriTarihUzun içinde "Ramazan"): bugün Ramazan'sa gündüz iftara (Akşam),
    iftardan sonra ve imsaktan önce sahura (İmsak) kalan süre. Ramazan'ın son
    iftarından sonra (ertesi gün Ramazan değilse) sahur gösterilmez. */
@@ -174,8 +172,7 @@ export function ramazanHedefi(d, simdi = Date.now()) {
 }
 
 /* ── KERAHAT VAKİTLERİ (4 Kasım 2026) ───────────────────────────────────────
-   Kullanıcı: "Kerahat vakti içerisindeysek cami üzerinde sağ ya da sol bölümde bilgi
-   verebiliriz." Süreler, Diyanet'in fetva/ilmihal metinlerinde Merğînânî'ye (el-Hidâye,
+   Kerahat vaktindeyken cami çiziminin yanında bilgi. Süreler, Diyanet'in fetva/ilmihal metinlerinde Merğînânî'ye (el-Hidâye,
    I, 265-271) dayanarak verilen aralıklardan; ihtiyatlı uçları alındı:
      • Güneşin doğmasından itibaren 40-50 dk  → Güneş … Güneş + 50 dk
      • İstivâ: öğle vaktinin girmesine yaklaşık 10 dk kalmasından öğle vaktine kadar
@@ -193,7 +190,7 @@ const saatYaz = (ms, gmt = 3) => {
   return `${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`
 }
 /* ── GÖK: GÜNEŞ / AY (4 Kasım 2026) ─────────────────────────────────────────
-   Kullanıcı: "üst kısma güneşin doğuş batışına göre ay ve güneş resmi çizebilir miyiz".
+   Gökte güneşin doğuş–batışına göre güneş ve ay.
    Güneş doğuşu (Gunes) ile Akşam arasında güneş, gökte soldan (doğu) sağa (batı)
    bir yay boyunca ilerler; gece (Akşam → ertesi Güneş) aynı yayda ay ilerler.
    `oran` 0..1 yaydaki yer. Ayın evresi astronomik ortalamadan: bilinen bir yeni ay

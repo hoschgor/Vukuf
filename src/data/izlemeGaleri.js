@@ -1,8 +1,9 @@
-/* VUKUF — İZLEME MODU GALERİSİ (kullanıcının seçtiği arka plan resimleri)
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
+/* VUKUF — İZLEME MODU GALERİSİ (seçilen arka plan resimleri)
    src/data/izlemeGaleri.js
 
-   Kullanıcı (7 Ekim 2026): "galeriden birden fazla resim seçilip slayt gösterisi
-   oluşturulabilsin."
+   7 Ekim 2026 — galeriden birden çok resimle slayt gösterisi.
 
    NİÇİN IndexedDB: eskiden tek resim dataURL olarak localStorage'daki ayarın
    içinde duruyordu. localStorage ~5 MB ve YALNIZ METİN; birkaç telefon fotoğrafı
@@ -76,14 +77,12 @@ async function kucult(dosya) {
 }
 
 /* ── VİDEO (13 Ekim 2026) ───────────────────────────────────────────────────
-   Kullanıcı: "video eklenebilsin, sesini kullanmasın ama arka plana alınabilsin;
-   video ve resim aynı anda kullanılabilsin, sırası düzenlenebilsin."
+   Arka plana sessiz video; resimle birlikte, sıralanabilir.
    Video KÜÇÜLTÜLMÜYOR (tarayıcıda yeniden kodlamak hem çok yavaş hem pil yer);
    olduğu gibi saklanıyor, bu yüzden boyut sınırı var. Oynatırken hep SESSİZ. */
 export const AZAMI_VIDEO_MB = 150
 
-/* GENİŞ BİÇİM DESTEĞİ (13 Ekim 2026, kullanıcı: "farklı video formatları da
-   desteklenebilmeli, geniş bir skala sunmalı").
+/* GENİŞ BİÇİM DESTEĞİ (13 Ekim 2026).
    1) Uzantıdan tanınan her video kabul ediliyor (türü boş ya da tuhaf gelse de).
    2) Saklamadan önce BU CİHAZDA OYNUYOR MU diye yoklanıyor (aynı Blob ile).
       Oynamıyorsa ya da 150 MB'ı aşıyorsa `atlanan`a { sebep: "format" | "buyuk",

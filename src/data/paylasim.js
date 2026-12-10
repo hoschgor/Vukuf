@@ -1,14 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — PAYLAŞIM (bağlantı, mesaj, gelen bağlantı)
    src/data/paylasim.js
 
-   Kullanıcı (18 Ekim 2026): "Paylaşma butonu. Okuma Ekranında butona basınca kelime ya
-   da cümle seçilecek; KuranOkuma için âyet rakam rozeti seçilecek. Paylaşma ekranı
-   açılacak — WhatsApp, Facebook ya da farklı bir alana yönlendirecek, isterse
-   bağlantıyı kopyalayacak. Bağlantı önce ana sayfayı açacak, ana sayfadan kurulan bir
-   köprüye gider gibi seçilen bölüme gidilip açılacak; arama butonundan gider gibi
-   gösterilecek."
-   Kararlar (kullanıcı seçti):
+   18 Ekim 2026 — paylaşma: eserde kelime ya da cümle, Kur'ân'da âyet rozeti seçilir; WhatsApp, Facebook ya da başka uygulamaya gönderilir, bağlantı kopyalanabilir. Bağlantı önce ana sayfayı açar, oradan aramadan gider gibi seçilen yere geçer. Kararlar:
      • Eser: mesaj = “seçilen metin” + "— Eser adı, s. N" + bağlantı
      • Kur'ân: mesaj = yalnız "Bakara Sûresi, 255. âyet" + bağlantı (Arapça/meal yok)
      • Varınca: "Paylaşılan yer" notu + köprü düğmesi ana sayfaya (Kitaplık) döner.
@@ -27,7 +23,7 @@
               Varınca Ekstralar → Namaz & Hatim takibi → Hatim açılır, kayıt orada işlenir.
               Sıra data/tefeul.json'daki yeri; liste değişirse varınca m ile yeniden bulunur.
    Kök adres seçildi çünkü: (1) sunucu her durumda index.html'i verir (derin yol 404
-   olmaz), (2) kullanıcı isteği — önce ana sayfa açılır, oradan geçilir.
+   olmaz), (2) önce ana sayfa açılıp oradan geçilmesi amaçlandı.
 
    GELİNCE (App.jsx): sorgu okunur, adres çubuğundan silinir (yenileyince tekrar
    gitmesin), hedef Arama'nın kullandığı anahtarlara yazılır ve kısa bir "paylaşılan

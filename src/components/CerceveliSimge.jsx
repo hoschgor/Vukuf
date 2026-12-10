@@ -1,11 +1,11 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ÇERÇEVELİ SİMGELER ve AMBLEM DÜĞMESİ (ortak, her bölümde aynı)
    src/components/CerceveliSimge.jsx
 
-   15 Kasım 2026 — kullanıcı: "Geri dönme ve minimize butonlarını bize özgü bir şeyler
-   yapabilir miyiz, merkezinde butonun amacı belli olsun, etrafı da bize özgü bir şeyler
-   olsun … diğer kısımlarda da bu simgeleri kullandığımız için OOP gibi kullanırız."
-   Seçimler: "Minimize ve geri dön butonları lâle olacak. Sonraki, önceki ve ses butonu
+   15 Kasım 2026 — geri dönme, küçültme vb. düğmelere uygulamaya özgü, ortası amacını gösteren tek bir simge ailesi amaçlandı (her yerde aynı bileşen).
+   İlk seçim: "Minimize ve geri dön butonları lâle olacak. Sonraki, önceki ve ses butonu
    farklı bir çerçeve olabilir. Sekiz köşeli yıldız …" · "En baştaki kısım, bölümlere özel
    yaptığımız gibi kalacak" (amblem çalarken dokununca duraklatır, durunca devam ettirir) ·
    "tamamen durdur butonunu da bölümü kapamak için çarpı butonu yerine kullanacağız".
@@ -21,29 +21,18 @@
    Çerçeve vurgu renginde (ac) çizilir; ortadaki işaret düğmenin yazı rengini (currentColor)
    alır — kısık ses kırmızısı gibi durum renkleri kendiliğinden geçer.
 
-   İŞARETLER BİZE ÖZEL ÇİZİLİR (15 Kasım 2026 — kullanıcı: "Butonlar içindeki simgeler biraz
-   büyük duruyor, kutu içlerine sığmalı ve net görünmeli, gerekirse bize özel şekilde
-   çizebiliriz"): GLIFLER kaydındaki yollar çerçeveyle AYNI SVG'de, çerçevenin iç alanına
+   İŞARETLER BİZE ÖZEL ÇİZİLİR (15 Kasım 2026 — hazır simgeler çerçeveye büyük gelip net görünmüyordu): GLIFLER kaydındaki yollar çerçeveyle AYNI SVG'de, çerçevenin iç alanına
    (lâlenin gövdesi, yıldızın iç madalyonu) göre ölçeklenip çizilir; çizgi kalınlığı çerçeve
    biriminde sabit → küçük boyda da keskin. Oynatma işaretleri (üçgen, hoparlör) DOLU.
 
-   15 Kasım 2026 (3) — kullanıcı: "Tamamen durdurma için kullandığımız butonları da Tepeli
-   madalyon (tezhip) simgesi içine çarpı işareti koyarak verebiliriz. Durdurma butonu için de
-   yaptığımız özel simgelerde ilk başta 10 sn görünecek şekilde bir durdurma simgesini
-   animasyon ile gösterebiliriz" → MADALYON çerçevesi + "carpi" işareti (DurdurSimgesi);
+   15 Kasım 2026 (3) — tamamen durdurma düğmesi için tepeli madalyon içinde çarpı; ilk 10 sn durdurma simgesi canlandırmalı → MADALYON çerçevesi + "carpi" işareti (DurdurSimgesi);
    AmblemDugmesi çalmaya başlayınca 10 sn boyunca köşede nabız atan ❚❚ rozeti gösterir.
 
-   15 Kasım 2026 (4) — kullanıcı: "Böyle de çok karışık olduğunu gözlemledim, simgelerin hepsini
-   Şemse (sekiz köşe) içine alalım, çok boğmayalım sade dursun da istiyorum, bize özel de dursun
-   istiyorum." → BÜTÜN türevler tek çerçeve: ŞEMSE — iki karenin BİRLEŞİK dış çizgisi (iç
+   15 Kasım 2026 (4) — farklı çerçeveler karışık durdu; hepsi sade bir şemse (sekiz köşe) içinde toplandı → BÜTÜN türevler tek çerçeve: ŞEMSE — iki karenin BİRLEŞİK dış çizgisi (iç
    kesişme çizgileri yok), açık zemin, iç süs yok. Düğmeler yalnız ortadaki işaretle ayrışır.
    Lâle, yıldız ve madalyon kayıtta duruyor (ileride başka yerde kullanılabilir).
 
-   15 Kasım 2026 (5) — kullanıcı: "Geri dönme butonları için de o bölümün simgesinin minik halini
-   koyabiliriz. Sekiz köşe içine minik bir anten simgesi, Ekstralardaki Kur'an dinleme için …
-   rahle simgesi, OkumaEkranına dönmek için de uygun bir şey, Kur'an-ı Kerim için … tezhip süsü.
-   Duraklatıldığı anda da, simgelerin kenarlarına değil de … simgelerin içine devam etme
-   simgelerini yerleştirelim … Anten için, devam etme butonu simgenin dışında değil içinde olmalı."
+   15 Kasım 2026 (5) — geri dönme düğmelerinde dönülecek bölümün minik simgesi (radyo: anten, Kur'an Dinle: rahle, okuma: kitap, Kur'ân: tezhip); duraklatınca devam işareti simgenin İÇİNDE.
    → DonusSimgesi({ bolum }): radyo = anten, dinle = rahle üstünde mushaf, kuran = tezhip
      (dört yapraklı gül + inciler), okuma = yazılı açık kitap, tv = ekran; bolum yoksa dönüş oku.
    → AmblemDugmesi köşe rozetlerini bıraktı: çocuğu bir İŞLEV olursa ona { isaret } verir —

@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — RENKLİ HAREKE İÇİN YAZI TİPİ KATMANLARI
    src/data/harekeFont.js
 
-   15 Kasım 2026 — kullanıcı: "KuranOkuma bölümünde tema ayarlarına alt kısma renkli hareke
-   seçeneği koyalım, aktif edilirse harekeler renklendirilsin ve kullanıcı rengini
-   değiştirebilsin … Özel hareke … tüm harekeleri ayrı ayrı renklendirebilsin."
+   15 Kasım 2026 — renkli hareke (tek renk ya da her hareke ayrı renk).
 
    NİÇİN BU YOL: harekeyi harfinden ayrı bir <span>'e alıp boyamak Chrome'da ÇALIŞMIYOR —
    Chrome işareti harfle aynı kümede çizdiği için işaretin rengini yok sayıp harfin rengini

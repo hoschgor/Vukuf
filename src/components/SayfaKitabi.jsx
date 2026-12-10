@@ -1,14 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KİTAP MODU (sayfa sayfa okuma)
    src/components/SayfaKitabi.jsx
 
-   5 Kasım 2026 — kullanıcı: "okuma ekranı ve KuranOkuma için normal mod haricinde bir de
-   sayfa ile okuma modu yapalım. Her sayfa ayrı ayrı görüntülenecek, Kur'ân-ı Kerîm'de sayfa
-   sola doğru ilerleyecek, arapça eserlerde de aynı şekilde, normal eserlerde de sağa doğru
-   ilerleyecek. Mobilde tek sayfa gösterilir fakat tablet ya da bilgisayarda 2 sayfa birden
-   gösterilebilir. … Ayarlardan kitap modu açık olursa bu şekilde gösterilir, değilse şuanki
-   halde devam eder. Fakat bu hali hiç bozmamamız lazım."
-   Kararlar (kullanıcı seçti): taşan sayfa önce küçültülerek sığdırılır, okunamayacak kadar
+   5 Kasım 2026 — Ayarlar'dan açılan sayfa sayfa okuma (kitap modu): Kur'ân ve Arapça eserlerde sola, öbür eserlerde sağa ilerler; telefonda tek, tablet ve bilgisayarda iki sayfa. Kapalıyken kaydırmalı okuma hiç değişmez. Kararlar: taşan sayfa önce küçültülerek sığdırılır, okunamayacak kadar
    küçülecekse sayfanın içi kaydırılır; süsler temaya uyar; geçiş yumuşak kayma ama kâğıt
    çevirmeyi andırır (hafif eğilme + gölge — gerçek kıvrılma YOK, eski cihazları yormasın).
 
@@ -72,9 +68,7 @@ export const ciftSayfaMi = (w, h) => w >= 820 && w / Math.max(1, h) >= 1.05
 // Bir sayfanın içinde bulunduğu yayılımın ilk sayfası
 export const yayilimBasi = (sayfa, cift) => (cift ? sayfa - ((sayfa - 1) % 2) : sayfa)
 
-/* MENÜ İLE ÇAKIŞMA (5 Kasım 2026) — kullanıcı: "sayfa değiştirmek istenirken menü de
-   açılabiliyor … sağa sola hareket yapılırsa menü açılmasın, sadece düz dokunmada açılsın,
-   sayfa köşelerinde düz dokunma yapılırsa sayfa değişsin." Menü (OrtaMenu) dokunuşu
+/* MENÜ İLE ÇAKIŞMA (5 Kasım 2026) — sayfa çevirirken menü de açılıyordu: kaydırma hareketinde menü açılmaz, düz dokunuşta açılır; köşelere dokununca sayfa değişir. Menü (OrtaMenu) dokunuşu
    pencere düzeyinde ve bizden ÖNCE yakalıyor; bu yüzden ona soracağı bir işlev veriyoruz:
    dokunuş kitabın kenar bölgesindeyse ya da az önce parmakla çevirme yapıldıysa → menü
    açılmaz (o dokunuş sayfanındır). */
@@ -95,13 +89,11 @@ const hareketAzMi = () => { try { return window.matchMedia("(prefers-reduced-mot
 const ETKILESIMLI = "button, a, input, textarea, select, label, [role='button'], [data-kelime='1'], [data-sure], [data-ayet], [data-sure-baslik], [data-etkilesim]"
 
 // ── SIĞDIRMA ─────────────────────────────────────────────────────────────────
-/* carpan (5 Kasım 2026) — kullanıcı: "Normal kaydırma kısmındaki yazı boyutu, sayfa
-   yazısını da büyütebilsin ama aşırıya kaçmasın." Sığdırma yazı boyutunu kendiliğinden
+/* carpan (5 Kasım 2026) — yazı boyutu ayarı sayfa modunda da (ölçülü) etkili olsun. Sığdırma yazı boyutunu kendiliğinden
    dengelediği için (büyük yazı → daha çok küçültme) boyut ayarı görünmüyordu. Sığdırma
    ölçeği bu çarpanla büyütülür (yazı boyutu / varsayılan, en çok ~1,45); hiçbir zaman
-   kullanıcının seçtiği gerçek yazı boyutunu aşmaz (ölçek ≤ 1). Taşan kısım kaydırılır. */
-/* ORTAK ÖLÇEK (5 Kasım 2026) — kullanıcı: "Kâri okurken yazı boyutları değişiyor, sayfa da
-   dolayısıyla kayıyor." İki sebep vardı: (1) her sayfa KENDİ içeriğine göre sığdırılıyordu →
+   seçilen gerçek yazı boyutunu aşmaz (ölçek ≤ 1). Taşan kısım kaydırılır. */
+/* ORTAK ÖLÇEK (5 Kasım 2026) — kâri okurken yazı boyu değişip sayfa kayıyordu. İki sebep vardı: (1) her sayfa KENDİ içeriğine göre sığdırılıyordu →
    sûre başlıklı sayfa büyük, dolu sayfa küçük yazıyla; okuma sayfadan sayfaya geçtikçe yazı
    boyu değişiyordu; (2) oynatıcı çubuğunun ölçülen boyu 1-2 px oynadıkça sayfa kutusu da
    oynuyor, her seferinde yeniden sığdırılıyordu. Artık bütün sayfalar TEK ölçekle çizilir
@@ -179,9 +171,7 @@ export function SayfaSigdir({ w, h, minOlcek = 0.62, carpan = 1, yenile, ortala 
   )
 }
 
-/* SAYFA İÇİNDE TAKİP (5 Kasım 2026) — kullanıcı: "kitap modunda sürekli takip açıkken sayfanın
-   altında kaldıysa satırı kaydırması gerekiyor, âyetin tamamı görüntülenebilmeli ya da âyet
-   uzunsa yukarıya almalı ki okunabilsin. Aşırı uzun âyetlerde de üstte karşılaması yeterli."
+/* SAYFA İÇİNDE TAKİP (5 Kasım 2026) — sürekli takipte okunan âyet sayfanın altında kalmasın: tamamı görünsün, uzunsa üstte karşılansın.
    Yalnız içi kaydırılan (sığmayan) sayfada iş yapar:
      • öğeler zaten tamamen görünüyorsa → kımıldamaz;
      • âyet kutuya sığıyorsa → tamamı görünecek kadar (en az kaydırmayla) kayar;
@@ -284,8 +274,7 @@ export default function SayfaKitabi({
     }, 330)
   }, [bas, adim, n, ileriIsaret, W, onSayfa]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* DIŞ GİDİŞ ANİMASYONU (5 Kasım 2026) — kullanıcı: "Kayda gitme de farklı sayfadaysa
-     gitmiyor, bu gibi fonksiyonları ufak bir sayfa çevirme animasyonu ile çalıştırabiliriz."
+  /* DIŞ GİDİŞ ANİMASYONU (5 Kasım 2026) — başka sayfadaki kayda gidilmiyordu; dışarıdan gelen gidişler kısa bir sayfa çevirme canlandırmasıyla.
      Fihrist, kayıt, sayfaya git, oynatıcı takibi gibi DIŞARIDAN gelen sayfa değişiminde yeni
      yayılım, gidiş yönünden kısa bir kayma + eğilmeyle gelir (komşular bu sırada gizli). */
   const [giris, setGiris] = useState(false)
@@ -428,9 +417,7 @@ export default function SayfaKitabi({
     // rtl: ilk sayfa SAĞDA; ltr: ilk sayfa SOLDA
     const sira = rtl ? [...sayfalar].reverse() : sayfalar
     return (
-      /* SAYFA KENARI (5 Kasım 2026) — kullanıcı: "mushafın sayfa bitişi … göz yormayan bir şey
-         olabilir, harici kısım da farklı renk değil mushafın arka planında olsa daha güzel
-         olacak, bir bütün gibi duracak." Sayfanın çevresi artık sayfayla AYNI renkte ve gölgesiz:
+      /* SAYFA KENARI (5 Kasım 2026) — sayfanın dışı ayrı renkli bir kâğıt gibi değil, mushafın zemininde ve göz yormayan biçimde. Sayfanın çevresi artık sayfayla AYNI renkte ve gölgesiz:
          ayrı bir kâğıt kutusu görünmez, sayfanın sınırını yalnız süslü bordür çizer. İki sayfa
          yan yanayken ortadaki ince cilt gölgesi kalır (iki sayfa olduğu belli olsun). */
       <div style={{ display: "flex", justifyContent: "center", alignItems: "stretch", height: `${sayfaH}px` }}>

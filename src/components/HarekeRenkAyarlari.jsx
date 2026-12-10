@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — TEMA PANELİ: RENKLİ HAREKE + KELİME / KALIP RENKLENDİR (Kur'ân-ı Kerîm)
    src/components/HarekeRenkAyarlari.jsx
 
-   15 Kasım 2026 — kullanıcı: "tema ayarlarına alt kısma renkli hareke seçeneği koyalım …
-   Özel hareke … tüm harekeleri ayrı ayrı renklendirebilsin … Ek olarak kelime/kalıp
-   renklendir kısmı ekleyelim, buton sonrasında kelime seçilsin ve tüm mushaf içinde o
-   kelime ile eşleşen kısımlar seçilen renkte boyansın."
+   15 Kasım 2026 — tema ayarlarının altında renkli hareke: "Özel hareke" ile her hareke ayrı renk; "Kelime/kalıp renklendir" ile seçilen kelimenin mushaftaki bütün eşleşmeleri seçilen renkte.
    Ayarlar: data/harekeRenk.js · çizim: data/harekeFont.js (yazı tipi kopyaları).
    Renk seçimi uygulama içi pencereyle (RenkSeciciPencere) — tarayıcınınki ekrandan taşıyordu.
    ═══════════════════════════════════════════════════════════════════════════ */

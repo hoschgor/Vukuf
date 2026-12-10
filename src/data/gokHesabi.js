@@ -1,8 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — GÖK HESABI: AYIN KONUMU, EVRESİ ve GÖRÜNEN EĞİMİ (internetsiz)
    src/data/gokHesabi.js
 
-   16 Kasım 2026 — kullanıcı: (ayın görünümü için) "Daha güzel olur, o şekilde yapalım."
+   16 Kasım 2026 — ayın gerçek konumu ve evresi.
    Önceki çizim evreyi ortalama sinodik aydan alıyor, ay her gece akşamdan sabaha aynı yayda
    yürüyor ve aydınlık kenar hep dik çiziliyordu. Bu dosya bulunulan yer ve an için:
      • ayın ufka göre yüksekliği ve yönü (ufkun altındaysa gökte çizilmez),

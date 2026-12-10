@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import MushafKelime from "./MushafKelime"
 import AyetRozeti from "./AyetRozeti"
 import KitapAyraci from "./KitapAyraci"
@@ -25,8 +27,7 @@ import DalCentik from "./DalCentik"
 // ── BİRLEŞİK KELİME GRUPLARI ───────────────────────────────────────────────
 // quran.com'un TEK kelime saydığı yeri biz İKİ kelimeye bölmüşüz (176 grup,
 // ör. Bakara 40'ta "يَا" + "بَنٖي"). İkisi de aynı anlamı taşır ve kelime kelime
-// okuyucu onları tek birim sayar. Sayfada ayrı ayrı durdukları için kullanıcı
-// "aynı anlam iki kez çıktı" sanıyordu. Çözüm: grubu GÖRSEL OLARAK tek birim
+// okuyucu onları tek birim sayar. Sayfada ayrı durdukları için "aynı anlam iki kez çıktı" gibi görünüyordu. Çözüm: grubu GÖRSEL OLARAK tek birim
 // göstermek — aralarındaki boşluk kapanır, altlarına ortak ince bir bağ çizilir,
 // birine dokununca ikisi birden vurgulanır.
 // kelime-grup.json her ÜYE id'si için aynı `uyeler` listesini tutar.
@@ -106,8 +107,7 @@ function MushafSayfa({
   // KİTAP MODU (5 Kasım 2026): sayfa numarasını çerçeve (SayfaSusleri) gösteriyor → üstteki
   // küçük numara çizilmez. Kaydırmalı düzende hep false; orada hiçbir şey değişmedi.
   kitapModu = false,
-  // Kitap modunda SOL sayfanın ayraçları solda ve aynalı (5 Kasım 2026 — kullanıcı: "Ekranın
-  // solundaki sayfa ise kayıt da aksi yönde sol tarafta olması gerek, yansıma modu gibi")
+  // Kitap modunda SOL sayfanın ayraçları solda ve aynalı (5 Kasım 2026 — sol sayfada ayraç yansıma gibi solda)
   ayracSol = false,
   // KELİME ETKİLEŞİMİ (10 Kasım 2026): kelime meali kapalıysa (hıfz da kapalıysa) kelime düz
   // metin gibi davranır — sarmalayıcı data-kelime="0" olur (OrtaMenu / SayfaKitabi / bar

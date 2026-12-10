@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — MEAL & İZLEME AYARLARI PANELİ
    src/components/MealIzlemeAyarlari.jsx
 
@@ -5,7 +7,7 @@
    yerden giriliyor: meal popup'ının kenarındaki dişli ve izleme modundaki dişli.
    Hangi yerden açıldıysa o bölüm seçili açılıyor. Ayarlar `data/izlemeAyar.js`de.
 
-   7 Ekim 2026 (kullanıcı: "butonları daha kullanışlı yapalım, hıfz modundaki gibi"):
+   7 Ekim 2026 — hıfz panelindeki düğme düzeni burada da:
    • Yana kayan çip şeritleri yerine hıfz panelindeki BÖLÜNMÜŞ DÜĞMELER (Secim) ve
      AÇ/KAPA SATIRLARI (Anahtar) — ortak `AyarOgeleri.jsx`. Seçenekler satıra
      sarıldığı için telefonda hiçbiri kesik kalmıyor.

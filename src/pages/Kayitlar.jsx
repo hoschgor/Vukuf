@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KAYITLAR EKRANI (/kayitlar)
    src/pages/Kayitlar.jsx
 
-   16 Kasım 2026 — kullanıcı: "Ana sayfaya "Kayıtlar" sayfası açalım, burada kayıtların
-   listesini tutalım ve kolayca kayda gidebilelim, kayda gidildiğinde geri dönme köprüsünü
-   buraya da ekleyelim."
+   16 Kasım 2026 — ana sayfada Kayıtlar: bütün kayıtların listesi, dokununca kayda gidilir, dönüş köprüsü buraya döner.
 
    Toplanan kayıtlar (yalnız OKUNUR; düzenleme / silme okuma ekranlarındaki kayıt menüsünde):
      • Kur'ân-ı Kerîm işaretleri  "vukuf-kayitlar"            [{ id, sayfa, scrollY, baslik, olusturma }]

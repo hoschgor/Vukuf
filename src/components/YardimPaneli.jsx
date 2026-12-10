@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — YARDIM (KULLANIM REHBERİ)
    src/components/YardimPaneli.jsx
 
-   Kullanıcı (8 Ekim 2026): "Ana sayfaya ayarların yanına soru işareti bölümü
-   yapalım. Bölümlerin nasıl kullanıldığını, bardaki öğelerin ne işe yaradığını
-   şık ve kullanışlı şekilde anlatalım; kullanıcı aradığını bulabilsin. Emir kipi
-   kullanmadan, nazik dille."
+   8 Ekim 2026 — ana sayfada ayarların yanında yardım: bölümlerin ve bar öğelerinin ne işe yaradığı, aranabilir biçimde, emir kipi kullanmadan nazik dille.
 
    YAPI
    • Navbar'daki (?) düğmesi bu paneli açar; gövde Ayarlar'la aynı `AltSayfa`.

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* global DecompressionStream */
 /* Antalia-2 Mini 1.0.0 — PatientDesk AI, Apache-2.0 (huggingface.co/spaces/cloud0day3/antalia-mini).
    Vukuf: DEĞİŞTİRİLMEDEN alındı (16 Ekim 2026); src/data/vukufSesIsci.js kullanır. */

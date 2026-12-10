@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { themes, defaultTheme, defaultCustomTheme, ESKI_TEMALAR } from "./styles/themes"
 
@@ -58,10 +60,7 @@ function sistemKoyuMu() {
 }
 
 /* ── ÖZEL TEMALAR (5 Kasım 2026) ─────────────────────────────────────────────
-   Kullanıcı: "Birden fazla özel tema kaydedilebilsin (en fazla 3) … yazı ya da lügat, âyet
-   no gibi bir kısım değiştiğinde soru sormadan ilk özel temayı değiştirecek. 2. özel tema
-   oluşturmak isteyen kullanıcı 'tema ekle' diyecek ve seçili olan hazır tema renkleri
-   yüklenecek … renkler menü kapalıyken değiştirilirse seçili olan özel tema düzenlenmiş olacak."
+   En fazla 3 özel tema. Bir renk değişince soru sormadan seçili özel tema düzenlenir (hiç yoksa 1. özel tema oluşur); "Tema ekle" seçili hazır temanın renkleriyle yeni özel tema açar.
    Kimlikler: "custom" (1. — eski tek özel temanın kimliği aynen), "custom-2", "custom-3".
    Kayıt: "vukuf-ozel-temalar" (dizi). 1. tema ayrıca eski "vukuf-ozel-tema" anahtarına da
    yazılır (eski yedekler/okuyucular bozulmasın). `taban`: temanın türetildiği hazır tema

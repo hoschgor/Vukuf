@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KİTAP MODU SAYFA SÜSLERİ
    src/components/SayfaSusleri.jsx
 
-   5 Kasım 2026 — kullanıcı: "Kenarlarını da orijinal mushaf gibi süsleriz, sayfa
-   rakamları da belli yerlerde olur. Normal okunan sayfalar için de farklı bir süs
-   yaparız." Renkler temaya uyar (kullanıcı seçti): hepsi theme.accent / text /
+   5 Kasım 2026 — sayfa modunda mushaf gibi kenar süsü ve sayfa numarası; öbür eserler için ayrı süs. Renkler temaya uyar: hepsi theme.accent / text /
    background'dan türetilir; koyu temada da aynı oranlarla çalışır.
 
    • MushafCercevesi — basma mushaf düzeni: desenli bordür (köşelerde gül), üstte iki

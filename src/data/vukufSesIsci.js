@@ -1,8 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF SESİ — İŞÇİ (Web Worker)
    src/data/vukufSesIsci.js
 
-   16 Ekim 2026, kullanıcı: "sonraki cümlelere geçişler aşırı yavaş."
+   16 Ekim 2026 — cümleler arası geçişlerin çok yavaş olması durumu ile karşılaştık.
    SEBEP: sinir ağı çıkarımı ana iş parçacığında çalışıyordu; sonraki cümle
    hazırlanırken sayfa ve ses olayları (bir cümlenin bitişi dahil) bekliyordu.
    Artık fonemleme + ONNX çıkarımı bu işçide; ana iş parçacığı yalnız çalar.
@@ -13,7 +15,7 @@
             aktarılır — 1.21+ Safari'de aşırı yavaş/bellek (bkz. vukufSes.js başlığı).
      ses    { ses, model, ayar }           → oturum kurulur (ses başına bir kez)
             { ses, antalia: { text, cond, flow, vocoder, manifest, veri } } → Antalia-2 Mini
-            (16 Ekim 2026, kullanıcı: "Antalia2 güzel, hatta Piper'dan daha iyi"): espeak yok,
+            (16 Ekim 2026 — Piper'dan daha iyi olduğunu gözlemledik): espeak yok,
             harf tabanlı; Türkçe normalleştirici (sayı, tarih, kısaltma) ./antalia/frontend.js,
             dört ONNX grafiği + iSTFT ./antalia/tts.js — ikisi de Apache-2.0, değiştirilmeden.
             { ses, model, ayar: { tokenizer: "karakter", sozluk, bosluk_ekle }, veri } → MMS-TTS
@@ -116,7 +118,7 @@ self.onmessage = async (e) => {
       if (!oturumlar.has(e.data.ses) && e.data.antalia) {
         const a = e.data.antalia
         const motor = await AntaliaMotoru.create(ort, { text: a.text, cond: a.cond, flow: a.flow, vocoder: a.vocoder }, a.manifest, ["wasm"])
-        // Şapkalı ünlüler (â, î, û) biraz daha uzun (17 Ekim 2026, kullanıcı: "biraz az uzatıyor")
+        // Şapkalı ünlüler (â, î, û) biraz daha uzun (17 Ekim 2026 — kısa kalıyordu)
         const uzunIds = new Set(["â", "î", "û"].map(c => motor.symbolId.get(c)).filter(v => v !== undefined))
         if (uzunIds.size) motor.options.uzun_unlu = { ids: uzunIds, oran: ANTALIA_SAPKA_UZATMA }
         const onYuz = antaliaOnYuz(await antaliaVeriCoz(a.veri))

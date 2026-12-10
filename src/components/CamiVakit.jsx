@@ -1,18 +1,17 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — CAMİ SAHNESİ (Ekstralar → Namaz Vakitleri)
    src/components/CamiVakit.jsx
 
-   4 Kasım 2026 — kullanıcı: "Namaz vakitleri kısmına bizdeki tema bölümünde bulunan
-   Cami görseli gibi bir görselle süsleyelim."
+   4 Kasım 2026 — namaz vakitleri kartını tema bölümündeki cami görseliyle süslemek amaçlandı.
    Tema seçicideki cami önizlemesiyle (TemaSecici.jsx → CamiOnizleme) aynı dil: iki
    kalem minare, yan kubbeler, kasnaklı ana kubbe ve alem, cephe, yan kanatlarda
    çiçek rozetleri, ortada sivri kemerli MİHRAP. Renkler seçili temadan (tema
    değişince geçişle döner). Mihrap nişinin içinde sıradaki vakit ve kalan süre
    yazar (HTML katmanı; yazı boyu çizimle birlikte ölçeklenir). Çizim önizlemeden
    daha alçak: kart içinde yer kaplamasın diye cephe kısaltıldı.
-   YAN KÖŞELER (4 Kasım 2026): kullanıcı: "caminin dışında sol tarafa günün kerahat
-   vakitleri aralıklarını liste olarak tutalım, kerahat vakti içindeysek sağ tarafta da
-   bununla ilgili bildirim verebilir." Minare ile kubbeler arasındaki boş gökyüzü
+   YAN KÖŞELER (4 Kasım 2026): solda günün kerahat vakitleri listesi, kerahat vaktindeysek sağda bildirim. Minare ile kubbeler arasındaki boş gökyüzü
    köşeleri kullanılıyor: `sol` (liste) ve `sag` (bildirim) — HTML katmanı, yazı boyu
    çizimle ölçeklenir. (İlk denemedeki sol kanat levhası beğenilmedi, kaldırıldı.)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -67,8 +66,7 @@ function Ay({ x, y, kesir, egim, gunduz, t }) {
 const ayNoktasi = (a) => ({ x: 34 + a.x * 232, y: -10 - 24 * a.y })
 const YILDIZLAR = [[58, -30], [92, -18], [126, -36], [178, -32], [214, -20], [246, -34], [270, -14], [40, -16]]
 
-/* HAVA (15 Kasım 2026) — kullanıcı: "Bu kartlara hava durumunu da ekleyelim … sadece derece
-   olsa yeterli. Yağmurlu ise yağmur damlası, karlı ise kar tanesi, kapalı ise bulut çizimi."
+/* HAVA (15 Kasım 2026) — kartta yalnız derece ve havaya göre küçük çizim (yağmur damlası, kar tanesi, bulut).
    `hava` = { derece, tur, gunduz } (data/havaDurumu.js). Göğün sol üst köşesinde: bulut
    (gerekiyorsa damla / kar tanesi / şimşek / sis) ve yanında derece. Bulut güneşten/aydan
    sonra çizilir — önünden geçen güneşi örter. Açık havada yalnız derece (gökte güneş/ay var). */

@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — EKSTRALAR SES DÜZEYİ (radyo + Kur'an Dinle)
    src/data/ekstraSes.js
 
-   13 Kasım 2026 — kullanıcı: "Ekstralar bölümünde çalan kısımlar için de ses butonu
-   gerekiyor." Radyo ve Kur'an Dinle'nin ORTAK ses düzeyi (0…1); cihazda saklanır.
+   13 Kasım 2026 — Ekstralar'da çalanlar için ses düzeyi. Radyo ve Kur'an Dinle'nin ORTAK ses düzeyi (0…1); cihazda saklanır.
    Kur'ân oynatıcısının (PlayerBar) sesinden ayrı: mushafı okurken kâri sesi ile arkada
    radyo/Kur'an Dinle farklı düzeyde olabilsin.
 

@@ -1,8 +1,9 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    YATAY TELEFON DÜZENİ (29 Eylül 2026) — bütün ayar panelleri için ortak
 
-   Kullanıcı: "telefon yatay döndüğünde açılan ayar menüleri dikeye uzun ve zorla
-   sığmaya çalışıyor; ekranda düzenleme payı kalmıyor". Paneller dikey telefona
+   Telefon yatayken ayar panelleri dikeye göre uzun kalıp sığmıyordu. Paneller dikey telefona
    göre DAR ve UZUN tasarlanmıştı (240-320 px en, 80vh boy). Yatayda ekranın
    yüksekliği ~430 px, bar ve oynatıcı çıkınca panele ~250-300 px kalıyor:
    önizleme bile tek başına alanın yarısını yiyor, ayarlar küçük bir pencerede
@@ -17,7 +18,7 @@
 
    ── DÖNME GECİKMESİ — NİÇİN @media DEĞİL, KÖK SINIF ──────────────────────────
    İlk sürüm kuralları `@media (orientation: landscape) …` içinde tutuyordu.
-   Kullanıcı: "yatay-dikey dönme gecikmesi arttı gibi". Ölçüldü (Chromium,
+   Sonra dönmede gecikme arttığı görüldü. Ölçüldü (Chromium,
    Kur'ân sayfası büyüklüğünde 30 bin öğe): uygulamada BAŞKA HİÇBİR medya
    sorgusu dönmede değişmiyordu, yani dönme stil hesabı gerektirmiyordu (0 ms).
    Bizim sorgumuz her dönmede açılıp kapandığı için tarayıcı BÜTÜN belgenin

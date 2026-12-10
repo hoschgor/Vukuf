@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SESLİ OKUMA DENETİMİ (okuma ekranı)
    src/components/SesliOkumaKontrol.jsx
@@ -10,8 +12,8 @@
    ⚙ Ses kaynağı, âyetler (hafız kaydı + meal / yalnız meal, kâri), Arapça ibareler
      (uyarı / atla / Arapça sesle: Kerîm ya da cihaz sesi), işaret sesi, takip.
    SÜRÜKLEME: hap tutulup taşınabilir (yeri hatırlanır); ayarlar açıkken dışarı
-   dokunulunca kapanır (16 Ekim 2026, kullanıcı).
-   Ayarlarda cinsiyet / erişilebilirlik yol tarifleri gösterilmez (16 Ekim 2026, kullanıcı).
+   dokunulunca kapanır (16 Ekim 2026).
+   Ayarlarda cinsiyet / erişilebilirlik yol tarifleri gösterilmez (16 Ekim 2026).
 
    VURGU: okunan satır hafif zeminle, okunan cümle (destekleyen tarayıcıda) CSS
    Custom Highlight ile işaretlenir — metnin DOM'una dokunulmaz. TAKİP: okunan satır
@@ -38,9 +40,9 @@ import {
 // Vukuf sesi (Piper) yardımcıları yalnız ayarlar açılınca / indirirken yüklenir
 const vukufSesYukle = () => import("../data/vukufSes")
 // Fahrettin 16, Fettah ve DFKI 17 Ekim 2026'da çıkarıldı. Her ses ayrı indirilir (grup).
-// 18 Ekim 2026: MMS de çıkarıldı (kullanıcı: "daha sonra farklı bir ses bulursak ekleriz") → tek
+// 18 Ekim 2026: MMS de çıkarıldı (ileride başka ses eklenebilir) → tek
 // Türkçe okuyucu Antalia; "Okuyucu" seçimi yalnız listede birden çok ses varken görünür.
-// Antalia (Antalia-2 Mini) 16 Ekim 2026'da eklendi ve varsayılan oldu (kullanıcı: "Piper'dan daha iyi")
+// Antalia (Antalia-2 Mini) 16 Ekim 2026'da eklendi ve varsayılan oldu (Piper'dan daha iyi olduğunu gözlemledik)
 const VUKUF_SES_LISTESI = [
   { id: "antalia", ad: "Antalia", grup: "antalia" },
 ]
@@ -133,7 +135,7 @@ function dokunulanYer(x, y, hedef) {
 export default function SesliOkumaKontrol({
   acik, kapat, theme, isMobile, olcek = 1, kitapId, kitapMetni,
   baslangicAl, scrollEl, onSayfayaGit, altPay = 16, kitapAdi = "",
-  arapcaKapali = false,      // Evrad ve Ezkâr: Arapça yapay sesle okunmaz (16 Ekim 2026, kullanıcı)
+  arapcaKapali = false,      // Evrad ve Ezkâr: Arapça yapay sesle okunmaz (16 Ekim 2026)
 }) {
   const d = useSesliDurum()
   const okunanGorunum = useOkunanGorunum()   // dal salınımı mushaftaki ayarla aynı
@@ -457,7 +459,7 @@ export default function SesliOkumaKontrol({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acik])
 
-  /* HIZ (17 Ekim 2026, kullanıcı: "PlayerBar'daki hızlandırma düğmesi mantığında"): düğme küçük
+  /* HIZ (17 Ekim 2026 — oynatıcıdaki hız düğmesiyle aynı mantık): düğme küçük
      bir kutu açar — kaydırıcı (0,5–2×), değer, 1×'e dönüş. Varsayılandan farklıysa düğmede
      küçük rozet. Kaydırırken her adımda değil, bırakınca/kısa beklemeden sonra uygulanır
      (her uygulama okunan cümleyi yeniden hazırlıyor). */
@@ -486,9 +488,7 @@ export default function SesliOkumaKontrol({
   }
   const SesIkon = sesDeger === 0 ? VolumeX : sesDeger < 0.5 ? Volume1 : Volume2
 
-  /* OTOMATİK GİZLEME (18 Ekim 2026, kullanıcı: "oynatıcılara otomatik gizleme ayarı ekleyelim,
-     saniye seçilebilsin; açıkken mini moda geçsin ve sürüklenebilsin; OkumaEkranında açık
-     konumdayken son bırakıldığı yere dönsün"). Açıksa denetime gizleSn saniye dokunulmayınca
+  /* OTOMATİK GİZLEME (18 Ekim 2026). Açıksa denetime gizleSn saniye dokunulmayınca
      (ayar/hız kutusu açık değilken, cümle seçilmiyorken) tek yuvarlak düğmeye (KitapAmblem)
      iner. Küçük düğme AYRI yerde durur ve sürüklenir ("vukuf-hap-konum-sesli-kucuk");
      dokununca denetim, hapın son bırakıldığı yerde (HAP_KONUM_ANAHTAR) yeniden açılır.
@@ -618,7 +618,7 @@ export default function SesliOkumaKontrol({
     import("../data/ayet-meal.json").then(m => sesliOkuyucu.baslat({ kitapId, kitapMetni, baslangic: baslangicAl(), ayetMeal: m.default, arapcaKapali }))
   }
 
-  /* ── SÜRÜKLEME (16 Ekim 2026, kullanıcı: "bu menü sürüklenebilir olmalı") ──────
+  /* ── SÜRÜKLEME (16 Ekim 2026) ──────
      Hap, boş yerinden ya da bir düğmesinden tutulup (6 px'ten fazla kaydırınca)
      taşınır; bırakılan yer cihazda hatırlanır. Ekran dışına çıkamaz. Hap ekranın
      üst yarısındaysa ayarlar AŞAĞI doğru açılır. */
@@ -705,7 +705,7 @@ export default function SesliOkumaKontrol({
     window.addEventListener("pointercancel", birak)
   }
 
-  /* ── DIŞARI DOKUNUNCA AYARLAR KAPANIR (16 Ekim 2026, kullanıcı) ─────────────
+  /* ── DIŞARI DOKUNUNCA AYARLAR KAPANIR (16 Ekim 2026) ─────────────
      O dokunuş başka bir işe (sözlük, bar) gitmez — yalnız menüyü kapatır. */
   useEffect(() => {
     if (!acik || (!ayarAcik && !hizAcik)) return
@@ -731,7 +731,7 @@ export default function SesliOkumaKontrol({
 
   if (!acik) return null
   // Vurgu stilleri HER hâlde çizilmeli: küçük hâle geçince <style> da kalkıyordu ve okunan
-  // satır/cümle işareti tamamen kayboluyordu (19 Ekim 2026, kullanıcı)
+  // satır/cümle işareti tamamen kayboluyordu (19 Ekim 2026)
   const vurguStili = (
     <style>{`
       .sesli-satir { background: ${theme.accent}14; border-radius: 6px; transition: background .25s; }

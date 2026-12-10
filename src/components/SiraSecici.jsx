@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SIRA SEÇİCİ (sûre menüsü ve içindekiler için küçük, sade seçici)
    src/components/SiraSecici.jsx

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useLayoutEffect, useRef, useState } from "react"
 import { dalSeridi, DAL_BOY, DAL_ORAN, DAL_CESIT } from "../data/okunanDal"
 import { BIRLESIK_TECVID } from "../data/tecvid"
@@ -341,9 +343,7 @@ function lafzatullahMi(arabic) {
 
 /* ── İŞARETLİ KELİMEYİ YENİDEN ÇİZ — KALDIRILDI (30 Eylül 2026) ─────────────
    ص işaretinin okuma sonrası silinmesine karşı, vurgu değişiminden 60/420 ms
-   sonra kelimenin iç katmanları yeniden kuruluyordu (YenidenCiz). Kullanıcı
-   dönme teşhisinde bunu kapatıp denedi: "kesinlikle kapalı olmalı, SIÇRAMAYA
-   sebep oluyor" — yeniden kurulan iç katmanlar satırı bir an oynatıyordu.
+   sonra kelimenin iç katmanları yeniden kuruluyordu (YenidenCiz). Dönme teşhisinde kapatılıp denendi ve SIÇRAMAYA sebep olduğu görüldü — yeniden kurulan iç katmanlar satırı bir an oynatıyordu.
    Tamamen çıkarıldı. ص silinmesi geri gelirse başka bir yol aranacak
    (yeniden kurmadan, yalnız yeniden boyatmak gibi). */
 
@@ -631,8 +631,7 @@ export default function MushafKelime({
           // `opacity: aktif ? 1 : 0.95` KALDIRILDI (28 Eylül 2026). 1'in altındaki
           // her opaklık bu metin kutusunu ayrı bir katmana alıyor; iPhone bu katmanı
           // kutudan taşan VAKIF İŞARETİNİN üstüne boyuyordu. Âyet okunurken (aktif →
-          // opaklık 1) işaret tamdı, âyet bitince (0.95) yarısı siliniyordu —
-          // kullanıcının tarif ettiği "âyet bitince silinme" birebir bu. %5'lik fark
+          // opaklık 1) işaret tamdı, âyet bitince (0.95) yarısı siliniyordu — karşılaşılan "âyet bitince silinme" durumu buydu. %5'lik fark
           // gözle zaten seçilmiyordu.
           verticalAlign: "middle",
           position: (sade && !harekeAktif) ? undefined : "relative",   // sade kelimede katmansız (yukarıdaki not)
@@ -768,8 +767,7 @@ export default function MushafKelime({
       onMouseLeave={() => { setHover(false); onGrupHover?.(false) }}
       style={{
         position: sade ? undefined : "relative",   // sade kelimede katmansız
-        // VAKIF/SECDE İŞARETLİ KELİME ÜST KATTA (28 Eylül 2026). Kullanıcı (iPhone,
-        // Nebe 37): âyet sesle okunurken vurgu kutuları vakıf işaretini yarıdan
+        // VAKIF/SECDE İŞARETLİ KELİME ÜST KATTA (28 Eylül 2026). iPhone'da (Nebe 37) karşılaşılan durum: âyet sesle okunurken vurgu kutuları vakıf işaretini yarıdan
         // örtüyordu, sonraki âyete geçince düzeliyordu. İşaret kelime kutusunun sol
         // kenarından TAŞIYOR; kendi `zIndex: 2`'si, kelime yığın bağlamı kurmadığı
         // için ebeveyn bağlamında yarışıyor ve WebKit (telefonda) vurgulu kutuları
@@ -786,8 +784,7 @@ export default function MushafKelime({
         paddingInlineStart: `${disBas ? yanDolgu : 0}px`,
         paddingInlineEnd: `${disSon ? yanDolgu : 0}px`,
         paddingBottom: `${2 + (aktifGorunum?.dalEk || 0)}px`,   // dal için ek pay (MushafSayfa ölçer)
-        /* OKUNAN ÂYET TEK BANT (5 Kasım 2026) — kullanıcı: "kelimelerin arasındaki çizgiler
-           çok bariz, rahatsız edici görünüyor, bir bütün gibi görünmesi gerekiyor." Her kelime
+        /* OKUNAN ÂYET TEK BANT (5 Kasım 2026) — kelimeler arasındaki çizgiler belirgindi; okunan âyetin tek parça görünmesi amaçlandı. Her kelime
            köşeleri yuvarlak, YARI SAYDAM ayrı bir kutuydu: kutu kenarları (özellikle kitap
            modunda ölçeklenince) ince açık/koyu çizgiler, köşeler çentik bırakıyordu. Artık
            okunan kelimede köşe yok ve zemin OPAK (vurgu rengi zemine karıştırılmış): komşu

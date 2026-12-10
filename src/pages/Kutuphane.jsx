@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from "react"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { useApp } from "../AppContext"
@@ -140,14 +142,12 @@ function kapaklariOnbellekle(urls) {
 // Ahşap renkleri (rafPaleti) ve raf resimleri → components/rafGorselleri.js (27 Ekim 2026)
 const RAF_MIN_EN = 340          // bir bölmenin en dar hâli → sütun sayısı (en çok 2)
 const RAF_EN_COK_SUTUN = 2
-// İç yükseklik AÇIK/KAPALI AYNI (8 Ekim 2026, kullanıcı: "açılınca kitaplar hâlâ çok uzun,
-// resim olsa ekranı kaplayacak; dikey sütunlar raf açılınca uzamasın"). Raf açılınca
+// İç yükseklik AÇIK/KAPALI AYNI (8 Ekim 2026 — raf açılınca bölme uzayıp ekranı kaplıyordu). Raf açılınca
 // yalnız levha vurgulanır ve çekmece açılır; bölmenin boyu değişmez → direk de uzamaz.
 const icYuksekligi = (tam, isMobile) => (isMobile ? 76 : 92)
 
 /* ── RAF GÖRÜNÜMÜ (8 Ekim 2026) ─────────────────────────────────────────────
-   Kullanıcı: "resimli kısmı moda çevirelim; ana menüde Dinamik'in altına bir ayar,
-   en sade modda görsel kısmı da olmasın". Ayarlar → Görünüm → Raf görünümü:
+   Resimli raf bir görünüm seçeneği; en sade görünümde resim yok. Ayarlar → Görünüm → Raf görünümü:
      resimli : Kısım raflarında resim. Bölmenin içi ENİNE GÖRE yükselir (en/4.2)
                → resim her ekranda aynı oranda görünür, ekran genişledikçe kırpılmaz.
      cizimli : resimsiz; kitap sırtları, kandil ve mumlar (sabit alçak bölme).
@@ -183,8 +183,7 @@ function sirtListesi(ogeler, tam) {
   })
 }
 // ── RAFIN DİZİLİŞİ (8 Ekim 2026) ───────────────────────────────────────────
-// Kullanıcı: "dikey kitaplar raftaki toplam eserleri, yatay kitaplar âlimleri temsil
-// etsin; raflar iyice dolu olmak zorunda değil". Dikey sırtlar = eserler (tıklayınca
+// Dikey kitaplar eserleri, yatık kitaplar âlimleri temsil eder; raf dolu görünmek zorunda değil. Dikey sırtlar = eserler (tıklayınca
 // o eser açılır), yatay yığın = âlimler (her âlim bir yatık cilt, kalınlığı eser
 // sayısına göre; tıklayınca âlimin rafı açılır). Yığın en çok 5 cilt; fazlası yan
 // yana ikinci yığına geçer. Yığının sırtların solunda mı sağında mı duracağı ve
@@ -273,8 +272,7 @@ function SemseIkon({ renk, boy = 20 }) {
 }
 
 // ── RAF SİMGELERİ (8 Ekim 2026) ────────────────────────────────────────────
-// Kullanıcı: "Levhalardaki simge hepsinde aynı; bölüm alanına göre olsun — Hadis
-// için minik Mescid-i Nebevî, Risale için katran ağacı gibi, Ezkâr için tesbih…".
+// Her levhada bölümün konusuna uygun simge (Hadis: Mescid-i Nebevî, Risale: katran ağacı, Ezkâr: tesbih…).
 // Hepsi 24×24, çizgi tarzı (temanın vurgu renginde), levhada 20 px. Eşleşme raf
 // resimleriyle aynı: kimlik YA DA başlık. Eşleşmeyen (özel raf vb.) şemse kalır.
 // Asimetrik, sarkık tesbih ilmeği: kontrol noktalarından Catmull-Rom eğrisi, eşit aralıklı taneler
@@ -430,8 +428,7 @@ const RAF_SIMGELERI = [
   ) },
 ]
 // ── ÂLİMLER RAFI (9 Ekim 2026; 10 Ekim gerçek veriyle düzeltildi) ───────────
-// Kullanıcı: "Kitaplık içindeki âlimleri buraya alalım ve eserlerini bir arada
-// verelim; âlim âlim incelemek isteyen buradan da bakabilsin."
+// Bütün âlimler eserleriyle tek rafta, âlim âlim incelemek için.
 // • Bütün kısımların âlimleri tek rafta, Türkçe alfabe sırasıyla.
 // • Aynı âlim birden çok kısımda geçiyorsa (adı aynı) TEK kayıtta birleşir; eserleri
 //   tekrar etmeden bir araya gelir (ör. İmam Gazâlî: Tasavvuf + Kelam + Usûl).
@@ -718,8 +715,7 @@ function RafIci({ p, yuk, tam, detay, sirtlar, yataylar = [], kapak, onSirt, onY
 
 
       {/* Orta: kitap sırtları (sığmazsa orantılı incelir) + açıkken ön kapak */}
-      {/* RESİMLİ RAFTA KİTAPLAR (9 Ekim 2026): kullanıcı "çizdiğimiz kitaplar resmi
-          engelliyor, belki transparan olabilir". Raf açıkken kitaplar resmin ALT
+      {/* RESİMLİ RAFTA KİTAPLAR (9 Ekim 2026): çizilen kitaplar raf resmini örtüyordu. Raf açıkken kitaplar resmin ALT
           kısmında, kısa ve yarı saydam (renkleri de kısık) duruyor; fareyle üzerine
           gelince belirginleşiyor. Dokunmatikte de seçilebilecek kadar görünür. */}
       <div className={resim ? "vk-resim-kitap" : undefined} style={{ position: "absolute", left: `${kenarPay("sol")}px`, right: `${kenarPay("sag")}px`, top: resim ? "46%" : "8px", bottom: 0, display: "flex", alignItems: "flex-end", justifyContent: resim ? "flex-start" : "center", gap: "2px", overflow: "hidden" }}>
@@ -760,8 +756,7 @@ function RafIci({ p, yuk, tam, detay, sirtlar, yataylar = [], kapak, onSirt, onY
 }
 
 // ── DİREK (köşeli ahşap pilaster, 8 Ekim 2026) ─────────────────────────────
-// Kullanıcı: "sütunların arka kısmı kötü duruyor; oval yerine köşeli, daha çok ağaca
-// benzesin". Tornalanmış (yuvarlak, daralan) parçalar yerine TAM GENİŞLİKTE köşeli
+// Yuvarlak sütunlar yerine ahşaba benzeyen köşeli direk. Tornalanmış (yuvarlak, daralan) parçalar yerine TAM GENİŞLİKTE köşeli
 // ahşap: basamaklı başlık → içinde gömme panel olan gövde → ortada kare kuşak (baklava
 // kakmalı) → ikinci gövde → basamaklı kaide. Her parça direğin tamamını kapladığı için
 // arkada boşluk / yan tahta görünmez. Yan yüzlerde pah (eğim) gölgesi, gövdede dikey damar.
@@ -988,8 +983,7 @@ function SortableKitap({ kitap, duzenlemeMode, theme, alimId }) {
 }
 
 /* ── KAPAĞI NET ÇİZ (28 Eylül 2026) ────────────────────────────────────────
-   Kullanıcı: "Kur'ân-ı Kerîm görseli %100 yakınlaştırmada kötü, %110'da güzel;
-   yalnız web'de; pencereyi yarım ekrana alınca başka bir yakınlaştırmada bozuluyor".
+   Web'de Kur'ân kapağı bazı yakınlaştırma oranlarında bulanık görünüyordu.
    Kur'ân kapağı <img> DEĞİL, CSS arka planı (`url() center/cover`) — ilk
    denemedeki düzeltme yalnız <img> kapakları kapsadığı için ona hiç değmemişti
    (konsoldaki görsel araması boş döndü, bu yüzden anlaşıldı).
@@ -1071,7 +1065,7 @@ function KucukKapak({ kitap, theme, alimId, duzenlemeMode }) {
   // kadar BÜYÜTMEK zorunda kalabiliyor — Tesbihat gibi küçük kapaklarda bu, yukarı
   // ölçekleme yani yumuşama demek. `contain` ise hep küçülterek sığdırır, küçültme
   // keskin kalır. Dinamik modda kutu 242-312px olduğu için orada aynı sorun yok.
-  // Kullanıcı kararı: ızgarada küçük eserin küçük görünmesi zaten sorun değil.
+  // Izgarada küçük eserin küçük görünmesi sorun sayılmadı.
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "80px" }}>
       {kitap.gorsel ? (
@@ -1473,8 +1467,7 @@ function DinamikRaf({ kitaplar: liste, rafId, theme, alimId, kitapSiralama }) {
 }
 
 // ── YATAY KİTAP IZGARASI (30 Ekim 2026) ─────────────────────────────────────
-// Kullanıcı: "Kitaplıkta dinamik mod olmadan kitaplar çok fazla ise aşağı doğru uzuyor;
-// yana doğru uzamalı, 2 ya da 3'er satır olarak ilerlemeli:  1 3 5 7 9 / 2 4 6 8 10."
+// Kitap çok olunca raf aşağı uzuyordu; yana, sütun sütun ilerlemesi amaçlandı (1 3 5 … / 2 4 6 …).
 // Kitaplar 2 satıra sığıyorsa düzen ESKİSİ GİBİ (sarmalı). Sığmıyorsa sütun sütun
 // dizilir (1-2 üst üste, 3-4 yanında…) ve raf YANA kaydırılır; çok kalabalık rafta
 // (3 satırı da aşıyorsa) 3 satır kullanılır. Satır başına kaç kitap sığdığı ilk
@@ -1497,7 +1490,7 @@ function KitapIzgarasi({ sayi, padding, children }) {
       const ic = el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)
       const kart = ilk.offsetWidth || 80
       const sigan = Math.max(1, Math.floor((ic + BOSLUK) / (kart + BOSLUK)))
-      // 5 Kasım 2026 — kullanıcı: "3'lü sıra yerine 2'li sıra yapalım" → en çok 2 satır
+      // 5 Kasım 2026 — en çok 2 satır
       const yeni = sayi <= sigan * SIRA ? 0 : SIRA
       setSatir(o => (o === yeni ? o : yeni))
     }
@@ -1612,22 +1605,19 @@ function KitapRafi({ kitaplar: liste, rafId, duzenlemeMode, theme, sensors, kita
   )
 }
 
-/* GİZLİ ÂLİMLER (5 Kasım 2026) — kullanıcı: "Gizleme kısmında 'âlim' raflarında da gizleme
-   yapılabilmeli, içerisinde eser bulunmayanlar otomatik gizlenebilmeli."
+/* GİZLİ ÂLİMLER (5 Kasım 2026) — âlim rafları da gizlenebilir; eseri olmayanlar kendiliğinden gizlenebilir.
    Gizli âlimler büyük raflarla AYNI listede ("vukuf-gizli-raflar") tutuluyor; böylece
    "Gizlileri göster" hepsini birlikte geri getiriyor ve yedeğe de giriyor. Anahtar rafa
    özgü: aynı âlim bir Kısım rafında gizlenip Âlimler rafında görünür kalabilir. */
 const alimGizliAnahtar = (katId, alimId) => `alim:${katId}:${alimId}`
-// Özel rafın alt rafı (ikincil raf) — 5 Kasım 2026, kullanıcı: "Kitaplık içinde oluşturulan
-// özel raf ya da alim (ikincil raf) da istenirse gizlenebilmeli." Aynı listede, rafa özgü.
+// Özel rafın alt rafı (ikincil raf) — 5 Kasım 2026 — ikincil raflar da gizlenebilir. Aynı listede, rafa özgü.
 const altGizliAnahtar = (rafId, altId) => `alt:${rafId}:${altId}`
 const alimEserSayisi = (a) => (a.altKategoriler
   ? a.altKategoriler.reduce((t, x) => t + (x.kitaplar || []).length, 0)
   : (a.kitaplar || []).length)
 
 // Göz (gizle/göster) düğmesi
-/* ÜZERİNE GELİNCE (11 Kasım 2026, kullanıcı: "web için gizleme için kullandığımız göz simgesini
-   hover efekti ile verelim, nasılsa PC'de yorulmaz"). Düzenleme kipinde, gizleme kipi kapalıyken
+/* ÜZERİNE GELİNCE (11 Kasım 2026). Düzenleme kipinde, gizleme kipi kapalıyken
    de fareli cihazlarda raf ya da başlık satırının üzerine gelince göz belirir (uzerine=true);
    dokunmatikte görünmez — orada araç çubuğundaki göz düğmesi gizleme kipini açar. */
 function GozBtn({ gizli, onClick, theme, uzerine = false }) {
@@ -1679,8 +1669,7 @@ function SortableAlimRafi({ alim, duzenlemeMode, theme, sensors, kitapSiralama, 
     : alim.kitaplar
 
   // ── ESER TÜRÜ BÖLÜMLERİ AÇ/KAPA (9 Ekim 2026) ─────────────────────────
-  // Kullanıcı: "âlimin birden fazla eser türü varsa eser raflarının tamamı açık
-  // kalıyor, kapanabilmeli de". Her alt bölüm başlığı artık aç/kapa düğmesi;
+  // Âlimin birden çok eser türü varsa bölümlerin hepsi açık kalıyordu. Her alt bölüm başlığı artık aç/kapa düğmesi;
   // durum âlim + bölüm başına kalıcı. Varsayılan: en çok 2 bölüm varsa açık,
   // daha fazlaysa kapalı (uzun listeler bir anda yayılmasın). Arama sürerken
   // eşleşen bölümler her durumda açık görünür.
@@ -1901,7 +1890,7 @@ function SortableKategori({ kategori,
 
   const aramaAcik = kategoriArama[kategori.id] !== undefined
   // Tek kaydı kişi olmayan bir grup olan raf (Evrâd u Ezkâr): âlim listesi yerine
-  // doğrudan eserler (10 Ekim 2026, kullanıcı: "alt başlık açılmayıp direkt eserler görünsün")
+  // doğrudan eserler (10 Ekim 2026)
   const duzRaf = !kategori.kuran && kategori.alimler.length === 1 && GRUP_KAYITLARI.has(kategori.alimler[0].id) && !kategori.alimler[0].altKategoriler
   const siraIdleri = alimIdSirasi(kategori, alimSira[kategori.id])
   // Gizli âlimler: elle gizlenenler + (seçenek açıksa) eseri olmayanlar. Gizleme modunda
@@ -2295,12 +2284,8 @@ function RafArama({ deger, setDeger, theme, acik, setAcik }) {
 // ─────────────────────────────────────────────────────────────
 // Açık/kapalı durumu üst bileşende (ozelAcik) — çekmecenin hangi satıra düşeceği orada hesaplanıyor.
 // Anahtar aynı: `vukuf-ozel-acik-<id>`, varsayılan açık.
-/* BÖLÜMSÜZ KİTAPLAR (4 Kasım 2026) — kullanıcı: "Kitaplıkta tek raf oluşturulursa
-   'Kitap' ismi gibi bir bölüme gerek yok, direkt kitaplar görünse daha iyi olacak.
-   Özel olarak istenirse raf içine konabilir fakat raf oluşturulmayanlar direkt
-   gösterilsin." Raf oluşturulurken kendiliğinden açılan ilk alt raf ("Kitaplar")
-   başlıksız gösterilir: kitaplar doğrudan rafın içinde. Kullanıcının eklediği ya da
-   adını değiştirdiği alt raflar her zamanki gibi başlıklı bölüm olarak görünür.
+/* BÖLÜMSÜZ KİTAPLAR (4 Kasım 2026) — tek alt raflı rafta gereksiz "Kitaplar" başlığı çıkmasın. Raf oluşturulurken kendiliğinden açılan ilk alt raf ("Kitaplar")
+   başlıksız gösterilir: kitaplar doğrudan rafın içinde. Elle eklenen ya da adı değiştirilen alt raflar her zamanki gibi başlıklı bölüm olarak görünür.
    Düzenleme modunda bölümsüz kısım da başlığıyla görünür (kitap eklemek için). */
 const bolumsuzMu = (alt, i) => i === 0 && (alt.baslik || "").trim() === "Kitaplar"
 
@@ -2502,16 +2487,16 @@ function OzelKategori({ raf, havuz, theme, dinamikMod, duzenlemeMode, gizlemeMod
 // Eskiden bu iki raf kendi `acik` bayrağını tutuyor ve varsayılanı `true` idi;
 // sonuç olarak (1) kütüphane ikisi birden açık açılıyor, (2) içlerindeki
 // DinamikRaf mount olunca kendini `scrollIntoView` ile ortaya çekiyor, yani
-// sayfa kullanıcı istemeden bu raflara odaklanıyor, (3) bir Kısım rafı zaten
+// sayfa istenmeden bu raflara odaklanıyor, (3) bir Kısım rafı zaten
 // açıkken bunlar da açık kalabiliyordu. Kısım rafları tek bir `acikKategori`
 // üzerinden çalıştığı için "aynı anda tek raf" kuralı onlarda zaten vardı;
 // Son/Sık de aynı duruma bağlanınca üç sorun da kendiliğinden bitiyor:
-// (5 Kasım 2026: kullanıcı "Birden fazla raf aynı anda açılabilsin" dedi → ortak durum
+// (5 Kasım 2026: birden çok raf aynı anda açılabilir oldu → ortak durum
 // artık bir LİSTE (`acikRaflar`); başlangıçta kapalı kalma ve kendiliğinden kaydırmama
 // korunuyor, ama birden çok raf birlikte açık olabiliyor.)
 // başlangıçta kapalı (kayıtlı değer yoksa null), ikisi aynı anda açılamaz,
 // bir Kısım açıkken de açılamaz. Eski `vukuf-otom-acik-*` anahtarları artık
-// okunmuyor (kullanıcıda `true` kalmış olabilir, onu da böylece yok sayıyoruz).
+// okunmuyor (cihazda `true` kalmış olabilir, böylece yok sayılıyor).
 function OtomatikKategori({ rafId, baslik, Ikon, kitaplar: liste, theme, dinamikMod, duzenlemeMode, gizlemeMod, gizli, onGizle, acikRaflar, rafAc, yer }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: rafId })
   const sstyle = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 5 : undefined }
@@ -2712,8 +2697,7 @@ export default function Kutuphane() {
   const [modPenceresi, setModPenceresi] = useState(null)   // null | { ilk, adim }
   useEffect(() => { if (!kMod) setModPenceresi({ ilk: true, adim: "mod" }) }, [kMod])
   const gKategoriler = useMemo(() => kategorileriSuz(kategoriler, kMod || "tum", kSecim), [kMod, kSecim])
-  /* AÇIK RAFLAR (5 Kasım 2026) — kullanıcı: "Birden fazla raf aynı anda açılabilsin, tüm
-     rafları tek seferde aynı anda açma butonu göz yormayan uygun bir yerde bulunabilsin."
+  /* AÇIK RAFLAR (5 Kasım 2026) — birden çok raf birlikte açılabilir; hepsini birden açan göz yormayan bir düğme.
      Eskiden tek bir `acikKategori` vardı (aynı anda tek raf). Artık açık rafların listesi
      tutuluyor ("vukuf-acik-raflar"); eski tek kayıt bir kez listeye taşınıyor.
      Özel raflar kendi açıklıklarını ayrıca tutuyor (ozelAcik). */
@@ -2794,10 +2778,7 @@ export default function Kutuphane() {
   }
   function ozelToggle(id) { ozelAyarla(id, !ozelAcikMi(id)) }
 
-  /* DÜZENLERKEN SADE VE KAPALI (11 Kasım 2026) — kullanıcı: "Ana menüde düzenleme açık ise,
-     resimli modda ya da farklı bir modda ise, sade moda geçilip raf düzenlemesi tamamlansın,
-     sonrasında hangi seçenek aktifse ona geri dönsün. Ekstralarda açık raflar kapalı
-     başlamış, aynı şekilde burada da." Düzenleme açılınca raf görünümü geçici olarak "sade"
+  /* DÜZENLERKEN SADE VE KAPALI (11 Kasım 2026) — düzenleme, görünüm ne olursa olsun sade görünümde ve raflar kapalıyken yapılır; bitince seçili görünüme dönülür. Düzenleme açılınca raf görünümü geçici olarak "sade"
      (ayar değişmez, yalnız çizim) ve açık raflar kapanır; düzenlerken raf açılabilir.
      Düzenleme bitince açık raflar düzenlemeden önceki hâline döner, görünüm de ayardakine. */
   const duzenOncesiRef = useRef(null)
@@ -2822,8 +2803,7 @@ export default function Kutuphane() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [duzenlemeMode])
 
-  /* BOŞ RAFLARI GİZLE (5 Kasım 2026) — kullanıcı: "Gizleme kısmında da eser olmayan rafları
-     gizleme seçeneği uygun yerde bulunsun." Bir seçenek (kalıcı): açıkken içinde eser
+  /* BOŞ RAFLARI GİZLE (5 Kasım 2026) — eseri olmayan rafları gizleme seçeneği. Bir seçenek (kalıcı): açıkken içinde eser
      olmayan raflar kendiliğinden gizlenir, sonradan eser eklenen raf kendiliğinden
      görünür. Gizleme modunda (Düzenle → göz) bu raflar da öbür gizliler gibi soluk görünür. */
   const [bosGizle, setBosGizle] = useState(() => { try { return localStorage.getItem("vukuf-bos-raf-gizle") === "1" } catch { return false } })
@@ -2984,9 +2964,7 @@ export default function Kutuphane() {
 
   // Yerleşim: bölme i → order 2i; açık bölmenin çekmecesi → satırının son bölmesinden hemen sonra.
   // Aynı satırda açık bölmesi olan satırın bütün bölmeleri yüksek (kitaplarıyla) görünür.
-  /* AYNI SATIRDA BİRDEN FAZLA AÇIK RAF (11 Kasım 2026, kullanıcı: "yatay hizada birden fazla
-     raf aynı anda açıkken 2 sıra alt alta yapıyordu; bunun yerine soldaki raf 3'er kitap
-     sıralaması ile kendi bölümünde gösterilir, bu sayede orta çizgi de korunmuş olur").
+  /* AYNI SATIRDA BİRDEN FAZLA AÇIK RAF (11 Kasım 2026 — yan yana iki raf açılınca alt alta diziliyordu; her raf kendi sütununda açılır, ortadaki direk korunur).
      Böyle bir satırda her çekmece tam en yerine KENDİ SÜTUNUNDA açılır (yan yana; ortadaki
      direk korunur) ve içindeki kitap ızgarası 2 yerine 3 sıra dizilir (CekmeceDarBaglami).
      Satırda tek raf açıksa çekmece eskisi gibi tam en. */
@@ -3280,8 +3258,7 @@ export default function Kutuphane() {
               </button>
             )}
 
-            {/* Yalnız simge (11 Kasım 2026, kullanıcı: "'Düzenle' yazısı olmadan, tıpkı
-                playerbardaki sağ taraftaki ayar butonu gibi") — yuvarlak, çerçevesiz;
+            {/* Yalnız simge (11 Kasım 2026 — oynatıcıdaki ayar düğmesi gibi yazısız) — yuvarlak, çerçevesiz;
                 düzenlerken vurgu zeminli ve ✓ simgeli. */}
             <button onClick={duzenleToggle} aria-pressed={duzenlemeMode}
               aria-label={duzenlemeMode ? "Düzenlemeyi bitir" : "Düzenle"} title={duzenlemeMode ? "Bitti" : "Düzenle"}

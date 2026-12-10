@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useMemo, useEffect, useRef } from "react"
 import { ChevronDown, Check } from "lucide-react"
 import { kategoriler, kitaplar } from "../data/kitaplar"
 import { ozelRaflarOku, ozelKategoriler, kitapHavuzu } from "../data/okumaKayit"
-// KİTAPLIK MODU (26 Ekim 2026, kullanıcı: "seçilen raf sistemine göre tefeül ve arama
-// bölümü de güncellenmeli; kapalı olan kısımlar görüntülenmemeli"). Kısımlar, "Tüm
+// KİTAPLIK MODU (26 Ekim 2026 — tefeül ve arama da seçili raf sistemine uysun, kapalı kısımlar görünmesin). Kısımlar, "Tüm
 // kitaplar" kapsamı ve Kur'ân seçeneği moda göre süzülür (components/KitaplikModu.jsx).
 import { useKitaplikModu, kategorileriSuz, gorunenKitaplar, gorunenler } from "./KitaplikModu"
 

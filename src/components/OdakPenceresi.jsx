@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ODAK PENCERESİ (gözlük)
    src/components/OdakPenceresi.jsx
 
-   4 Kasım 2026 — kullanıcı: "Amacımız başka sayfadan okumaya odaklanabilmek, istersek
-   sürekli odak açık kalabilmeli, okunan ayetleri ya da yazıları ekranda gösterecek,
-   sonraki ayet ya da cümleye geçtiğinde keskin, göz yoran bir şekilde kaymak yerine
-   yavaşça ama güzel bir denge ile takip edecek."
+   4 Kasım 2026 — başka ekrandayken de okunan âyeti / cümleyi göstermek; sonrakine geçerken sert değil, yavaş ve dengeli kaymak amaçlandı.
 
    Uygulama kökünde (App.jsx) durur; okuma Kur'ân / kitap ekranının DIŞINDA sürerken
    küçük oynatıcıdaki gözlükle açılır (ya da oynatıcı ayarında "Görünür" seçiliyse kendiliğinden).
@@ -15,7 +14,7 @@
    TAKİP — okunan öğe "rahat bant"ın (ekranın ~%16–%62'si) dışına çıkınca göz hizasına
    (~%36) yavaşça (0,8–1,8 sn, yumuşak başlayıp yumuşak biten) kayar; bant içindeyken
    kımıldamaz → sürekli titreşen bir ekran değil, arada bir sakin bir kayış.
-   Kullanıcı kendisi kaydırırsa takip askıya alınır; "Okunan yere dön" geri getirir.
+   Elle kaydırılırsa takip askıya alınır; "Okunan yere dön" geri getirir.
    Kur'ân ekranına dönülünce (ya da kitapta sesli okuma denetimi açılınca) pencere kapanır;
    orada aynı işi mushafın kendi takibi görüyor.
    ═══════════════════════════════════════════════════════════════════════════ */

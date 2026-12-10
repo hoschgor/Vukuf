@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — AÇIK PENCEREYİ KAPATAN DOKUNUŞ
    src/data/pencereDokunusu.js
 
-   5 Kasım 2026 — kullanıcı: "Farklı bir kısım açıkken kelimeye tıklamak da kelime popup'ı
-   ile birlikte ya da âyet popup'ı ile birlikte açılmamalı, o menüyü kapamalı."
+   5 Kasım 2026 — başka bir pencere açıkken kelimeye dokunmak yeni pencere açmaz, açık olanı kapatır.
    Açık bir panel (.vukuf-panel / .okuma-panel — usePanelKilidi'nin de kullandığı işaret;
    bunlar yalnız açıkken DOM'da) ya da küçük pencere ([data-orta-engel]: oynatıcının ses/hız
    baloncuğu vb.) varken, onların DIŞINA yapılan dokunuş "kapatma dokunuşu" sayılır.

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — DAL SÜSÜ (pencerenin etrafını saran dallar)
    src/components/DalSusu.jsx
 
@@ -122,24 +124,21 @@ const DALLAR = [
   // ANA DAL: sol alttan dışarıdan gelip sol kenarı sarıyor, ÜST KENARIN SONUNA
   // (sağ üst köşeye) kadar TEK PARÇA gidiyor — kartın bir altından bir üstünden.
   // (Önceki hâlde üstte ana dalın ucu + ayrı dolgu filizleri + sağ üst dalın başı
-  // arka arkaya diziliyordu; kullanıcı: "örüntü var gibi, dal arka arkaya boşlukla
-  // devam ediyor".)
+  // arka arkaya diziliyordu; dal boşluklarla tekrar eden bir örüntü gibi görünüyordu.)
   { bas: 7.25, bit: 10.95, k0: 3.6, k1: 0.75, ofset: 1.6, dalga: 5.4, dalgaBoyu: 115, tohum: 11,
-    // cicekIlk: çiçek sol kenarın üst ucunda açsın (kullanıcının sevdiği yer);
+    // cicekIlk: çiçek sol kenarın üst ucunda açsın (beğenilen yer);
     // dal uzayınca 0,45 oranı üst kenarın ortasına kaymıştı.
     cicek: 1, cicekIlk: 0.36, minik: 3, kok: { dx: -16, dy: 14 } },
   // ALT KOL: aynı kökten ALT KENARIN SONUNA kadar tek parça, sağ alt köşeyi dönüp
   // sağ kenardan biraz yukarı tırmanıyor.
-  // sik: 0,7 — alt kenar kalabalıktı (kullanıcı: "alttakiler çok fazla, seyrekleştirelim")
-  // disOlcek / iceOran (28 Eylül 2026) — kullanıcı: "alt kısımdaki dallar biraz fazla
-  // uzun, dışa daha çok çıkmasındansa içeri çıkması daha iyi; tamamını kaldırmayalım,
-  // doğal görünmesi önemli". Dışa sürgünler %60 boy; dışa sürgünlerin ~%45'i içe
+  // sik: 0,7 — alt kenar kalabalıktı (alt kenar kalabalık görünüyordu)
+  // disOlcek / iceOran (28 Eylül 2026) — alttaki dallar uzun ve dışa taşkın duruyordu; doğal kalarak kısaltılıp bir kısmı içe çevrildi. Dışa sürgünler %60 boy; dışa sürgünlerin ~%45'i içe
   // çevriliyor (içe olanlar zaten kısa ve yazının altında soluk çiziliyor).
   { bas: 7.32, bit: 4.86, k0: 2.5, k1: 0.55, ofset: 1.6, dalga: 4.8, dalgaBoyu: 100, tohum: 23,
     cicek: 0, minik: 1, sik: 0.7, disOlcek: 0.6, iceOran: 0.45 },
   // Sağ üst — İÇE DÖNÜK: köşede pencerenin arkasından çıkıp sağ kenardan iniyor,
   // UCU PENCERENİN İÇİNE kıvrılıyor. (İlk hâli dışarı doğru kalın bir kökle
-  // başlıyordu — kullanıcı: "dışa dönük, içe dönük olsa daha iyi".)
+  // başlıyordu — içe dönük hâli daha uygun bulundu.)
   { bas: 3.04, bit: 4.58, k0: 2.3, k1: 0.7, ofset: 1.4, dalga: 4.8, dalgaBoyu: 100, tohum: 37,
     cicek: 0, minik: 1, altBasla: true, iceUc: true },
 ]
@@ -185,8 +184,7 @@ function dalCiz(tanim, g, yogunluk) {
     if (tanim.iceUc && ilerleme > 0.88) d = 0.5 + (d - 0.5) * 0.2
     // İçeri girişte YUMUŞAK sınır: sert kesme (max) dalgayı düzleştirip kartın
     // üstünde dümdüz bir çubuk bırakıyordu (geniş-alçak pencerede görüldü).
-    // ÜST/ALT KENARDA DAHA DERİN (kullanıcı: "dal popup'ın içine hiç girmiyor,
-    // üst ve alt kısımda hafif içeriye girebilir, yazı için yeterince pay var"):
+    // ÜST/ALT KENARDA DAHA DERİN (dal pencerenin içine hiç girmiyordu; üst ve alt kenarda yazıya yetecek pay olduğundan biraz içeri girmesi amaçlandı):
     // iç gezinti 2,1 kat derinleşip ~11 px'e kadar iniyor. Kenarın uçlarında bu
     // kat köşe yayına doğru yumuşakça 1'e iniyor — köşede kırık oluşmasın.
     const seg = (((Math.floor(u) % 8) + 8) % 8)
@@ -215,7 +213,7 @@ function dalCiz(tanim, g, yogunluk) {
   // Üstten geçiş YALNIZ üst/alt kenarda ve sırayla (bir üstten, bir alttan).
   // Tarihçe: ilk denemede üstten geçiş 4,5 px derinlikle yassı bir çubuk gibi
   // duruyordu ve bırakılmıştı; süs artık yazının ALTINDA çizildiği ve derinlik
-  // ~11 px'e çıktığı için kavis doğal kalıyor. Yanlar hep alttan (kullanıcı beğendi).
+  // ~11 px'e çıktığı için kavis doğal kalıyor. Yanlar hep alttan (uygun bulundu).
   {
     let ust = rnd2() < 0.5
     let j = 0
@@ -275,8 +273,7 @@ function dalCiz(tanim, g, yogunluk) {
     while (fark > Math.PI) fark -= 2 * Math.PI
     while (fark < -Math.PI) fark += 2 * Math.PI
     const a = ileriA + fark * (0.4 + rnd() * 0.35)
-    // İçe dönen sürgün artık pencereye girebiliyor (kullanıcı: "yazıyı aşırı
-    // engellemediği sürece sorun yok"). Süs yazının ALTINDA çizildiği için harfleri
+    // İçe dönen sürgün artık pencereye girebiliyor (yazıyı örtmediği sürece). Süs yazının ALTINDA çizildiği için harfleri
     // örtmüyor; köşelerde (yazı yok) tam boy, kenarlarda biraz kısa.
     const sinir = disa ? (tanim.disOlcek ?? 1) : (q.kose ? 1 : 0.75)
     const sik = tanim.sik ?? 1
@@ -297,8 +294,7 @@ function dalCiz(tanim, g, yogunluk) {
         cicekler.push({ x: son.x, y: son.y, r: 4 + rnd() * 1.3, don: rnd() * 72 })
         yapraklar.push(yaprak(son, sonA + 2.3, 8 + rnd() * 3, 3.2))
       } else if (tanim.minik && disa && minikSay < tanim.minik && q.ilerleme > 0.12 && rnd() < 0.22) {
-        // MİNİK ÇİÇEK — dal boyunca seyrek, rastgele (kullanıcı: "ufak minik
-        // çiçekler olabilir; sol üstteki gibi tamamen rastgele dursun")
+        // MİNİK ÇİÇEK — dal boyunca seyrek, rastgele (sol üstteki gibi rastgele dağılmış minik çiçekler)
         minikSay++
         cicekler.push({ x: son.x, y: son.y, r: 2.1 + rnd() * 0.9, don: rnd() * 72, minik: true })
         yapraklar.push(yaprak(son, sonA + (rnd() < 0.5 ? 2.2 : -2.2), 6 + rnd() * 2, 2.2))
@@ -306,7 +302,7 @@ function dalCiz(tanim, g, yogunluk) {
         // SEYRELTME — "çizilsin mi" kararları AYRI diziden (rnd2), ölçüler hep
         // aynı sırayla ana diziden çekiliyor. Ana diziden çekim atlanırsa sonraki
         // bütün yaprakların yeri kayıyor, beğenilmiş yanlar bozuluyordu.
-        //   • %15 ÇIPLAK UÇ (kullanıcı: "her uçta çiçek olmasına gerek yok")
+        //   • %15 ÇIPLAK UÇ (her uçta çiçek olmasın)
         //   • ikinci yaprak eskiden %55, artık ~%30 (0,55 × 0,55)
         const ciplak = rnd2() < 0.15
         const buyuk = (8 + rnd() * 6) * sinir + 3
@@ -424,8 +420,7 @@ function dalCiz(tanim, g, yogunluk) {
 
 /* ── BOŞLUK DOLGUSU ─────────────────────────────────────────────────────────
    Ana dalların kapsamadığı çevre aralıkları bulunup her birine, pencerenin
-   ARKASINDAN çıkan kısa bir filiz konuyor (kullanıcı: "boş kısımları rastgele
-   dolduralım, şuanki kısımlar çok güzel"). Ana dallara dokunulmuyor.
+   ARKASINDAN çıkan kısa bir filiz konuyor (boş kalan aralıklar rastgele dolsun, mevcut dallar korunsun). Ana dallara dokunulmuyor.
    Aralık uzunluğu PİKSEL olarak ölçülüyor: aynı "u" aralığı geniş pencerede
    uzun, dar pencerede kısa bir boşluk demek. Rastgelelik boşluğun konumundan
    tohumlanıyor → her açılışta aynı, ama elle dizilmiş gibi değil. */
@@ -484,7 +479,7 @@ function boslukDallari(g) {
 }
 
 /* ── RENK: TEMADAN, AMA DALA YAKIŞACAK HÂLE GETİRİLMİŞ ─────────────────────
-   Kullanıcı: "Sepya harici temaların ana renkleri güzel ama beğenemedim."
+   Sepya dışındaki temalarda dalın rengi uygun durmuyordu.
    Gerçek temalarla çizilip bakıldı; sebep ÜÇ:
      1) Doygunluk. Sepya'nın vurgusu %40 doygun — ahşap/mürekkep rengi. Koyu
         (%86 mavi) ve Gece (%97 neon turkuaz) dalı elektrik kablosu gibi

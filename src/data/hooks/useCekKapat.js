@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — AŞAĞI ÇEKİP KAPATMA (alttan açılan paneller için ortak)
    src/data/hooks/useCekKapat.js
 
-   Kullanıcı (26 Ekim 2026): "Biraz aşağı sürükleyip belirli bir noktayı geçip
-   bırakırsam panel kapanmalı, hemen yukarıdayken bıraktığımda kapanmamalı.
-   Aşağı çekip vazgeçip yukarı geri sürüklediğimde az sürüklesem de açık
-   kalmalı. Bunu bilinen ve uygulanan mantıkta yeniden düzenlemeliyiz."
+   26 Ekim 2026 — bilinen alt sayfa mantığı: eşiği geçip bırakınca kapanır; eşiğin üstünde ya da geri çekilip bırakınca açık kalır.
 
    Önceden her panelin kendi kuralı vardı:
      • AltSayfa (Ayarlar, Yardım): ESKİ hız = başlangıçtan bırakışa ORTALAMA →

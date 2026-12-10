@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "../AppContext"
@@ -11,9 +13,7 @@ import { SOZ_PAYLASIM_ANAHTAR } from "../data/paylasim"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   26 Ekim 2026 — kullanıcı: "Seçilen raf sistemine göre tefeül bölümü de
-   güncellenmeli, kapalı olan kısımlar görüntülenmemeli. Tefeül kısmına Kur'ân-ı
-   Kerîm'i de eklesek, rastgele âyete ya da sûreye odaklansa güzel olur."
+   26 Ekim 2026 — tefeül seçili raf sistemine uyar (kapalı kısımlar görünmez); Kur'ân-ı Kerîm de eklendi (rastgele âyet ya da sûre).
    • KUR'ÂN-I KERÎM: kartta rastgele bir âyetin meali (data/ayet-meal.json, ilk
      ihtiyaçta yüklenir) ya da bir sûre (adı, sırası, âyet sayısı, ilk âyetin
      meali). "Âyete git" / "Sûreyi aç" Kur'ân ekranını o âyette ya da sûre
@@ -23,16 +23,13 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
    • KİTAPLIK MODU: sözün söyleyeni, kitaplıkta görünen bir rafa/âlime bağlıysa
      görünür (YAZAR_KIMLIKLERI). Risale-i Nûr modunda Bediüzzaman'ın sözleri ve
      Kur'ân; seçilen eserlerde yalnız seçilen raf ve âlimlerinkiler.
-   • PAYLAŞ (4 Kasım 2026) — kullanıcı: "Kısa tefeül moduna paylaşma seçeneği de
-     ekleyelim, paylaşma aynı bizdeki gibi çalışsın ve oradaki kısmı baz alsın.
-     Kur'ân-ı Kerîm'den seçilmiş ise bizdeki Kur'ân-ı Kerîm içindeki paylaşma ekranını
-     açsın, paylaşma iptal edilirse tefeül kısmına geri gelsin."
+   • PAYLAŞ (4 Kasım 2026) — okuma ekranlarındaki paylaşma burada da; Kur'ân kartında Kur'ân'ın paylaşma ekranı açılır, vazgeçilince tefeüle dönülür.
      Aynı PaylasimPenceresi bu sayfanın üstünde açılır: söz → { tip:"soz" } (söz +
      söyleyen + kaynak + ?t= bağlantısı); âyet → Kur'ân ekranındaki âyet paylaşımının
      aynısı (?a=sûre:âyet); sûre kartı → sûrenin bağlantısı (?a=sûre). Kapatınca
      kart yerinde durur. Söz bağlantısıyla gelen kişi bu sayfada o sözü görür
      (kitaplık modunda o rafı kapalı olsa bile, ilk kart olarak).
-   • GÖRSEL (4 Kasım 2026) — kullanıcı: "görsel oluşturup paylaşmayı kastetmiştim."
+   • GÖRSEL (4 Kasım 2026) — görsel oluşturup paylaşma.
      Söz → okuma ekranlarındaki görsel oluşturma penceresi bu sayfada açılır (metin =
      söz, kaynak = söyleyen · kaynak). Âyet/sûre → Arapça metin mushaf verisinden
      geldiği için Kur'ân ekranına geçilir ve oradaki görsel penceresi doğrudan açılır

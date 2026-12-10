@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — İPUCU KATMANI (uygulama geneli şık tooltip)
    src/components/IpucuKatmani.jsx
 
-   15 Ekim 2026, kullanıcı: "OkumaEkranı ya da KuranOkuma'daki bar öğeleri için hover
-   efektini tooltip ile versek nasıl olur? Sûre menüsü yazısı çok sade kalıyor; hover
-   ile bilgi verdiğimiz yerlerde tooltip kullansak?"
+   15 Ekim 2026 — okuma ekranlarındaki bar öğelerine üzerine gelince görünen ipucu kutusu (tarayıcının sade title yazısı yerine).
 
    NASIL ÇALIŞIR — dosyalara tek tek dokunmadan:
      App'te BİR KEZ çizilir. Fare bir öğenin üstüne gelince (ya da klavyeyle odaklanınca)

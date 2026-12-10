@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — OTOMATİK DURDURMA SEÇİCİSİ (radyo, sesli okuma)
    src/components/OtomatikDurdurmaSecici.jsx
@@ -5,8 +7,7 @@
    4 Kasım 2026. Kur'ân oynatıcısındaki (PlayerBar) "Otomatik durdurma" satırının
    aynısı: ay simgesi + açıklama + süre çipleri (Kapalı, 5 … 90 dk).
    uyku: { dk, bitis, kur } — data/otomatikDurdurma.js → useZamanlayici
-   ÖZEL SÜRE (4 Kasım 2026, kullanıcı: "otomatik [durdurma] kısımları için özel süre
-   ayarlanabilsin") — "Özel" çipi küçük bir dakika kutusu açar (1–600 dk); seçilen özel
+   ÖZEL SÜRE (4 Kasım 2026) — "Özel" çipi küçük bir dakika kutusu açar (1–600 dk); seçilen özel
    süre çipte "Özel · 25 dk" diye görünür. Kur'ân oynatıcısı, radyo ve sesli okuma ortak.
    Son girilen özel süre cihazda saklanır (tüm oynatıcılarda ortak): "Özel"e ilk dokunuş o
    süreyi doğrudan kurar, özel süre seçiliyken dokunmak süreyi değiştirme kutusunu açar.
@@ -19,8 +20,7 @@ import { UYKU_SURELERI, kalanDakika } from "../data/otomatikDurdurma"
 const OZEL_ANAHTAR = "vukuf-otomatik-durdurma-ozel"
 const ozelSonOku = () => { try { const n = parseInt(localStorage.getItem(OZEL_ANAHTAR), 10); return n > 0 ? n : null } catch { return null } }
 
-/* ANAHTARLI KİP (11 Kasım 2026 — kullanıcı: "otomatik durdurma kısmı açık kapalı switch olsun,
-   switch açıkken süre seçenekleri görünsün"). `anahtarli` verilince başlığın sağında anahtar
+/* ANAHTARLI KİP (11 Kasım 2026). `anahtarli` verilince başlığın sağında anahtar
    durur; kapalıyken süre çipleri gizli (ve "Kapalı" çipi hiç yok). Anahtar açılınca çipler
    görünür, süre seçilince sayaç başlar; anahtar kapatılınca sayaç durur. Öbür yerler (radyo,
    sesli okuma) eski görünümde kalır. */

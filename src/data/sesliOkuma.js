@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — SESLİ OKUMA (Web Speech API · speechSynthesis)
    src/data/sesliOkuma.js
 
-   15 Ekim 2026, kullanıcı: "Web Speech API ile kitapları okutalım. Arapça kısımlar
-   için bir belirteçle, âyet ise sûre ismi ve âyet numarası okunup meali okunsun;
-   kaynağı olmayan (sûresi ibaresi geçmeyen) bölümler için Arapça yazı uyarısı
-   verilsin; konuşma Arapçayı destekliyorsa aynı metin içinde açılabilsin."
+   15 Ekim 2026 — eserleri sesli okuma: kaynağı bilinen âyette sûre adı, âyet numarası ve meal; kaynaksız Arapça ibarede uyarı (ses Arapça destekliyorsa okunur).
 
    YAPI
      • Metin BİRİMLERE bölünür (sayfaBirimleri): her birim tek bir cümle (ya da
@@ -28,7 +27,7 @@
    `onend` gelmezse sıradakine geçer. Ekran açık kalsın diye Wake Lock istenir
    (iPhone'da ekran kilitlenince konuşma durur).
 
-   ARAPÇA SES (16 Ekim 2026, kullanıcı: "ikili kombinasyon yapabiliriz"):
+   ARAPÇA SES (16 Ekim 2026):
      • Kaynağı bilinen âyet → "Neml Sûresi, 30. âyet." + HAFIZ KAYDI (everyayah, Kur'ân
        bölümünde seçili kâri ya da burada seçilen) + meal. Kayıt önbellekte değilse ve
        internet yoksa kayıt atlanır, meal okunur. (ayar.ayetSes: "hafiz" | "meal")
@@ -201,8 +200,7 @@ const KISALTMALAR = [
   [/\bvs\.\s*/gi, "vesaire "],
   [/\bs\.\s*(?=\d)/g, "sayfa "],
 ]
-/* BÜYÜK HARFLİ KELİMELER (19 Ekim 2026, kullanıcı: "İKİNCİ LEM'A → ikinci lima, BİR ZAMAN →
-   bere zaman diyor"). Antalia'nın normalleştiricisi 5 harfe kadar BÜYÜK yazılmış kelimeyi
+/* BÜYÜK HARFLİ KELİMELER (19 Ekim 2026 — "İKİNCİ LEM'A" ve "BİR ZAMAN" yanlış okunuyordu). Antalia'nın normalleştiricisi 5 harfe kadar BÜYÜK yazılmış kelimeyi
    kısaltma sayıp harf harf okuyor (B-İ-R → "be i re"). Risale başlıkları büyük harfle yazıldığı
    için bu kelimeler Türkçe kurallarıyla küçültülüp yalnız baş harfi büyük bırakılıyor
    ("BİR" → "Bir", "LEM'A" → "Lem'a"). Roma rakamları (II, IV, XII…) olduğu gibi kalıyor. */
@@ -215,8 +213,7 @@ function buyukHarfleriDuzelt(t) {
     return kucuk.charAt(0).toLocaleUpperCase("tr") + kucuk.slice(1)
   })
 }
-/* SIRA SAYILARI (19 Ekim 2026, kullanıcı: "Rum Suresi 50 âyet diyor, 50'inci âyet demesi
-   gerekiyor"). "50. âyet" gibi noktalı sayı ardından küçük harfli bir kelime gelince sıra sayısı
+/* SIRA SAYILARI (19 Ekim 2026 — "50. âyet" "elli âyet" diye okunuyordu). "50. âyet" gibi noktalı sayı ardından küçük harfli bir kelime gelince sıra sayısı
    olarak yazıya çevrilir ("ellinci âyet"); ses motorları noktayı yok sayıp "elli" diyordu.
    Cümle sonundaki sayı ("1950. Sonra…") büyük harfle sürdüğü için dokunulmaz. */
 const BIRLER = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
@@ -518,7 +515,7 @@ function motorKur() {
   // DEVAMLI OKUMA: hangi kitap okunuyor, denetim (SesliOkumaKontrol) açık mı
   let bilgi = { kitapId: null, kitapAdi: "" }
   let kontrolSayisi = 0
-  // iPhone: "düğme dönüyor, sonra durdur geliyor ama ses yok" (16 Ekim 2026, kullanıcı).
+  // iPhone: "düğme dönüyor, sonra durdur geliyor ama ses yok" (16 Ekim 2026).
   // blob: adresli WAV bazı iOS sürümlerinde <audio>da hiç ilerlemiyor → ilk takılmada
   // data: adresine geçilir (oturum boyunca), o da ilerlemezse ayrıntılı hata verilir.
   let veriUrlKullan = false
@@ -531,7 +528,7 @@ function motorKur() {
     ? `oynatıcı ilerlemedi — readyState ${sesOgesi.readyState}, networkState ${sesOgesi.networkState}${sesOgesi.error ? `, hata kodu ${sesOgesi.error.code}` : ""}${veriUrlKullan ? ", data adresi" : ""}`
     : "oynatıcı yok"
   const ONDEN = 4                                  // kaç cümle önden hazırlansın (iki işçi varken ikisi de dolu kalsın)
-  let arapcaKapaliKitap = false                    // Evrad ve Ezkâr: Arapça yapay sesle okunmaz (16 Ekim 2026, kullanıcı)
+  let arapcaKapaliKitap = false                    // Evrad ve Ezkâr: Arapça yapay sesle okunmaz (16 Ekim 2026)
   let kerimAcik = false                            // kaynağı bilinmeyen Arapça Kerîm (Vukuf) sesiyle mi
   // Bu birim Vukuf sesiyle mi okunur? Türkçe: motor "vukuf" · Arapça: Kerîm açıksa
   const vukufBirimMi = (b) => !!vs && !!b && ((b.lang === "tr" && ayar.motor === "vukuf") || (b.lang === "ar" && kerimAcik))
@@ -558,8 +555,7 @@ function motorKur() {
   const ekranAcik = (acik) => ekranUyanikIste("sesli-okuma", acik)
 
   // Okunacak birim kalmadıysa sıradaki sayfanın birimleri eklenir
-  /* SAYFA ARASINDA BÖLÜNEN CÜMLE (19 Ekim 2026, kullanıcı: "yeni sayfaya geçtiğinde cümle
-     bitmemişse fazla beklemeden geçmesi gerekiyor"). Sayfanın son cümlesi noktalamayla
+  /* SAYFA ARASINDA BÖLÜNEN CÜMLE (19 Ekim 2026 — sayfa sonunda yarım kalan cümlede uzun bekleme oluyordu). Sayfanın son cümlesi noktalamayla
      bitmiyorsa ve sonraki sayfa küçük harfle (cümlenin devamıyla) başlıyorsa iki parça TEK
      birim olarak seslendirilir: arada cümle sonu duraksaması, yeni ses hazırlığı ve sayfa
      geçişi beklemesi olmaz. Birim ilk parçanın yerinde kalır; ikinci parça `ek` olarak
@@ -607,8 +603,7 @@ function motorKur() {
     if (sira === birimler.length - 1 && sonSayfaIdx < sayfalar.length - 1 && yarimMi(birimler[sira])) sayfaEkle(true)
     const b = birimler[sira]
     if (!b) { yay({ durum: "bitti", birim: null }); ekranAcik(false); return }
-    // Yeni birim okunmaya başlıyor → önceki "ses çalınamadı" uyarısı kalksın (19 Ekim 2026,
-    // kullanıcı: uygulamadan çıkıp dönünce çıkan hata, okuma yeniden başlasa da ekrandan gitmiyordu)
+    // Yeni birim okunmaya başlıyor → önceki "ses çalınamadı" uyarısı kalksın (19 Ekim 2026: uygulamadan çıkıp dönünce çıkan hata, okuma yeniden başlasa da ekrandan gitmiyordu)
     yay({ durum: "okuyor", birim: b, sira, ...(durum.hata === "vukufCal" ? { hata: null, hataAyrinti: "" } : {}) })
     if (kitap) konumYaz(kitap, { sayfa: b.sayfa, satir: b.satir })
     if (b.isaret && ayar.isaret) { await isaretCal(); if (benim !== nesil) return }

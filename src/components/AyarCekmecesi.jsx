@@ -1,6 +1,8 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // AYAR ÇEKMECESİ (10 Kasım 2026) — okuma ekranlarının Ayarlar panelinde bölümler artık
 // açılıp kapanan çekmeceler: Okuma Düzeni · Meal · Menü ve Bar · Öge Görüntüleme · Gezinme.
-// Kullanıcı: "Ayarlar kısımlarını da sadeleştirelim … çekmece stiline geçelim."
+// Ayarları sadeleştirmek amaçlandı.
 //   • AyarCekmecesi: çerçeveli ana bölüm. Başlıkta kısa bir özet (ör. "Kitap", "Üst")
 //     durur → çekmeceyi açmadan mevcut durum görülür. Açık/kapalı durumu cihazda saklanır.
 //   • AltCekmece: çekmece içindeki ikinci kat (Menü ögeleri, Sade mod ögeleri, Opaklık…);

@@ -1,6 +1,7 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // ÂYET ROZETİ — çiçekli rozet (CiniAyetRozeti) temanın renkleriyle (11 Kasım 2026).
-// 12 Kasım 2026: klasik rozet kaldırıldı (kullanıcı: "Artık çiçekli olan rozetimiz varsayılan,
-// öncekini kaldırabiliriz"); eski çizim ve seçim deposu MushafAyetRozeti.jsx.yedek dosyasında.
+// 12 Kasım 2026: klasik rozet kaldırıldı (çiçekli rozet varsayılan oldu); eski çizim ve seçim deposu MushafAyetRozeti.jsx.yedek dosyasında.
 // `stil` prop'u artık yok sayılıyor (eski çağrılar bozulmasın diye kabul ediliyor).
 import CiniAyetRozeti from "./CiniAyetRozeti"
 

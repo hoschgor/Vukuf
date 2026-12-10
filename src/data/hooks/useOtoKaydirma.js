@@ -1,29 +1,23 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — OTOMATİK KAYDIRMA (ortak: Kur'ân-ı Kerîm ve eser okuma ekranları)
    src/data/hooks/useOtoKaydirma.js
 
-   16 Kasım 2026 — kullanıcı: "Kaydırma modunda bir düzenleme yapalım. Mod açıkken, kaydırma
-   şuanki gibi yapılsın, herhangi bir yere basıldığında (basılı tutma değil, bu kaydırmayı
-   durdurmak için kullanılacak) alt kısımda kaydırma menüsü açılsın, hız seçimi rakam girilerek
-   ya da sürüklenebilen şekilde olsun. Maksimum hızı biraz daha yükseltelim (maks 40 olsun)
-   yukarıya doğru geri gelmek istenildiğinde kaydırma işlemi bizi yukarıya gitmede zorlamasın,
-   yukarıya normalde nasıl kaydırılıyorsa o şekilde kaydırılsın."
+   16 Kasım 2026 — otomatik kaydırma: dokununca altta hız menüsü (sürgü ya da rakam); elle yukarı kaydırırken kayma zorlamaz.
 
    • Kaydırma rAF + geçen süreye göre kesirli ilerleme (Kur'ân ekranındaki pürüzsüz motor).
    • BASILI TUTMA durdurur (parmak / fare ekrandayken kayma yok), bırakınca sürer.
    • ELLE KAYDIRMA (parmakla sürükleme, savurma, fare tekerleği, kaydırma çubuğu — hangi yöne
-     olursa olsun) algılanınca kayma o hareket bitene kadar bekler; kullanıcının kendi kaydırması
-     neyse o olur, yukarı çıkarken aşağı itilmez. Kendi yazdığımız scrollTop'tan ayırmak için
+     olursa olsun) algılanınca kayma o hareket bitene kadar bekler; elle kaydırma neyse o olur, yukarı çıkarken aşağı itilmez. Kendi yazdığımız scrollTop'tan ayırmak için
      son yazılan değerle karşılaştırılır.
    • KISA DOKUNUŞ (hareketsiz, < 300 ms) okuma ekranının kendi tıklama işini YAPMAZ (lügat, bar,
      menü açılmaz); onDokun çağrılır → ekran alttaki kaydırma menüsünü açar.
-   • ETKİLEŞİM (16 Kasım 2026, kullanıcı: "Otomatik kaydırma menüsüne 1 tane buton ekleyelim, buton
-     bir parmak simgesi olsun … kelime ya da ayet ya da ayet rozeti etkileşimini açıp kapatacak"):
+   • ETKİLEŞİM (16 Kasım 2026 — menüdeki parmak düğmesi kelime / âyet etkileşimini açıp kapatır):
      `etkilesim` açıkken `etkilesimSecici`ye uyan öğeye dokunuş YAKALANMAZ — ekranın kendi işi
      (kelime / âyet penceresi) çalışır, kayma durmaz, menü açılmaz; dokunulan öğe `hedefRef`e
      yazılır (pencere onunla birlikte kayar — components/OtoPopupTakip.jsx). Kapalıyken eskisi gibi.
-   • DURAKLATMA (16 Kasım 2026, kullanıcı: "Menü kapalıyken ve kaydırırken ortaya 1 kez dokunulursa
-     … duraklatıp beklemeli"): `durdu` true iken kayma bekler; dokunuş yakalanmaya devam eder.
+   • DURAKLATMA (16 Kasım 2026 — ortaya bir dokunuş kaymayı duraklatır): `durdu` true iken kayma bekler; dokunuş yakalanmaya devam eder.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useRef, useState } from "react"

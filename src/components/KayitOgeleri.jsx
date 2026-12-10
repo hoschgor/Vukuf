@@ -1,12 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KAYIT (AYRAÇ) ORTAK ÖĞELERİ
    src/components/KayitOgeleri.jsx
 
-   19 Ekim 2026, kullanıcı: "Kayıtların yanlarındaki sil düğmeleri çok göz önünde; kalem ve
-   silme düğmelerini bir Düzenle düğmesinin içine saklayalım — dokununca görünsün, sil çift
-   onay istesin. Yeni kayıt alındığında önceki ile değiştirme sorusu da sorulabilsin: önceki
-   kayda bir isim vermişsek yenisine taşınır, fazladan kayıt olmaz. Kullanışlı ve güzel
-   görünsün." Kur'ân (KayitPaneli) ve kitap (OkumaEkrani → İşaretler) aynı öğeleri kullanır.
+   19 Ekim 2026 — sil düğmeleri fazla göz önündeydi: kalem ve sil bir "Düzenle" düğmesinin içinde, sil çift onaylı. Yeni kayıtta öncekiyle değiştirme sorulur; önceki kaydın adı yenisine taşınır (fazladan kayıt olmaz). Kur'ân (KayitPaneli) ve kitap (OkumaEkrani → İşaretler) aynı öğeleri kullanır.
 
    • DuzenleDugmesi : "Düzenle" ⇄ "Bitti" küçük hap
    • KayitSatiri    : rozet (sayfa) + ad + tarih; normalde yalnız "git" oku. Düzenlemede kalem

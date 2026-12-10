@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState } from "react"
 import { X, Bookmark, Trash2, AlertTriangle, Pencil } from "lucide-react"
 // 19 Ekim 2026: satırlar ve Düzenle düğmesi ortak bileşenden (OkumaEkrani İşaretler ile aynı)
@@ -19,7 +21,7 @@ export default function KayitPaneli({
   const [duzenleId, setDuzenleId] = useState(null)
   const [baslik, setBaslik] = useState("")
   const [hepsiOnay, setHepsiOnay] = useState(0)
-  // DÜZENLE (19 Ekim 2026, kullanıcı): kalem ve sil düğmeleri yalnız düzenlemede görünür
+  // DÜZENLE (19 Ekim 2026): kalem ve sil düğmeleri yalnız düzenlemede görünür
   const [duzenle, setDuzenle] = useState(false)
 
   const mevcutKayit = kayitlar?.find(k => k.sayfa === mevcutSayfa)

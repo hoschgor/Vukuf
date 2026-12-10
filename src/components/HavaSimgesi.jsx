@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — HAVA SİMGESİ (cami sahnesinin göğünde ve Kitaplık rafının levhasında)
    src/components/HavaSimgesi.jsx
 
-   15 Kasım 2026 — kullanıcı: "Yağmurlu ise yağmur damlası, karlı ise kar tanesi, kapalı ise
-   bulut çizimi ile birlikte verebiliriz." Cami çizimiyle aynı dil: yüzey renginde dolu,
+   15 Kasım 2026 — havaya göre küçük çizim (yağmur damlası, kar tanesi, bulut). Cami çizimiyle aynı dil: yüzey renginde dolu,
    vurgu renginde ince çizgili bulut; altında damlalar (yağmur), kar taneleri (kar), şimşek
    (fırtına), sis çizgileri (sis). Açık havada bulut yok (gökteki güneş/ay zaten var);
    parçalı bulutta tek küçük bulut. Damlalar ve taneler hafifçe süzülür (azaltılmış

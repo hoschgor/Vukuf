@@ -1,20 +1,20 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — MİNİ OYNATICI (Kur'ân okuma ekranı DIŞINDA)
    src/components/MiniOynatici.jsx
 
-   Kullanıcı (6 Ekim 2026): "Kur'ân okuma ekranından çıkılsa dahi oynatıcı
-   devam edebilsin; bu ekrandan çıkıldığında playerbar daha minimalist olsun,
-   okumaya da dönülebilsin, göz yormamak için küçültülebilsin."
+   6 Ekim 2026 — Kur'ân ekranından çıkınca da ses sürer; öbür ekranlarda sade, küçültülebilir bir oynatıcı ve okumaya dönüş.
 
    • Yalnız ses ÇALIYOR/DURAKLATILMIŞKEN ve /kuran DIŞINDAYKEN görünür (orada
      tam PlayerBar var). Devamlı oynatma kapalıysa KuranOkuma çıkarken sesi
      durdurduğu için zaten görünmez.
    • AÇIK hâl (hap): [▶/❚❚] Bakara 142 · kâri  [⏭] [📖 okumaya dön] [⌄] [■ durdur]
      Oynat/duraklat düğmesi Kur'ân ekranındakiyle AYNI mushaf düğmesi: çalarken
-     tezhip yavaşça döner (MushafPlayButton) — 7 Ekim 2026, kullanıcı isteği.
+     tezhip yavaşça döner (MushafPlayButton) — 7 Ekim 2026.
    • Hap kitabın üstünde dururken hızlı DİKEY kaydırma alttaki sayfayı kaydırır;
      hapı taşımak için yatay çekmek ya da kısa basılı tutup çekmek gerekir
-     (useHapKonumu `kaydirGecir`) — "scroll zorlaştı" şikâyeti, 7 Ekim 2026.
+     (useHapKonumu `kaydirGecir`) — hap kaydırmayı zorlaştırıyordu, 7 Ekim 2026.
    • KÜÇÜK hâl: tek yuvarlak düğme (çalarken hafif nabız halkası); dokununca
      açılır. Hangi hâlde olduğu hatırlanır ("vukuf-mini-kucuk").
    • Sürüklenebilir; yeri "Geri dön" hapı gibi saklanır ("vukuf-hap-konum-mini").
@@ -53,9 +53,7 @@ export const NABIZ_CSS = `@keyframes vukuf-mini-nabiz{0%{transform:scale(1);opac
 @media (prefers-reduced-motion: reduce){.vukuf-amb-don,.vukuf-amb-ters,.vukuf-amb-dalga,.vukuf-amb-isil{animation:none}}`
 
 /* ── KÜÇÜK HÂLİN AMBLEMİ (7 Ekim 2026) ─────────────────────────────────────
-   Kullanıcı: "küçültülmüş oynatma barındaki nota işareti bizim yapıya hiç uygun
-   durmuyor; tezhip çizgileriyle bir şey çizebilir miyiz, içi hareket edebilir,
-   dışında efekt olabilir."
+   Nota işareti uygulamanın diline uymuyordu; tezhip çizgili, içi hareketli bir amblem amaçlandı.
    Nota yerine ŞEMSE: iki kareden örülmüş sekiz köşeli yıldız (Rub'u'l-hizb
    yıldızı, mushaf kenar süslerinin aynısı), uçlarının arasında sekiz inci ve
    ortada madalyon.
@@ -129,8 +127,7 @@ function MiniHap({ player, kitapta }) {
     setKucukDurum(v)
     try { localStorage.setItem(KUCUK_ANAHTAR, v ? "1" : "0") } catch { /* kota */ }
   }
-  /* KENDİLİĞİNDEN KÜÇÜL (8 Ekim 2026, kullanıcı: "10 sn sonra en küçültülmüş moda
-     geçsin"). Açık hapta 10 sn dokunulmazsa tek yuvarlak düğmeye iner. Hapa her
+  /* KENDİLİĞİNDEN KÜÇÜL (8 Ekim 2026). Açık hapta 10 sn dokunulmazsa tek yuvarlak düğmeye iner. Hapa her
      dokunuş (düğmeler, sürükleme) süreyi baştan başlatır → kullanırken kapanmaz. */
   const [dokunus, setDokunus] = useState(0)
   useEffect(() => {
@@ -215,7 +212,7 @@ function MiniHap({ player, kitapta }) {
                 {calar ? kari : "Duraklatıldı"}
               </span>
             </span>
-{/* DÜĞME GRUBU (18 Kasım 2026, kullanıcı: "Buton boyutları ekranın dışına çıkarsa satır olarak artabilir"): hap
+{/* DÜĞME GRUBU (18 Kasım 2026 — büyük düğme boyutunda taşma olmasın): hap
                 ekrana sığmazsa düğmeler alt satıra iner (ortalı), başlık üst satırı doldurur */}
             <div style={{ display: "flex", alignItems: "center", gap: "2px", flexWrap: "wrap", justifyContent: "center", margin: "0 auto", maxWidth: "100%" }}>
             <button onClick={() => player.sonrakiAyet()} aria-label="Sonraki âyet" title="Sonraki âyet" style={yuvarlak(false)}>
@@ -233,7 +230,7 @@ function MiniHap({ player, kitapta }) {
               <KucultSimgesi ac={ac} />
             </button>
             {/* DURDUR — Kur'ân ekranındaki oynatıcının durdurma düğmesiyle aynı:
-                vurgu renginde dolu kare (6 Ekim 2026, kullanıcı isteği) */}
+                vurgu renginde dolu kare (6 Ekim 2026) */}
             <button onClick={() => player.durdur()} aria-label="Durdur ve kapat" title="Durdur ve kapat" style={yuvarlak(false)}>
               <DurdurSimgesi ac={ac} />
             </button>

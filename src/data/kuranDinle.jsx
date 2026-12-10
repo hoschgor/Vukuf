@@ -1,17 +1,13 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — KUR'AN DİNLE (Ekstralar) — kâriler, kaynaklar, uygulama geneli çalar
    src/data/kuranDinle.jsx
 
-   11 Kasım 2026 — kullanıcı: "Ekstralar sayfasına Kur'an dinle bölümü yapalım; cüz
-   olarak okuyan ve tüm hatim kaydı olan kârileri (bizde olmayanlardan, ör. İsmail
-   Biçer) buraya alıp otomatik kapanma ve sürekli çalma ayarı ile birlikte verelim."
-   "Kâri cüz cüz okuyorsa cüz, âyet âyet okuyorsa âyet, sûre sûre okuyorsa sûre seçenek
-   olarak verilir; diğer seçeneklerin üzeri kapalı (koyu renkli bir belirteç) olur.
-   Herhangi bir indirme yapmadan API olarak alabilmemiz gerekiyor."
+   11 Kasım 2026 — Ekstralar'da Kur'an Dinle: tam hatim kaydı olan kâriler (ör. İsmail Biçer), otomatik kapanma ve sürekli çalma. Kârinin kaydı hangi biçimdeyse (cüz / sûre / âyet) o seçenek açık, öbürleri koyu belirteçle kapalı; indirme yok, doğrudan akış.
 
    KAYNAKLAR (hepsi doğrudan akış; cihaza bir şey indirilmez):
-   • way2quran.com — İsmail Biçer, sûre sûre (001–114.mp3). CORS açık (kullanıcının
-     cihazında doğrulandı, 11 Kasım 2026).
+   • way2quran.com — İsmail Biçer, sûre sûre (001–114.mp3). CORS açık (gerçek cihazda doğrulandı, 11 Kasım 2026).
    • Internet Archive (archive.org) — hatim kayıtları. Dosya adları kayıttan kayda
      farklı (cuz01.mp3, 01.mp3, 001Fatiha.mp3, "Abese.mp3", "… Bakara Suresi (256kbit).mp3")
      → liste ÇALIŞIRKEN archive.org'un metadata API'sinden alınır, dosya adından
@@ -92,22 +88,20 @@ export const KARILER = [
       ayet: { tip: "diyanet", kimlik: "ar_osmanSahin" } } },
   { id: "mehmet-cevik", ad: "Mehmet Çevik", kaynaklar: {
       ayet: { tip: "diyanet", kimlik: "ar_mehmetcevik" } } },
-  // 12 Kasım 2026 — kullanıcı: "Okuyanlara bir de Mahmoud Ali Al Banna'yı ekleyelim."
+  // 12 Kasım 2026 — Mahmoud Ali Al Banna eklendi.
   // Sûre sûre way2quran (Hafs, 114 sûre, 320 kbps); âyet âyet everyayah (32 kbps — Kur'ân
   // oynatıcısındaki kayıt).
   { id: "mahmoud-ali-al-banna", ad: "Mahmoud Ali Al-Banna", kaynaklar: {
       sure: { tip: "way2", slug: "mahmoud-ali-al-banna", rivayet: "hafs-an-asim" },
       ayet: { tip: "everyayah", klasor: "mahmoud_ali_al_banna_32kbps" } } },
-  // 12 Kasım 2026 — kullanıcı: "way2quran.com/tr/reciters/islam-sobhi bu kâriyi de ana listeye alalım."
+  // 12 Kasım 2026 — İslam Sobhi (way2quran) ana listeye eklendi.
   // Hangi sûrelerin olduğu kâri dizininden okunur (dizinde yoksa hepsi açık görünür).
   { id: "islam-sobhi", ad: "İslam Sobhi", kaynaklar: {
       sure: { tip: "way2", slug: "islam-sobhi", rivayet: "hafs-an-asim" } } },
 ]
 
 /* ── WAY2QURAN ARAMASI — EK KÂRİLER (12 Kasım 2026) ─────────────────────────
-   Kullanıcı: "Bu sayfada bulunan kâriler için bir arama butonu yapıp, yine way2 üzerinden
-   bizim sistemimizde okutabilelim. Bizim seçtiğimiz kârileri değiştirmeyeceğiz, ek olarak
-   bir arama butonu koyup way2 üzerinden çalacağız."
+   Seçili kârilere dokunmadan, way2quran'daki öbür kârileri arayıp uygulamada çalabilmek.
    way2quran'ın açık bir API'si yok, sayfaları da başka siteden okunamıyor (CORS); ses
    dosyaları ise her siteye açık (media.way2quran.com, ACAO *). Bu yüzden kâri DİZİNİ bir kez
    üretilip uygulamayla yayınlanıyor: public/way2quran-kariler.json (araclar/way2quran_dizin.py).
@@ -219,9 +213,7 @@ export function ekKariEkle(e) {
 }
 export function ekKariSil(id) { ekYay(ekListe.filter(x => ekKimlik(x) !== id)) }
 
-/* KÂRİ LİSTESİ DÜZENİ (14 Kasım 2026) — kullanıcı: "arama yapıldıktan sonra çıkan kâri,
-   listeye eklenebilsin. Listedeki varsayılan kâriler de gizlenebilsin ya da düzenlenebilsin.
-   Liste çok kalabalık olursa diye bir de çekmece butonumuz olsun."
+/* KÂRİ LİSTESİ DÜZENİ (14 Kasım 2026) — aramada bulunan kâri listeye eklenir; varsayılanlar gizlenir ya da sıralanır; kalabalık liste çekmeceye kapanır.
    Depo "vukuf-kuran-dinle-kari-duzen" = { sira: [id…], gizli: [id…], kapali: bool }.
    sira: kayıtlı + aramadan eklenen kârilerin birlikte sırası (Ekstralar'daki gibi; yeni
    eklenen kâri sırada yoksa varsayılan yerine girer) · gizli: listede görünmeyenler ·
@@ -317,8 +309,7 @@ const AD_TABLOSU = (() => {
   return m
 })()
 const ATILAN = /\b(suresi|sure|surah|kbit|kbps|ishak|danis|tayyar|altikulac|hafiz)\b/g
-/* SÛRE ARAMASI (12 Kasım 2026, kullanıcı: "sûre kısmına arama butonu koyalım; büyük/küçük
-   harf ayarı da gerekecek, ör. 'ali imran' yazan doğru sûreye ulaşabilmeli"). Yazılanın
+/* SÛRE ARAMASI (12 Kasım 2026). Yazılanın
    harfleri sadeleşir (Türkçe büyük/küçük, şapka, kesme, tire, boşluk yok sayılır): "ALİ İMRAN",
    "al-i imran", "âl-i İmrân" hepsi aynı. Ad ya da bilinen öbür adı (Gâfir, Şerh, Lokman…) ile ve
    sûre numarasıyla bulunur; adın başı tutanlar öne alınır. Dönüş: [sûre no…] */
@@ -544,10 +535,7 @@ function parcaVarMi(kari, tur) {
   return (n) => (n === "dua" ? (harita ? harita.has("dua") : !!k.dua) : (!harita ? true : harita.has(n)))
 }
 
-/* ÇALMA LİSTESİ (15 Kasım 2026) — kullanıcı: "Sürekli çalma butonu altına playlist butonu
-   koyalım. Aktif edildikten sonra bir liste seçilebilsin, birden fazla sûre ya da cüz listeye
-   eklenebilsin, altta da kalanını sıraya göre ekle butonu olsun … Tekrar tıklanırsa liste
-   geri açılsın playlist'e ilave edilebilsin, bu sayede tam bir playlist oluşturulabilir."
+/* ÇALMA LİSTESİ (15 Kasım 2026) — sürekli çalmanın altında çalma listesi: birden çok sûre ya da cüz eklenir, "Kalanını sıraya göre ekle" ile tamamlanır; liste yeniden açılıp genişletilebilir.
    "vukuf-kuran-dinle-calma-listesi" = { acik, sure: { parcalar, kalan }, cuz: { parcalar, kalan } }
    Sûre ve cüz için ayrı liste. Sıra: seçilenler (seçiliş sırasıyla) + `kalan` açıksa listede
    olmayan bütün parçalar doğal sırayla. Liste açıkken çalan parça listedeyse bitince

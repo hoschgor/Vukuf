@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — GİRİŞ EKRANI ÇERÇEVESİ (cetvel + köşebent)
    src/components/GirisCercevesi.jsx
@@ -35,7 +37,7 @@ const PAY = 12   // ekran kenarından cetvele uzaklık (güvenli alana ek)
    sayfanın her şeyinin üstünde duruyor (OkumaEkrani notunda ölçümüyle; bizim
    kodumuzla kaldırılamıyor). Çerçevenin üst kenarı ve üst köşebentler o bölgede
    kalınca soluk görünüyordu → yalnız bu kipte üst kenar biraz aşağı alınıyor. */
-const IOS_UST_EK = 0   // 30 denendi; kullanıcı: "üst çizgi çok aşağı geldi, çerçeveye göre olmalı" → kaldırıldı
+const IOS_UST_EK = 0   // 30 denendi; üst çizgi çerçeveye göre fazla aşağıda kaldı → kaldırıldı
 /* ALT GÜVENLİ ALAN (11 Ekim 2026): iPhone'da alt güvenli alan ~34 px (ana ekran
    çizgisi). Tamamı eklenince alt cetvel ekranın altından fark edilir derecede
    yukarıda kalıyordu; Android'de (tam ekran, alt pay 0) cetvel kenara iniyor.
@@ -56,8 +58,7 @@ const YAN_ORAN = 0.3
 const YAN_GUVENLI = `env(safe-area-inset-bottom) * ${YAN_ORAN}`
 
 /* ── CETVELE SARILAN DALLAR (10 Ekim 2026) ─────────────────────────────────
-   Kullanıcı: "çizgiler üzerinde rastgele dallar (meal penceresindeki gibi ama
-   simetrik değil, oradakiyle birebir aynı değil) içeriye girip çıkabilir."
+   Çizgiler üzerinde, meal penceresindekine benzeyen ama simetrik olmayan, içeri girip çıkan rastgele dallar.
    • Sekiz dal, her kenarda iki; farklı boy ve kalınlıkta; köşebentlerin alanına
      girmiyor. Dal cetveli bir içeriden bir dışarıdan keserek ilerliyor.
    • Gövde uca doğru incelen dolu şekil; yer yer yaprak, kısa sürgün, kıvrık
@@ -105,8 +106,7 @@ function kenarNokta(kenar, s, R) {
   if (kenar === "sag") return { x: R.x1, y: R.y0 + s * H, tx: 0, ty: 1, ox: 1, oy: 0 }
   return { x: R.x1 - s * W, y: R.y1, tx: -1, ty: 0, ox: 0, oy: 1 }
 }
-// Kenarların boş kalan yerleri de dolu (kullanıcı: "kalan boş çizgilere de dallar
-// gelebilir, kalınlıklar değişebilir"). Köşebent alanları boş: dikeyde ~%10,
+// Kenarların boş kalan yerleri de dolu (boş çizgilere de farklı kalınlıklarda dallar). Köşebent alanları boş: dikeyde ~%10,
 // yatayda ~%21 pay. Kalınlıklar kasten farklı: ince filiz gibiler ve kalın gövdeler.
 const DALLAR = [
   { kenar: "sol", bas: 0.12, bit: 0.5,  dalga: 6.5, boy: 120, k0: 2.4, k1: 0.55, tohum: 7,  cicek: true },
@@ -192,7 +192,7 @@ function dalUret(t, R) {
    SVG'de bir öğeye `opacity` verilince Chrome onu kendi sınır kutusu boyutunda ayrı
    bir saydamlık katmanında çiziyor; Android'de nadiren bu katman temizlenmeden
    birleşiyor ve dalların sınır kutuları kenarlarda koyu, lekeli dikey şeritler
-   olarak görünüyordu (kullanıcı ekran görüntüsü). Tek boyalı şekillerde görüntü
+   olarak görünüyordu (ekran görüntüsünde görüldü). Tek boyalı şekillerde görüntü
    aynı, ama ara katman oluşmuyor. */
 /* GENİŞ EKRAN (masaüstü, yatay telefon): DALLAR telefonun dik ekranına göre dizildi. Kenar
    uzadıkça aynı dizi kenar boyunca tekrarlanır (tohumu değişerek, her tekrar farklı) →
@@ -311,7 +311,7 @@ export default function GirisCercevesi({ ac = "currentColor", dallar = true, can
     }
     // iPhone'da (ana ekrandan açılış) ilk karede görünüm yüksekliği ve güvenli
     // alan henüz oturmamış olabiliyor; `resize` de gelmiyor → dallar eski ölçüyle
-    // çizilip alt kenardan kopuk kalıyordu (kullanıcı ekran görüntüsü). Artık
+    // çizilip alt kenardan kopuk kalıyordu (ekran görüntüsünde görüldü). Artık
     // cetvel kutusunun boyutu gözleniyor + ilk saniyede birkaç kez yeniden ölçülüyor.
     olc()
     const zamanlar = [60, 200, 450, 900, 1500].map(ms => setTimeout(olc, ms))

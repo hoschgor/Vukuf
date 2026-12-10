@@ -1,9 +1,11 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — PAYLAŞIM İÇİN DOKUNULAN KELİME / CÜMLE
    src/data/paylasimSecim.js
 
    Okuma ekranında "Paylaş" seçiliyken metne dokunulunca: dokunulan harften kelime ve
-   o kelimenin CÜMLESİ bulunur (18 Ekim 2026, kullanıcı kararı: önce cümle; paylaşma
+   o kelimenin CÜMLESİ bulunur (18 Ekim 2026: önce cümle; paylaşma
    penceresinde "yalnız kelime"ye geçilebilir).
    • Satır: en yakın [data-satir="<sayfa>-<satır>"] öğesi.
    • <sup> içindekiler (dipnot numarası, haşiye "H") metne katılmaz.

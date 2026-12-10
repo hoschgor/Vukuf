@@ -1,11 +1,11 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ALTTAN AÇILAN SAYFA (bottom sheet)
    src/components/AltSayfa.jsx
 
    ── 8 EKİM 2026: BAŞTAN, SADE YAPI ─────────────────────────────────────────
-   Kullanıcı: "Kaydırma kısmı daha kötü oldu, baştan bir şey düşünelim,
-   şuankiler üst üste binip daha kötüleştirmiş olabilir, klasik ama temiz bir
-   şey yapalım."
+   Üst üste eklenen yamalarla kaydırma bozulmuştu; klasik ve temiz bir yapı amaçlandı.
 
    Eski sürüm, paneli HER YERİNDEN aşağı çekip kapatabilmek için içerik
    kaydırmasının içine giriyordu: gövdeye pointer dinleyicileri, pasif olmayan
@@ -24,9 +24,7 @@
    Kapatmanın öbür yolları: perdeye dokunmak, Esc.
 
    ── 26 EKİM 2026: KAPANMA KARARI (bilinen alt sayfa mantığı) ───────────────
-   Kullanıcı: "Biraz aşağı sürükleyip belirli bir noktayı geçip bırakırsam panel
-   kapanmalı, hemen yukarıdayken bıraktığımda kapanmamalı. Aşağı çekip vazgeçip
-   yukarı geri sürüklediğimde az sürüklesem de açık kalmalı."
+   Amaç: eşiği geçip bırakınca kapanması; eşiğin üstünde ya da geri çekilip bırakınca açık kalması.
    ESKİ HATA: hız başlangıçtan bırakışa ORTALAMA idi; kısa ve çabuk bir dokunuş
    "fiske" sayılıp kapatıyordu, geri çekilen hareketin yönü hesaba girmiyordu.
    Karar artık BIRAKMA ANINDA ve ortak kancada: data/hooks/useCekKapat.js

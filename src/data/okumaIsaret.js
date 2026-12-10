@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — ESER METNİNDE SATIR İŞARETİ (sesli okuma cümlesi, arama / köprü vurgusu)
    src/data/okumaIsaret.js

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* Sûre adları (Türkçe okunuş) — mini oynatıcının "Bakara 142" etiketi için.
    Liste Arama.jsx'teki SURELER ile aynı. src/data/sureAdlari.js */
 export const SURE_ADLARI = [

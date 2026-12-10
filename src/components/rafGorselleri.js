@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — RAF GÖRSELLERİ (ortak)
    src/components/rafGorselleri.js
@@ -36,9 +38,7 @@ export function rafPaleti(theme) {
   const [ah, as] = hexHsl(theme?.accent)
   const koyuTema = bl < 0.5
   // ── SADE ÇERÇEVE (9 Ekim 2026) ──────────────────────────────────────────
-  // Kullanıcı: "açık tonlarda raf fazla meydanda, arka plan beyaz, raf çok farklı
-  // kalıyor; koyu tonlarda sütun çiziminde sorun var; üst yatay kısım fazla detaylı,
-  // dikey çizgiler çok fazla, daha sade olmalı."
+  // Açık temalarda raf zeminden fazla ayrışıyor, koyularda sütun çizimi bozuluyordu; üst kısım ve dikey çizgiler fazla ayrıntılıydı. Amaç daha sade bir çerçeve.
   // • TON: sarı/altın vurgulu temalarda (ton 30–70°) koyulaşınca zeytin-haki çıkıyordu;
   //   o aralık sıcak ceviz tonuna çekiliyor. Öbür temalar (pembe, mavi…) kendi tonunda kalır.
   // • AÇIK TEMA: çerçeve sayfa zeminine yakın, açık meşe/kum tonu (eski orta kahve
@@ -52,11 +52,10 @@ export function rafPaleti(theme) {
   const h = !sicak ? ah : koyuTema ? (ah > 30 ? 28 : ah) : Math.min(36, Math.max(30, ah))
   const s = koyuTema ? Math.min(0.42, as * 0.7) : Math.min(0.46, as * 0.95)
   // Çerçeve açıklık basamakları: koyu temada derin ve yumuşak, açık temada açık meşe
-  // Açık temada da koyu ceviz (kullanıcı: "koyu tonlara alsak daha iyi") — açık meşe
+  // Açık temada da koyu ceviz (koyu ton daha uygun bulundu) — açık meşe
   // denendi, sayfayla kaynaşıyordu ama dolap kimliğini yitiriyordu.
   // Telefon ekranlarında (parlak/OLED) aynı ton daha açık görünüyor → bir kademe daha koyu.
-  // 9 Ekim 2026: kullanıcı "tek monitörde iyi, mobilde ve diğer monitörlerde açık
-  // görünüyor; koyu kahve olsun" → çoğu ekran (parlak/OLED, yüksek gama) koyu tonları
+  // 9 Ekim 2026: bir monitörde iyi görünen ton telefonlarda ve öbür ekranlarda açık kalıyordu → çoğu ekran (parlak/OLED, yüksek gama) koyu tonları
   // açtığı için temel ton belirgin biçimde koyulaştırıldı; doygunluk kahve kalsın diye arttı.
   const L = koyuTema ? [0.07, 0.12, 0.175, 0.24, 0.36] : [0.07, 0.11, 0.155, 0.21, 0.32]
   const [c0, c1, c2, c3, c4] = L.map(l => hsl(h, s, l))

@@ -1,11 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — HAVA DURUMU (namaz vakti kartları için yalnız derece + gök)
    src/data/havaDurumu.js
 
-   15 Kasım 2026 — kullanıcı: "Bu kartlara hava durumunu da ekleyelim, fakat bilgi olarak
-   vermeye lüzum yok, sadece derece olsa yeterli. Yağmurlu ise yağmur damlası, karlı ise
-   kar tanesi, kapalı ise bulut çizimi ile birlikte verebiliriz. Bu şekilde hem zamanı hem
-   havayı tek kartta vermiş oluruz."
+   15 Kasım 2026 — namaz kartında yalnız derece ve havaya göre küçük çizim; vakit ve hava tek kartta.
 
    KAYNAK: Open-Meteo (https://open-meteo.com — anahtarsız, ticarî olmayan kullanım serbest,
    veri CC BY 4.0; atıf Hakkında'da). İki adım:

@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DEPOLAMA ÖLÇÜMÜ (bölüm bölüm)
    src/data/depolamaOlcum.js
 
-   11 Ekim 2026, kullanıcı: "Depolama kısmında güzel bir görünüm ile kısımların
-   harcadığı belleği ve en son da toplam bellek ve ayrılan bellek gösterilsin;
-   Geçmiş'in harcadığı yer de görünsün."
+   11 Ekim 2026 — her kısmın kapladığı yer, toplam ve ayrılan alan; Geçmiş'in yeri de.
 
    NEREDE NE DURUYOR — dört ayrı depo:
      • Önbellekler (Cache Storage, servis işçisi):
@@ -16,7 +16,7 @@
      • IndexedDB "vukuf-ses-motoru" → Vukuf sesi, önbellek kullanılamayan kökende
        (http yerel ağ) aynı dosyalar burada (data/vukufSes.js depo())
 
-   SESLİ OKUMA (17 Ekim 2026, kullanıcı: "depolama bölümü burayı da kontrol edecek mi"):
+   SESLİ OKUMA (17 Ekim 2026 — sesli okuma dosyaları depolama ölçümüne girmiyordu):
    ayrı bölüm, okuyucu okuyucu açılır alt satırlar (Antalia, Kerîm, eski sesler, ses
    motoru). Eskiden "vukuf-ses-motoru" önbelleği "Uygulama dosyaları"na karışıyordu,
    IndexedDB'deki kopyası hiç sayılmıyordu.
@@ -195,7 +195,7 @@ function anahtarBoyutu(a) {
 }
 
 /* Kişisel veriler: envanter kutuları; "Okuma geçmişi" kutusundan Geçmiş sayfası
-   kayıtları AYRI satıra alınıyor (kullanıcı ne kadar yer tuttuğunu görmek istedi). */
+   kayıtları AYRI satıra alınıyor (ne kadar yer tuttuğu görünsün). */
 function kisiselOlc() {
   const kutular = envanter().filter(k => k.adet > 0)
   const satirlar = []

@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — DÖNÜŞ NOKTALARI (geri dönüş listesi)
    src/data/donusNoktalari.js
 
-   Kullanıcı (3 Ekim 2026): "İçindekiler'den ya da arama bölümünden bir yere
-   gidilirse geri dön düğmesi olsun; birden fazla yere gidilirse geri dönme
-   listesi gibi bir şey yapalım. Ayarlarda bu kısım aktifse."
+   3 Ekim 2026 — İçindekiler ya da aramadan bir yere gidilince "Geri dön" düğmesi; birden çok gidişte dönüş listesi (Ayarlar'da açıksa).
 
    ── NASIL ────────────────────────────────────────────────────────────────────
    Bir ATLAMADAN hemen önce (İçindekiler, arama sonucu, sayfaya git, işaret…)
@@ -13,8 +13,7 @@
 
    ★ DÖNÜNCE HİÇBİR KAYIT SİLİNMİYOR (4 Ekim 2026). İlk sürümde bir noktaya
    dönülünce o nokta ve sonrakiler listeden düşüyordu (tarayıcı gibi);
-   kullanıcı: "geri dön kullanılınca diğer kayıtlar silinip baştan
-   başlanıyor; döndüğü yer kayıtta kalmalı". ARTIK geri dönmek de bir
+   geri dönünce sonraki kayıtlar siliniyordu, dönülen yerin de listede kalması amaçlandı. ARTIK geri dönmek de bir
    atlama sayılıyor: dönülen nokta listede KALIYOR, ayrılınan yer (ör. arama
    sonucu) sona ekleniyor. Böylece "Geri dön" iki yer arasında gidip gelir;
    liste ziyaret edilen yerlerin sırası olarak kalır. Aynı yer listede iki kez

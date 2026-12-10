@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — HIFZ ÇUBUĞU (okuma ekranının üstünde)
    src/components/HifzPaneli.jsx
 
@@ -9,8 +11,7 @@
    Bileşen SUNUM tarafı: kapsam/kademe/zincir durumunu KuranOkuma tutuyor,
    burada yalnız düğmeler var.
 
-   ── YENİ DÜZEN (3 Ekim 2026, kullanıcı: "hıfz menüsünü güzelleştirelim, menü
-   içerikleri olsun ama daha kullanışlı ve güzel görünen bir şey olsun") ──────
+   ── YENİ DÜZEN (3 Ekim 2026 — aynı içerikle daha kullanışlı ve güzel bir hıfz menüsü amaçlandı) ──────
    • ŞERİT: başlıkta kip simgesi + çalışılan aralık + zincir ilerleme çizgisi.
      Denetimler iki kümede: solda gezinme (perde kademesi · önceki/sonraki ·
      odakla), sağda eylem (çal · durdur · EZBERLEDİM). Ezberledim artık asıl
@@ -161,7 +162,7 @@ export default function HifzPaneli({
   const [sekme, setSekme] = useState("plan")       // "plan" | "tekrar" | "perde" | "bugun"
   // MANUEL ARAMA — arama ekranı gibi: yazdıkça öneriler (bkz. hifz.js manuelOneriler)
   const [aramaMetni, setAramaMetni] = useState("")
-  // Ezberlenen (✓) sûreleri listede gizle — kullanıcı: "göz yoruyorsa kaldırabilirsin"
+  // Ezberlenen (✓) sûreleri listede gizle — liste kalabalık görünmesin
   const [ezberGizle, setEzberGizle] = useState(() => !!hifzOku().ayarlar.ezberGizle)
   // BUGÜN sekmesi hıfz kaydına abone (cevap verilince liste tazelensin)
   const [veri] = useHifz()

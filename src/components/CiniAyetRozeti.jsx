@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { renderToStaticMarkup } from "react-dom/server"
-// ÇİÇEKLİ ÂYET ROZETİ (11 Kasım 2026; dosya adı ilk "çini" denemesinden kaldı) — kullanıcının camide çektiği çini panodan esinlenilen
+// ÇİÇEKLİ ÂYET ROZETİ (11 Kasım 2026; dosya adı ilk "çini" denemesinden kaldı) — camideki bir çini panodan esinlenilen
 // âyet sonu "parantezi": rakamın iki yanında hilâl gibi kıvrılan birer sap; sapın dış
 // ortasından dışa doğru açan bir hatâyî çiçeği, uçlarında saz yaprakları. Çini geleneğindeki
-// gibi her parçanın kenarında zemin renginde ince kontur. Kullanıcı: "şu anki rozetimiz
-// uzaktan bakıldığında detaylı olarak anlaşılmayabiliyor … renk farklılıklarını da tema
-// rengi + değer gibi yapabiliriz." Bu yüzden ince tel işi yerine DOLU, iri parçalar.
+// gibi her parçanın kenarında zemin renginde ince kontur. Eski rozet uzaktan ayrıntısı seçilmiyordu; renkler tema rengi + ton farkıyla. Bu yüzden ince tel işi yerine DOLU, iri parçalar.
 // RENKLER: âyet no renginden türetilir (koyu / ana / açık / çok açık) — JS ile karıştırılır,
 // çünkü çerçeve <img> (data-URI SVG) olarak çiziliyor; orada CSS color-mix'e güvenilmiyor.
 // API MushafAyetRozeti ile aynı (sayi, size, ac, aktif) + zemin, yazi (kontur ve koyu ton için).
@@ -31,10 +31,7 @@ function karis(a, b, y) {
 // Görüş kutusu: klasik rozetle AYNI (çizim x ±68, y ±31) → yerleşim hiç değişmez
 const KUTU = { x: -72, y: -36, w: 144, h: 72 }
 
-/* ÇİÇEKLİ ROZET (11 Kasım 2026) — kullanıcı: "Bizim eski parantezimize bu çiçeğin orta
-   kısmını entegre edebiliriz. Bizdekinin uç kısımları çok güzel fakat orta kısmı
-   umursanmamış gibi doldurulmuş duruyor … uçları değişmesin; ortadaki dolgun kısım
-   inceltilip orta kısma çiçek alınacak, çiçek ise uygun şekilde şimdiki uçlara uzanacak."
+/* ÇİÇEKLİ ROZET (11 Kasım 2026) — eski parantezin uçları korunup dolgun orta kısmı inceltildi, ortaya uçlara uzanan bir çiçek alındı.
    • UÇLAR AYNEN klasik rozetten: içe bakan rûmî tepe süsleri, dışa bakan rûmîler, yaprak
      kümeleri, nokta kümeleri (koordinatlar birebir kopya).
    • GÖVDE (hilâl) inceltildi; ortadaki baklava, iki küçük yaprak ve dikey sarmaşık kalktı.
@@ -94,9 +91,7 @@ function Yarim({ p }) {
   return <g transform="translate(-50 0)"><CicekliYarimCizim p={p} /></g>
 }
 
-/* ÇİÇEĞİN RENKLERİ (13 Kasım 2026) — kullanıcı: "Ortasındaki çiçek bazı temalarda daha güzel.
-   Birden fazla ve farklı renkler kullanılınca çiçeğe daha çok benziyor. Şekli değiştirmeden
-   renkler üzerinde değişiklik yaparak çiçeğe daha çok benzetebiliriz."
+/* ÇİÇEĞİN RENKLERİ (13 Kasım 2026) — şekil değişmeden, birden fazla renkle çiçeğe daha çok benzemesi amaçlandı.
    Eskiden çiçeğin bütün katları âyet no renginin tonlarıydı (yalnız göbek temanın vurgu
    rengi) → koyu temalarda altın göbekle güzel, açık temalarda tek renk leke gibiydi.
    Artık İznik çinisinin renk dili: dış taç temanın koyu tonu (kendi renginden kopmasın),

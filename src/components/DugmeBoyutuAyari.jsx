@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — AYARLAR → DÜĞME BOYUTU
    src/components/DugmeBoyutuAyari.jsx
 
-   17 Kasım 2026 — kullanıcı: "Devamlı oynatma butonları ya da menü butonları vs için boyut
-   ayarı yapılabilsin, ana menüden değiştirilsin, rahat tıklanabilir olmalı ve ekranı
-   kaplamamalı. Web sürümü için daha da büyük olabilir, ekranda zaten küçük kalıyor."
+   17 Kasım 2026 — yüzen düğmelerin (devamlı oynatma, menü vb.) boyutu ana menüden ayarlanır: rahat dokunulsun, ekranı kaplamasın; web'de varsayılan daha büyük.
 
    İki sürgü (%80–%160), her birinin altında canlı örnek ve "Otomatik" düğmesi:
    • Yüzen düğmeler — oynatıcı hapları (radyo, Kur'ân dinle, sesli okuma, mini oynatıcı ve

@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 export default function SecdeKenar({ secdeAyetleri, theme, arapcaFont, onTikla }) {
   if (!secdeAyetleri?.length) return null
 

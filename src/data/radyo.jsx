@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — UYGULAMA GENELİ RADYO (Ekstralar → Diyanet radyoları)
    src/data/radyo.jsx
 
-   3 Kasım 2026 — kullanıcı: "Radyolardan biri açık olduğunda devamlı oynatılabilsin;
-   diğer kısımlardaki devamlı oynatma efektinin benzer versiyonunu burada da yapabiliriz
-   fakat görseli buraya özel olsun, Ekstralar kısmından geldiği belli olsun."
+   3 Kasım 2026 — radyo başka ekranlarda da sürer; devamlı oynatma hapının radyoya özgü görünümü.
 
    Ses öğesi UYGULAMA KÖKÜNDE (App.jsx → <RadyoSaglayici>), Kur'ân oynatıcısı gibi:
    Ekstralar sayfasından çıkılınca radyo susmaz; öbür ekranlarda küçük radyo hapı
@@ -24,8 +24,7 @@ import { zamanlayiciOlustur, useZamanlayici } from "./otomatikDurdurma"
 import { ekstraSesBagla } from "./ekstraSes"
 
 
-/* OTOMATİK KAPANMA (4 Kasım 2026, kullanıcı: "Radyo dinlemede de otomatik kapanma
-   verelim") — süre dolunca radyo kapanır. Sayaç modül düzeyinde: Ekstralar'dan
+/* OTOMATİK KAPANMA (4 Kasım 2026) — süre dolunca radyo kapanır. Sayaç modül düzeyinde: Ekstralar'dan
    çıkılınca da sürer; radyo elle kapatılınca iptal olur. */
 let radyoKapat = () => {}
 export const radyoZamanlayici = zamanlayiciOlustur(() => radyoKapat())

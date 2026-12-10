@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import {
   X, Download, Share2, Plus, Check, Loader2,
@@ -7,7 +9,7 @@ import {
 } from "lucide-react"
 import { DESENLER, GORSELLER } from "../data/arkaplanlar"
 // İzleme modunun sahnesi (hareket / hava / ışık) ve ortak galeri — 7 Ekim 2026'da
-// görsel oluşturmaya da aktarıldı (kullanıcı: "görsel oluşturmada olmayan kısımları aktaralım").
+// görsel oluşturmaya da aktarıldı (iki modun aynı seçenekleri sunması amaçlandı).
 import { HAREKETLER as SAHNE_HAREKETLERI, HIZLAR, HAVALAR, ISIKLAR, GECIS_SN, resimCiz, gecisCiz, havaKur, havaCiz, isikCiz, videoCiz, videoSigar, videoKalis, VIDEO_YERLESIMLERI } from "../data/izlemeSahne"
 import { galeriBlobu, videoKaresi } from "../data/izlemeGaleri"
 import { useIzlemeAyar, ayarOku, ayarYaz } from "../data/izlemeAyar"
@@ -46,8 +48,7 @@ const rozetSvg = () => {
   return rozetSvgBellek
 }
 const ROZET_ORAN = 140 / 68          // rozet genişlik/yükseklik oranı (viewBox)
-/* RENKLİ ROZET (13 Kasım 2026) — kullanıcı: "İzleme ve Görsel modunda beyaz seçilse bile
-   birden fazla renk ile aynı şekilde süsleyebiliriz." Rozetin gövdesi ve uçları YAZI
+/* RENKLİ ROZET (13 Kasım 2026) — yazı rengi beyaz seçilse de rozet mushaftaki gibi çok renkli süslensin. Rozetin gövdesi ve uçları YAZI
    RENGİNDE kalıyor; çiçek mushaftaki gibi çok renkli (dış taç, mercan, pembe, altın göbek,
    yeşil dal ve yapraklar — CiniAyetRozeti → cicekRenkleri). Yazı rengi beyaz/gri gibi
    renksizse dış taç kobalt mavisi oluyor. Parçalar arasındaki ince kontur fotoğraf üstünde
@@ -544,8 +545,7 @@ export function karartmaCiz(ctx, W, H, karartma, koyuZemin = true) {
 }
 
 /* ── İŞARET RENGİ (8 Ekim 2026) ─────────────────────────────────────────────
-   Kullanıcı: "izleme modu ya da görüntü modunda vakıf işaretleri gibi işaretleri
-   renklendirmeyi seçenek olarak sunsak". Boyanan işaretler mushaf sayfasında
+   İzleme ve görsel modunda vakıf işaretlerini renklendirme seçeneği. Boyanan işaretler mushaf sayfasında
    boyananlarla AYNI: MushafKelime.jsx'teki VAKIF_CPS + CIM_CPS (o dosyada da
    değişirse burası birlikte güncellenmeli).
    YÖNTEM — işaretlerin yerini font belirliyor, bozulmasın diye satır yine TEK
@@ -632,10 +632,7 @@ export async function gorselCiz(ctx, ayar) {
   const rahle = !!ayar.rahle
   // rahleDipte: rahle yazı akışında değil, içerik kutusunun DİBİNDE ortalı durur
   // (izleme modu, 7 Ekim 2026). Yazı bloğu kalan alanda ortalanır.
-  /* DİP SABİT (13 Ekim 2026, kullanıcı: "sûre adı ve kaynak metni takip ederek aşağı
-     iniyor; rahleye yakın sabit kalsın. Rahleyi daha aşağı alıp kaynakları hemen
-     üzerine alalım, değişen kısmı onun üstünden verelim; böylece âyet değişince
-     yalnız rakam değişir."). Açıkken kaynak satırı + sûre adı + rahle bir DİP GRUBU
+  /* DİP SABİT (13 Ekim 2026 — sûre adı ve kaynak metni takip edip aşağı kayıyordu; rahleye yakın sabit durması, âyet değişince yalnız rakamın değişmesi amaçlandı). Açıkken kaynak satırı + sûre adı + rahle bir DİP GRUBU
      olur: SABİT ölçekle çizilir ve çerçevenin dibine oturur. Âyet ve meal kalan
      alanda (kendi ölçeğiyle) ortalanır. İzleme modunda (rahleDipte) ve videoda açık;
      tek fotoğrafta eski akış sürer. */
@@ -843,8 +840,7 @@ export async function gorselCiz(ctx, ayar) {
       bloklar.push({ tip: "bosluk", yuk: bo })
       toplam += bo
     }
-    /* SÛRE ADI KAYNAK SATIRININ SOLUNDA (7 Ekim 2026, kullanıcı: "dengeli durmaları
-       için Arapça sûre ismini Türkçe ismin soluna alabilirsin"). Kaynak TEK satıra
+    /* SÛRE ADI KAYNAK SATIRININ SOLUNDA (7 Ekim 2026 — dengeli dursun diye). Kaynak TEK satıra
        sığıyor ve hat yanına sığıyorsa ikisi aynı satırda: [hat] [Âl-i İmrân sûresi,
        104. âyet]. Sığmıyorsa (uzun kitap kaynağı, dar ekran) eski düzen: önce kaynak,
        altında hat. */
@@ -908,14 +904,14 @@ export async function gorselCiz(ctx, ayar) {
         desc = Math.max(m.actualBoundingBoxDescent || 0, m.fontBoundingBoxDescent || 0, b * 0.26)
       }
       // Boşluğun ÇOĞU ÜSTTE: hat, üstteki sûre bilgisinden uzaklaşsın, altındaki
-      // rahleye yakın dursun (kullanıcı isteği).
+      // rahleye yakın dursun (bilinçli tercih).
       const ustPay = b * 0.60
       const yuk = ustPay + asc + desc + b * 0.06
       bloklar.push({ tip: "sureAdi", boy: b, asc, desc, ustPay, yuk })
       toplam += yuk
     }
     if (rahle) {
-      /* KÜÇÜLTÜLDÜ (7 Ekim 2026, kullanıcı: "rahle çok büyük kalıyor"). Eskiden
+      /* KÜÇÜLTÜLDÜ (7 Ekim 2026 — rahle büyük kalıyordu). Eskiden
          min(kutu×0,34, kısa kenar×0,15)×ölçek idi; uzun ekranlarda ölçek 1,7'ye
          çıkınca kısa kenarın dörtte biri kadar oluyordu. Artık ölçeğin büyütmesi
          de sınırlı. */
@@ -1128,7 +1124,7 @@ export async function gorselCiz(ctx, ayar) {
     }
   }
 
-  // İMZA YOK — uygulamanın çıktıya imza koyma amacı yok (kullanıcı kararı).
+  // İMZA YOK — uygulamanın çıktıya imza koyma amacı yok (bilinçli karar).
   // Görselin altında duran tek süs, kaynak satırının altındaki rahle çizimidir.
   return { olcek }
 }
@@ -1601,8 +1597,7 @@ export default function GorselOlustur({
       cv = document.createElement("canvas"); cv.width = olcu.w; cv.height = olcu.h
       parcaCvRef.current = cv
     }
-    // SABİT BÖLÜM (14 Ekim 2026, kullanıcı: "süs kısımları ve âyet ismi yazan kısım efekt
-    // ile sonraki âyette değişmesin, sabit kalsın, sadece rakam değişebilir"): çerçeve ve
+    // SABİT BÖLÜM (14 Ekim 2026 — âyet değişirken süsler ve sûre adı geçiş efektine girmesin, yalnız rakam değişsin): çerçeve ve
     // dip grubu ayrı tuvale çizilir, videoKare onu soldurmadan basar.
     let sabitCv = parcaSabitCvRef.current
     if (!sabitCv || sabitCv.width !== olcu.w || sabitCv.height !== olcu.h) {
@@ -1843,9 +1838,7 @@ export default function GorselOlustur({
   // Artık ses DOSYA OLARAK indirilip (fetch) çözülüyor (decodeAudioData) ve AudioContext'te
   // ZAMANLANARAK çalınıyor. Böylece (a) gerçek süreler baştan bilinir → âyet-meal senkronu
   // birebir olur, (b) çoklu âyet kesintisiz sıralanır, (c) kaydedilen akışa doğrudan bağlanır.
-  // SES İNDİRME (14 Ekim 2026 sağlamlaştırma — kullanıcı: "âyetleri indirirken saniye
-  // verisini anlayıp âyetin ekranda değişme süresini ona göre belirleyip sesleri
-  // birleştirsin, sessiz kalarak değişim yapmasın"). Süre zaten ÖLÇÜLMÜYOR, ses
+  // SES İNDİRME (14 Ekim 2026 sağlamlaştırma — âyet geçişlerinin ses süresine göre olması, aralarda sessizlik kalmaması amaçlandı). Süre zaten ÖLÇÜLMÜYOR, ses
   // çözülünce (decodeAudioData) KESİN biliniyor. Eksikler giderildi:
   //   • Önce internetsiz dinleme için indirilmiş sesler (Cache "vukuf-ses") kullanılır.
   //   • Eskiden TÜM indirmeler için toplam 8 sn vardı → uzun sûrede bir kısmı kesilip
@@ -2389,9 +2382,7 @@ export default function GorselOlustur({
                   background: theme.surface,
                 }}
               />
-              {/* (13 Kasım 2026) Önizlemenin üstündeki ses düğmesi kaldırıldı — kullanıcı: "video
-                  oluşturmak artık daha kısa sürdüğü için ve ses çalmadığı için onu da oradan
-                  kaldırabiliriz". Kâri sesinin videoya girip girmeyeceği ayarlardaki "Ses"
+              {/* (13 Kasım 2026) Önizlemenin üstündeki ses düğmesi kaldırıldı — video üretimi kısaldı ve sırasında ses çalmıyor. Kâri sesinin videoya girip girmeyeceği ayarlardaki "Ses"
                   seçiminden (Kâri okusun / Sessiz) belirleniyor. */}
             </div>
           </div>

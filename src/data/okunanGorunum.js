@@ -1,25 +1,22 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 // OKUNAN ÂYET GÖRÜNÜMÜ (11 Kasım 2026) — kâri okurken (ve gidilen âyette) âyetin nasıl
 // işaretleneceği. Oynatıcının ayar kutusundaki "Okunan âyet görünümü" sayfası yazar,
 // MushafSayfa / MushafKelime okur.
-// AYRI AYRI SEÇİLİR (11 Kasım 2026, kullanıcı: "bant ayrı seçilir, arka plan karartma gibi
-// olan kısım ayrı seçilir; arka planı boş bırakabiliriz, hafif karartılı seçebiliriz, alttaki
-// bant kısmını da dal ya da bant olarak seçeriz"):
+// AYRI AYRI SEÇİLİR (11 Kasım 2026):
 //   arka:    "yok" | "hafif" | "belirgin"   — âyet boyunca zemin tonu
 //   altBant: "yok" | "bant" | "dal"         — kelimelerin altında düz şerit ya da ince dal
 //   rozetDal: âyet sonu rozetinin üstünde/altında yapraklı dallar (isteğe bağlı, başta açık)
 //   harf:    okunan âyetin harfleri vurgu renginde
 //   hareket: rozet dalları ve alttaki dal hafifçe salınsın
-//   harfRenk: harflerin rengi (12 Kasım 2026, kullanıcı: "Harfleri renklendir kısmında
-//            kullanıcı farklı renk seçebilsin") — "tema" (vurgu rengi), "lugat", "rozet"
+//   harfRenk: harflerin rengi (12 Kasım 2026) — "tema" (vurgu rengi), "lugat", "rozet"
 //            (temanın kendi renkleri, tema değişince onlar da değişir) ya da sabit "#rrggbb"
-// (Çini fotoğrafından yapılan çiçek süsü kullanıcı isteğiyle kaldırıldı — o fotoğraf âyet
+// (Çini fotoğrafından yapılan çiçek süsü kaldırıldı — o fotoğraf âyet
 //  rozetinin [parantez] yeni tasarımı için verilmişti.)
 import { useSyncExternalStore } from "react"
 
 export const OKUNAN_ANAHTAR = "vukuf-okunan-gorunum"
-// VARSAYILAN (12 Kasım 2026, kullanıcı: "varsayılan olarak arka plan yok, alt bant dal, harfleri
-// renklendir açık ve tema rengi seçili, rozet dalı ve animasyon açık başlasın; kullanıcı isterse
-// değiştirebilsin"). Ayarı daha önce değiştirilmiş cihazlarda kayıtlı seçim korunur.
+// VARSAYILAN (12 Kasım 2026): arka plan yok, alt bant dal, harf rengi açık (tema rengi), rozet dalı ve salınım açık. Ayarı daha önce değiştirilmiş cihazlarda kayıtlı seçim korunur.
 export const OKUNAN_VARSAYILAN = { arka: "yok", altBant: "dal", rozetDal: true, harf: true, hareket: true, harfRenk: "tema" }
 // Hazır harf renkleri: ilk üçü temadan gelir; ötekiler sabit, iki tonda da okunur koyulukta
 export const OKUNAN_HARF_RENKLERI = [

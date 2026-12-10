@@ -1,9 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — LÜGAT ARAMASI (okuma ekranı)
    src/components/LugatArama.jsx
 
-   17 Ekim 2026, kullanıcı: "OkumaEkranı içine bir buton ekleyip lügat araması
-   yaptıralım. Göz yormayan şekilde sonuçları göstersin, kolayca çıkılabilsin."
+   17 Ekim 2026 — okuma ekranından lügat araması: sonuçlar göz yormadan gösterilir, kolayca kapanır.
 
    GÖRÜNÜM: telefonda alttan açılan yaprak (ekranın ~%82'si), geniş ekranda ortada
    sakin bir pencere. Ağır çerçeve yok; satırlar ince ayraçla ayrılır, kelime tema

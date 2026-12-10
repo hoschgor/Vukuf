@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useRef } from "react"
 import { useEkranIcinde, BALONCUK_MAX_BOY } from "../data/hooks/useEkranIcinde"
 import { Play, Pause, X, Link2, Type, Brackets } from "lucide-react"
@@ -259,7 +261,7 @@ export default function KelimePopup({
             display: "flex", flexWrap: "wrap", gap: "5px", marginBottom: "8px",
           }}>
             {/* Birleşik kelime — iki kelime tek anlam taşıyor, okuyucu da bunları
-                tek birim sayar; kullanıcı "aynı anlam iki kez çıktı" sanmasın. */}
+                tek birim sayar; "aynı anlam iki kez çıktı" gibi görünmesin. */}
             {birlesik && (
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: "4px",

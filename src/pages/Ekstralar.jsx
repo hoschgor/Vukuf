@@ -1,10 +1,10 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* ═══════════════════════════════════════════════════════════════════════════
    VUKUF — EKSTRALAR
    src/pages/Ekstralar.jsx
 
-   3 Kasım 2026 — kullanıcı: "Ana menüye ekstralar sayfası yapalım, mümkünse diyanet
-   radyoyu bağlayalım, yakındaki camiler seçeneğini sunalım, pusula eklenebiliyorsa
-   kıble bulma, varsa farklı öneriler de iletilebilir."
+   3 Kasım 2026 — ana menüde Ekstralar: Diyanet radyoları, yakındaki camiler, kıble pusulası ve benzerleri.
 
    • NAMAZ VAKİTLERİ (3 Kasım 2026) — konumdan ya da il/ilçe seçerek; sıradaki vakte
      kalan süre, günün vakitleri, ≈30 günü takvime ekleme (.ics). data/namazVakitleri.js
@@ -21,26 +21,20 @@
      cihazda saklanır.
    • OTOMATİK KAPANMA (4 Kasım 2026) — radyo kartında süre seçilir (data/otomatikDurdurma.js);
      süre dolunca radyo kapanır, Ekstralar'dan çıkılmış olsa da.
-   • KONUM İZNİ / PİL (4 Kasım 2026) — kullanıcı: "1 kez izin alıp sürekli kullanmak
-     mobilde şarjı etkiler gibi geliyor. İzin sıfırlama ile 1 kez izin vermeyi
-     önerebiliriz, yapabiliyorsak buton ile izni sıfırlayabiliriz."
+   • KONUM İZNİ / PİL (4 Kasım 2026) — sürekli konum izninin pili etkilemesi kaygısıyla tek seferlik izin önerilir.
      Konum yalnız düğmeye dokunulunca BİR KEZ okunur (watchPosition yok). Pusula
      (yön algılayıcısı) sürekli dinlenen tek şey: sayfa arka plana geçince durur,
      5 dk sonra kendiliğinden kapanır, elle de kapatılabilir. Tarayıcı izni web
      sayfasından geri alınamıyor (Permissions API'de revoke yok) → "Konum izni"
      kartı iznin durumunu gösterir, kayıtlı il/ilçeyi siler ve izni sıfırlamanın
      yolunu cihaza göre anlatır; "Bir kez izin ver" seçeneği önerilir.
-   • CAMİ SAHNESİ + AÇILIR BÖLÜMLER (4 Kasım 2026) — kullanıcı: "Namaz vakitleri kısmına
-     tema bölümündeki Cami görseli gibi bir görselle süsleyelim. Kandil ve Mübarek
-     günler, Radyo, Pusula gibi diğer bölümler de açılıp kapanabilsin."
+   • CAMİ SAHNESİ + AÇILIR BÖLÜMLER (4 Kasım 2026) — namaz vakitleri cami çizimiyle süslendi; öbür bölümler açılıp kapanır.
      Sıradaki vakit ve kalan süre caminin mihrabında yazar (components/CamiVakit.jsx).
      Her kartın başlığına dokunulunca açılır/kapanır; hangi bölümün açık olduğu
      "vukuf-ekstralar-bolumler"de saklanır. Başlangıçta yalnız Namaz Vakitleri açık.
      Kapalı kartın başlığında kısa özet görünür (sıradaki vakit, yaklaşan gün, çalan
      radyo…). Kapalı kartın içi çizilmez → kıble pusulası kapanınca yön algılayıcısı da durur.
-   • YAKLAŞAN / SEÇİLEN VAKİT (4 Kasım 2026) — kullanıcı: "Sıradaki yerine Yaklaşan Vakit;
-     farklı bir vakit seçildiğinde kalan ya da üzerinden geçen zamanı yukarıda
-     gösterebiliriz. Saniye de küçük bir şekilde 'sn' ibaresiyle görüntülenebilir."
+   • YAKLAŞAN / SEÇİLEN VAKİT (4 Kasım 2026) — "Yaklaşan vakit"; başka vakit seçilince ona kalan ya da üzerinden geçen süre, saniye küçük "sn" ile.
      Vakit kutucuğuna dokunulunca mihrapta o vakte kalan ya da üzerinden geçen süre
      yazar; aynı kutucuğa ya da yaklaşan vakte dokunulunca yaklaşan vakte dönülür.
      Süre saniyeyle (küçük "sn") ve saniyede bir tazelenir — yalnız kart açıkken.
@@ -51,16 +45,13 @@
      girince (Diyanet hicrî tarihi) mihrapta kendiliğinden iftara / sahura kalan süre
      yazar — ayrıca bir ayar ya da duyuru yok. Kerahat vaktindeysek caminin sol
      kanadında levha (data/namazVakitleri.js → KERAHAT).
-   • CUMA HUTBESİ (4 Kasım 2026) — kullanıcı: "izin veriyorlarsa o haftanın hutbesini
-     PDF'ten otomatik indirip dönüştürebiliriz." Diyanet Din Hizmetleri'nin hutbe
+   • CUMA HUTBESİ (4 Kasım 2026) — haftanın hutbesini otomatik almak değerlendirildi. Diyanet Din Hizmetleri'nin hutbe
      listesi robots.txt ile otomatik okumaya kapalı ve sitede yeniden yayım izni
      bulunamadı → metin uygulamaya alınmıyor; kart resmî sayfalara götürüyor.
    • KUR'AN DİNLE (11 Kasım 2026) — Türk hafızlardan cüz / sûre / âyet kayıtları, doğrudan
      akış (indirme yok). Kâriye göre olmayan biçimler kapalı belirteçle; sürekli çalma,
      otomatik kapanma, kaldığı yer. components/KuranDinleKarti.jsx, data/kuranDinle.jsx.
-   • DÜZENLE (11 Kasım 2026) — kullanıcı: "Ekstralar kısmına bir düzenleme simgesi butonu
-     ekleyelim, buna bastığımızda gizleme seçeneği olsun. Ana menüdeki gibi kullanacağız.
-     Sıralamayı da kullanıcı isterse değiştirebilecek." Kitaplık'taki gibi: "Düzenle" →
+   • DÜZENLE (11 Kasım 2026) — ana menüdeki gibi düzenleme: gizleme ve sıralama. Kitaplık'taki gibi: "Düzenle" →
      bölümler kısa satırlara iner, sürüklenerek sıralanır; göz düğmesiyle gizleme kipi açılır,
      her satırda göz çıkar. "Gizlileri göster" / "Sırayı sıfırla" iki dokunuşla onaylanır.
      Sıra ve gizliler data/ekstraDuzen.js'te ("vukuf-ekstralar-duzen").
@@ -142,12 +133,11 @@ function NamazVakitleri({ theme }) {
   const [takvimAcik, setTakvimAcik] = useState(false)      // "Takvime ekle" kutusu
   const [hatirlatma, setHatirlatma] = useState(hatirlatmaOku)
   const [tabloAcik, setTabloAcik] = useState(false)        // aylık vakitler / imsakiye
-  // İŞLEVLER ÇEKMECESİ (14 Kasım 2026, kullanıcı: "'İşlevler >' butonu ekleyip, butona tıklandığında
-  // 'Takvime Ekle' 'Aylık vakitler' 'Konumu Değiştir' 'Kütüphaneye kart olarak ekle' çekmeceden açılsın")
+  // İŞLEVLER ÇEKMECESİ (14 Kasım 2026 — Takvime ekle, Aylık vakitler, Konumu değiştir, Kütüphaneye kart olarak ekle bir çekmecede)
   const [islevlerAcik, setIslevlerAcik] = useState(false)
   const kutuphaneKarti = useNamazKarti()
   const hava = useHavaDurumu(secim)          // 15 Kasım 2026: caminin göğünde derece + bulut/yağış
-  // İPUCU 3 sn (14 Kasım 2026, kullanıcı: "o bilgi kısmı da 3 sn sonra silinecek şekilde görüntülensin")
+  // İPUCU 3 sn (14 Kasım 2026)
   const [ipucuGorunur, setIpucuGorunur] = useState(true)
   // "Vakitler cihazda saklanır…" notu da bir süre sonra gizlenir (14 Kasım 2026)
   const [notGorunur, setNotGorunur] = useState(true)
@@ -256,8 +246,7 @@ function NamazVakitleri({ theme }) {
           {/* Cami + vakitler + tarih — Kitaplık kartıyla ortak (components/NamazVakitGorunumu.jsx) */}
           <NamazVakitGorunumu theme={theme} d={d} seciliVakit={seciliVakit} setSeciliVakit={setSeciliVakit} hava={hava} konum={kayitliKonum(secim)}
             ipucu={
-              /* DURUM SATIRI (15 Kasım 2026) — kullanıcı: "saniye ile gizlediğimiz bilgi kısımları,
-                 kartın boyutunu değiştiriyor, bu da sayfanın kaymasına sebep oluyor". İpucu (3 sn),
+              /* DURUM SATIRI (15 Kasım 2026) — süreyle gizlenen bilgiler kartın boyunu değiştirip sayfayı kaydırıyordu. İpucu (3 sn),
                  "cihazda saklanır" notu (3 sn daha) ve "Yaklaşan vakte dön" artık TEK, sabit
                  yükseklikli satırı sırayla paylaşıyor; yazılar tek satır. Yazı sönse de satır
                  yerinde kalır → kart boyu hiç değişmez, sayfa kaymaz. */
@@ -488,9 +477,7 @@ function Radyolar({ theme }) {
           Bu tarayıcı canlı yayın biçimini doğrudan çalamayabilir. Çalmazsa yayının yanındaki bağlantıdan resmî sitede dinleyebilirsiniz; telefonda çoğunlukla sorunsuz çalar.
         </div>
       )}
-      {/* HAP GÖRÜNÜMÜ (12 Kasım 2026, kullanıcı: "sürekli oynatma kısmında görünen play
-          butonları güzel oldu; aynı şekilde Ekstralar'daki durdurma ve play butonlarına da
-          alalım"): her yayın küçük radyo hapı gibi — kule amblemi (çalarken dalgalar atar),
+      {/* HAP GÖRÜNÜMÜ (12 Kasım 2026 — devamlı oynatmadaki düğme dili burada da): her yayın küçük radyo hapı gibi — kule amblemi (çalarken dalgalar atar),
           vurgu renkli yuvarlak oynat/duraklat, yanında yuvarlak sade düğmeler. Açık yayın
           kesik çizgili kapsül ve "CANLI" noktasıyla. */}
       <style>{RADYO_HAP_CSS}</style>

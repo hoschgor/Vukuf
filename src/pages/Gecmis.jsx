@@ -1,3 +1,5 @@
+/* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+   وَبِهِ نَسْتَعِينُ * */
 /* VUKUF — GEÇMİŞ EKRANI (/gecmis)
    src/pages/Gecmis.jsx
 
@@ -14,24 +16,18 @@
      kipi; kayıtların başında onay kutuları, üst şeritte "Tümünü seç · Sil".
    • "Temizle" bütün geçmişi siler (onay ister).
    • Buradan bir yere gidilince oradaki sağdaki köprü düğmesi "Geçmiş'e dön".
-   • OKUNAN SAYFALAR (26 Ekim 2026, kullanıcı: "Geçmiş sayfasında bir buton ile
-     açılıp kapanabilir, toplam okunan sayfa miktarları gösterilebilir, detay
-     istenirse alta oradaki gibi açılır kısım ve sayfalar gösterilebilir"):
+   • OKUNAN SAYFALAR (26 Ekim 2026):
      filtrenin altında "Okunan sayfalar" şeridi (kapalıyken bugünün toplamı);
      dokununca açılır: Bugün / Son 7 gün / Son 30 gün + eser eser döküm; esere
      dokununca o eserde kayıt taşımaları gün gün ("s. 40 → 43, s. 50 → 52"). Açık/kapalı
      hatırlanır. Gün başlıklarında da "· N sayfa". Sayım: data/gecmis.js.
-   • OKUMA ÖZETİ (26 Ekim 2026, kullanıcı: "Ayarlar'da Okunan sayfalar ve yalnız bu
-     sayfada görüntülenecek geçen süre açılıp kapanabilsin; eser bazında toplam
-     süre ve totalde toplam süre de bu kısma"): şerit artık sayfa + süre özeti.
+   • OKUMA ÖZETİ (26 Ekim 2026): şerit artık sayfa + süre özeti.
      Dönem kutularında toplam sayfa ve toplam süre, eser satırlarında eserin
      sayfa ve süresi. Ayarlar → Geçmiş'teki iki anahtar neyin görüneceğini seçer
      (sayfa kapalıysa yalnız süre, süre kapalıysa yalnız sayfa; ikisi kapalıysa
      şerit hiç görünmez). Süre kapalıyken kayıt rozetleri ve gün başlıklarındaki
      süre de gizlenir.
-   • DÖNEMLİK ÖZET (26 Ekim 2026, kullanıcı: "Dönemlik özet seçeneği olsun, belirli
-     tarih seçilebilsin, haftalık-aylık ya da yıllık özet gibi kısım seçilebilsin;
-     toplam geçirilen süre ve toplam okunan sayfa, eser bazında ya da toplu halde"):
+   • DÖNEMLİK ÖZET (26 Ekim 2026):
      özet şeridinin içinde "Son günler | Dönemlik" seçimi. Dönemlik: Gün · Hafta ·
      Ay · Yıl; ‹ › ile önceki/sonraki dönem, ortadaki tarihe dokununca takvimden
      gün seçilir (o günü içeren dönem). Toplu: dönem toplamları + gün gün (yılda ay
@@ -136,8 +132,7 @@ const SAYFALAR_ACIK_ANAHTAR = "vukuf-gecmis-sayfalar-acik"
    okunan / sureler: Map(gunKodu → Map(eser → {…})) — sayfalar ve süreler. */
 const AYLAR_KISA = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 const gunBasi = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
-/* GÖRELİ TARİH (28 Ekim 2026, kullanıcı: "tarih yazanlarda dün harici ise parantez
-   içinde x gün önce diyebiliriz; ayı da geçerse 1 ay 5 gün önce gibi"). Takvim farkı:
+/* GÖRELİ TARİH (28 Ekim 2026). Takvim farkı:
    2–30 gün → "5 gün önce"; ay geçince "1 ay 5 gün önce"; yıl geçince "1 yıl 2 ay önce".
    Bugün ve Dün için boş (başlık zaten öyle yazıyor). */
 function goreliGun(kod) {
@@ -402,9 +397,7 @@ export default function Gecmis() {
   })
   const [kapatSor, setKapatSor] = useState(false)    // boş sayfada "Geçmişi kapat" onayı
   const [acilan, setAcilan] = useState(null)         // açık (genişletilmiş) kaydın id'si
-  /* GÜN ÇEKMECELERİ (28 Ekim 2026, kullanıcı: "Geçmiş bölümünde görüntülenen günlerin
-     hepsi aşağı doğru açık görünüyor; çekmece gibi açılır kapanabilir olmalı ve kolay
-     kullanılabilmeli"). Her gün tek kart: başlık satırı (gün adı + özet + ok) her
+  /* GÜN ÇEKMECELERİ (28 Ekim 2026 — bütün günler açık durup listeyi uzatıyordu). Her gün tek kart: başlık satırı (gün adı + özet + ok) her
      zaman görünür, kayıtlar dokununca açılır. Varsayılan: en yeni gün açık,
      öbürleri kapalı. Elle açılan/kapatılanlar oturum boyunca hatırlanır (bir
      kayda gidip "Geçmiş'e dön" ile gelince aynı günler açık). */
@@ -748,8 +741,7 @@ export default function Gecmis() {
             )
           })()}
 
-          {/* Liste BOŞKEN kısa bilgi (8 Ekim 2026, kullanıcı: "çok fazla bilgi var; başlık
-              ve tek cümle yeter"). Kapatma yolu yalnız "Geçmişi kapat"a dokununca, onay
+          {/* Liste BOŞKEN kısa bilgi (8 Ekim 2026 — başlık ve tek cümle). Kapatma yolu yalnız "Geçmişi kapat"a dokununca, onay
               kutusunun içinde gösteriliyor. */}
           {!liste.length && (
             <div style={{ ...kart, padding: "16px", fontSize: "13px", lineHeight: 1.6, color: theme.textSecondary }}>

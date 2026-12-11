@@ -161,7 +161,22 @@ export function gorselIcinTemizle(metin) {
   return String(metin || "").replace(/\s+/g, " ").trim()
 }
 
-const CIM_RENK = '#f39c12'
+// ── METİN İÇİ VAKIF İŞARETİNİN ÇİZİMİ (11 Aralık 2026) ────────────────────────────────────
+// iPhone'da kaydırma sırasında ص ve لا işaretlerinin yarısının silindiği durumu ile
+// karşılaştık. Sebep: işaret tek başına birleşen (Mn) karakter olarak çiziliyordu;
+// ilerleme genişliği 0, mürekkebi ise başlangıç noktasının iki yanına taşıyor
+// (Scheherazade'de ص %25, لا %18 sola). WebKit yeniden boyarken yalnız 0 genişlikli
+// kutuyu tazeliyor, taşan yarı siliniyor. ط'nin mürekkebi tamamen sağda kaldığı için
+// o etkilenmiyordu. Artık işaret, aynı biçimdeki küçük TAM HARF olarak, iç boşluklu
+// kendi kutusunda çiziliyor; mürekkep kutunun içinde kaldığından silinme olmuyor.
+const VAKIF_KOD_HARF = {
+  0x615: 'ط', 0x617: 'ز', 0x06D6: 'صلى', 0x06D8: 'مـ', 0x06D9: 'لا', 0x06DA: 'ج',
+  0x06DB: '∴', 0x08D5: 'ص', 0x08D6: 'ع', 0x08D7: 'ق', 0x08DE: 'قف',
+}
+const VAKIF_BOY = 0.45        // yazı boyuna oran
+const VAKIF_YUKARI = 0.6      // kutu ortasından yukarı (yazı boyuna oran)
+// Satır altına inen harfler (ج, ع) biraz daha yukarı alınır; görsel ortaları ötekilerle hizalansın
+const VAKIF_YUKARI_EK = { 'ج': 0.12, 'ع': 0.1, 'صلى': 0.06 }
 const VAKIF_RENK = {
   0x615:  '#e67e22',
   0x06D6: '#95a5a6',   // صلى el-vaslu evlâ (Kehf 18:58 — veride tek yer)
@@ -659,7 +674,6 @@ export default function MushafKelime({
           const chars = [...temizArabic]
           const spans = []
           let normalBuf = ''
-          let atla = false
           // Aynı kelimede BİRDEN FAZLA metin içi vakıf işareti (Şems 1-7: ص + لا)
           // aynı noktaya düşüp iç içe geçiyordu → her sonraki işaret yarım yazı
           // boyu kadar SAĞA (kelimenin üstüne) kayıyor, yan yana duruyorlar.
@@ -667,67 +681,34 @@ export default function MushafKelime({
           let vakifSira = 0
           // normalBuf'un metindeki başlangıç sırası — renkli tecvid parçayı buna göre boyar
           let bufBas = 0
+          // İşaretin yatay yeri için taban harf sayımı
+          let tabanSay = 0
+          const tabanToplam = Math.max(1, chars.filter(ch => !BIRLESIK_RE.test(ch)).length)
           const bufIcerik = () => tecvidAktif ? boya(bufBas, bufBas + [...normalBuf].length, `b${bufBas}`) : normalBuf
 
           chars.forEach((c, i) => {
-            if (atla) { atla = false; return }
             const cp = c.codePointAt(0)
 
-            if (cp === 0x06DA) {
-            if (normalBuf) { spans.push(<span key={`n-${i}`}>{bufIcerik()}</span>); normalBuf = '' }
-            const nextCp = chars[i+1]?.codePointAt(0)
-            const f = arapcaFont.toLowerCase()
-            const cimTop = f.includes('nastaleeq')
-              ? `-${yaziBoyutu * 0.4}px`
-              : f.includes('indopak')
-                ? `-${yaziBoyutu * 0.8}px`
-                : f.includes('me_quran')
-                  ? `${yaziBoyutu * 0.3}px`
-                  : f.includes('kfgqpc')
-                    ? `-${yaziBoyutu * 0}px`
-                    : `-${yaziBoyutu * 0}px`
-            if (nextCp === 0x06DB) {
-              spans.push(<span key={i} style={{ position: 'absolute', top: cimTop, color: '#9b59b6' }}>{c}{chars[i+1]}</span>)
-              atla = true
-            } else {
-              spans.push(<span key={i} style={{ position: 'absolute', top: cimTop, color: '#2ecc71' }}>{c}</span>)
-            }
-          } else if (cp === 0x06DB) {
+            if (VAKIF_CPS.has(cp) || CIM_CPS.has(cp)) {
+              // İşaret akışa girmez; kelimenin üstünde, ait olduğu yerde HARF olarak çizilir (VAKIF_KOD_HARF notu)
               if (normalBuf) { spans.push(<span key={`n-${i}`}>{bufIcerik()}</span>); normalBuf = '' }
-              spans.push(<span key={i} style={{ position: 'absolute', top: `-${yaziBoyutu * 0.25}px`, color: '#9b59b6' }}>{c}</span>)
-            } else if (VAKIF_CPS.has(cp)) {
-              if (normalBuf) { spans.push(<span key={`n-${i}`}>{bufIcerik()}</span>); normalBuf = '' }
-              const fallbackGerekli = arapcaFont.toLowerCase().includes('kfgqpc')
-                || arapcaFont.toLowerCase().includes('me_quran')
-                || arapcaFont.toLowerCase().includes('mequran')
-                || arapcaFont.toLowerCase().includes('nastaleeq')
-
-              const vakifFontFamily = fallbackGerekli ? "'Scheherazade New', serif" : arapcaFont
-              const f = arapcaFont.toLowerCase()
-              const vakifTop = f.includes('me_quran')
-                ? (cp === 0x0615 ? `-${yaziBoyutu * 0.2}px` : `${yaziBoyutu * 0.2}px`)  // me_quran: t vakfı normal, diğerleri aşağı
-                : f.includes('nastaleeq')
-                  ? `-${yaziBoyutu * 0.25}px`  // nastaleeq: normal top
-                  : f.includes('indopak')
-                    ? `-${yaziBoyutu * 1}px`  // indopak: yukarı
-                    : `-${yaziBoyutu * 0}px`  // kfgqpc: normal
-
-              const vakifLeft = f.includes('nastaleeq') ? '10px' : 'auto'
               const kayma = vakifSira * yaziBoyutu * 0.5
               vakifSira++
-              const vakifTransform = f.includes('nastaleeq')
-                ? (kayma ? `translateX(${kayma}px)` : 'none')
-                : `translateX(calc(-50% + ${kayma}px))`
-
-              spans.push(<span key={i} style={{ 
-                position: 'absolute', 
-                top: vakifTop,
-                left: vakifLeft,
-                transform: vakifTransform,
-                color: vakifRengiAl(c), 
-                fontFamily: vakifFontFamily,
+              const harf = VAKIF_KOD_HARF[cp] || c
+              spans.push(<span key={i} aria-hidden="true" style={{
+                position: 'absolute',
+                // RTL'de önceki harfler sağda → işaret, kendinden önceki harflerin bittiği yerde
+                left: `${(1 - tabanSay / tabanToplam) * 100}%`,
+                top: '50%',
+                transform: `translate(calc(-50% + ${kayma}px), -50%) translateY(-${yaziBoyutu * (VAKIF_YUKARI + (VAKIF_YUKARI_EK[harf] || 0))}px)`,
+                fontSize: `${yaziBoyutu * VAKIF_BOY}px`,
+                lineHeight: 1,
+                padding: '0.2em 0.25em',   // mürekkep kutunun içinde kalsın
+                fontFamily: "'Scheherazade New', serif",
+                color: vakifRengiAl(c),
                 whiteSpace: 'nowrap',
-              }}>{c}</span>)
+                pointerEvents: 'none',
+              }}>{harf}</span>)
             // NOT: OZEL_CPS dalı BURADAN KALDIRILDI. O işaretler artık metne hiç
             // girmiyor (yukarıda `ozelOkuyusAyikla` ayırıyor) ve etiketleri dış
             // overlay olarak, ait oldukları harfin hizasında çiziliyor. Burada
@@ -735,6 +716,7 @@ export default function MushafKelime({
             } else {
               if (!normalBuf) bufBas = i
               normalBuf += c
+              if (!BIRLESIK_RE.test(c)) tabanSay++
             }
           })
 

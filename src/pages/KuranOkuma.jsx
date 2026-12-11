@@ -2464,9 +2464,8 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
      Bağlamada her YENİ âyet başladığında zincir o âyete geçiyor: perde yeni
      âyeti açık, öncekileri perdeli gösteriyor. Birlikte okunan bloklarda
      yalnız öğrenilmiş âyetler çaldığı için zincir geri gitmiyor. */
-  // (VAKIF YENİDEN BOYAMA denemesi — sayfa kabuğunu yeniden boyatmak — işe
-  //  yaramadı, kaldırıldı. Açık sorun: âyet okunup geçince vakıf işaretinin bir
-  //  kısmı siliniyor; "Durdur" yeniden çizdiriyor. Sonra bakılacak.)
+  // (Vakıf işaretinin yarısının silinmesi: sebebi 0 genişlikli birleşen işaretti;
+  //  11 Aralık 2026'da MushafKelime'de çözüldü — VAKIF_KOD_HARF notu.)
   const hifzBaglamaCaliyorRef = useRef(false)
   useEffect(() => {
     if (player.durum === "kapali") { hifzBaglamaCaliyorRef.current = false; return }

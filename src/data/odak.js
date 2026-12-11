@@ -28,7 +28,8 @@ const okuSurekli = () => { try { return localStorage.getItem(SUREKLI_ANAHTAR) ==
    ve yavaşça kayar (Kur'ân ekranı → KuranOkuma "akıcı takip"). Âyet geçişinde iOS'un yeni sesi
    başlatırken yaşadığı kısa takılma, tek seferlik kaydırmanın ortasına denk gelip göze batıyordu. */
 const AKICI_ANAHTAR = "vukuf-odak-akici"
-const okuAkici = () => { try { return localStorage.getItem(AKICI_ANAHTAR) === "1" } catch { return false } }
+// Varsayılan AÇIK (11 Aralık 2026): kayıt yoksa açık; kapatılınca "0" yazılı kalır
+const okuAkici = () => { try { return localStorage.getItem(AKICI_ANAHTAR) !== "0" } catch { return true } }
 
 /* KARŞILAMA KONUMU (4 Kasım 2026) — tek seferlik odakta âyet perdenin altında kalabiliyordu; karşılama yüksekliği ayarlanabilir oldu. Ekran yüksekliğine oran (0 üst … 1 alt).
    DÜZELTME (4 Kasım 2026 — uzun âyetler yukarıda, kısalar aşağıda karşılanıyordu):

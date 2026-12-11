@@ -1177,7 +1177,12 @@ export default function useAudioPlayer() {
   const sesZamani = useCallback(() => {
     const a = aktifEl()
     if (!a) return null
-    return { t: a.currentTime || 0, d: a.duration, duruyor: a.paused }
+    let d = a.duration
+    // Bazı akışlarda süre Infinity/NaN gelir: aranabilir aralığın sonu biliniyorsa o kullanılır
+    if (!(d > 0 && isFinite(d))) {
+      try { const sk = a.seekable; if (sk && sk.length) { const e = sk.end(sk.length - 1); if (e > 0 && isFinite(e)) d = e } } catch { /* yoksay */ }
+    }
+    return { t: a.currentTime || 0, d, duruyor: a.paused }
   }, [aktifEl])
 
   return {

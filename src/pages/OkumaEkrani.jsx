@@ -2161,10 +2161,19 @@ const ustSatirGeriYukle = (ank) => {
   if (!h) return
   const r = h.getBoundingClientRect()
   const hedef = ank.oran > 0 ? -ank.oran * r.height : ank.ofset
-  el.scrollTop += (r.top - ustReferansY()) - hedef
+  koruyarakKaydir(el, (r.top - ustReferansY()) - hedef)
 }
 // Kaydırma efektinin içinden (bağımlılıksız) en güncel işleve ulaşmak için
 const ustSatirYakalaRef = useRef(null)
+const fontDegisimRef = useRef(0)   // kaydırma çıpası bu sürede devreye girmez
+// Konumu KORUMAK için yapılan kaydırmalar (hafif doldurma, satır geri çekme) çıpaya bildirilir;
+// çıpa onları gidiş saymaz (KAYDIRMA ÇIPASI notu)
+const capaKaydirRef = useRef(null)
+const koruyarakKaydir = (el, d) => {
+  const once = el.scrollTop
+  el.scrollTop += d
+  capaKaydirRef.current?.(el.scrollTop - once)
+}
 ustSatirYakalaRef.current = ustSatirYakala
 
 // ════════════════════════════════════════════════════
@@ -2176,11 +2185,55 @@ useEffect(() => {
   if (!el) return
   if (stabilGenislikRef.current == null) stabilGenislikRef.current = el.clientWidth
   const sayfaNolari = kitapMetni.map(sf => sf.sayfa)
+  /* KAYDIRMA ÇIPASI (11 Aralık 2026) — gidişten sonra (aramadan açılış gibi) doğru yere gelip
+     ardından başka bir yere kayma durumu ile karşılaştık. iOS Safari tarayıcının kendi kaydırma
+     çıpasını (overflow-anchor) desteklemiyor; görünen yerin ÜSTÜNDE bir şey uzayınca (yer-tutucu →
+     tam sayfa, hafif → tam, geç gelen anlam/lügat verisi, başlık sığdırma, font yüklenmesi)
+     okunan yer aşağı itiliyordu. Gidişin hizalama döngüsü bittikten sonraki uzamalar telafi
+     edilmiyordu. Artık ekranın üst üçte birindeki satır çıpa tutuluyor; içerik boyu her
+     değiştiğinde o satır ekranda aynı yükseklikte kalacak şekilde scrollTop düzeltiliyor.
+     Tarayıcının kendi çıpası (Chromium) kapatıldı ki iki düzeltme üst üste binmesin. */
+  let capa = null
+  const capaSec = () => {
+    capa = null
+    if (kitapModuRef.current) return
+    const r = el.getBoundingClientRect()
+    if (!r.height) return
+    const x = r.left + r.width / 2
+    for (const k of [0.33, 0.45, 0.22, 0.6]) {
+      // elementsFromPoint: açılış örtüsü / panel gibi üstteki katmanların altına da bakar
+      let sat = null
+      for (const n of document.elementsFromPoint(x, r.top + r.height * k)) {
+        const a = n.closest ? n.closest("[data-satir]") : null
+        if (a && el.contains(a)) { sat = a; break }
+      }
+      if (sat) {
+        capa = { el: sat, anahtar: sat.getAttribute("data-satir"), top: sat.getBoundingClientRect().top, st: el.scrollTop }
+        return
+      }
+    }
+  }
+  // Çıpa satırı beklenen yerde değilse (arada içerik uzadıysa) geri getir, sonra çıpayı tazele.
+  // Kaydırma olayında da çağrılır: olay, boy değişimi gözlemcisinden ÖNCE gelip düzeni
+  // okuyabiliyor; o an çıpa yeniden seçilirse kayma "olmuş" sayılıp telafi edilmiyordu.
+  const capaTut = () => {
+    const c = capa
+    if (c && performance.now() - fontDegisimRef.current >= 700) {
+      const sat = c.el.isConnected ? c.el : el.querySelector(`[data-satir="${c.anahtar}"]`)
+      if (sat) {
+        const beklenen = c.top - (el.scrollTop - c.st)   // arada kaydırma olduysa o pay düşülür
+        const fark = sat.getBoundingClientRect().top - beklenen
+        if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); el.scrollTop += fark }
+      }
+    }
+    capaSec()
+  }
+  capaKaydirRef.current = (d) => { if (capa) capa.st += d }
   function onScroll() {
     /* KİTAP MODU (5 Kasım 2026 — kitap moduna geçince kitap baştan açılıyordu). Kutu gizlenip içi boşalınca tarayıcı scrollTop'u
        sıfırlayıp bir scroll olayı gönderiyor; gizli kutuda bütün ölçüler 0 olduğundan
        aşağıdaki arama 1. sayfayı "bulup" mevcutSayfa'yı ezer. Kitap modunda takip yok. */
-    if (kitapModuRef.current) return
+    if (kitapModuRef.current) { capa = null; return }
     sonScrollRef.current = el.scrollTop
     // EKRAN DÖNERKEN konum takibi DONAR. Dönme sırasında tarayıcı scrollTop'u piksel
     // olarak koruduğu için gelen scroll olayları YANLIŞ sayfayı gösterir; burada
@@ -2190,9 +2243,11 @@ useEffect(() => {
     // yapıp bu kaydırma olayını gönderdi. Bu olay konum SAYILMAZ — dönmeyi buradan
     // başlat (çıpa, önceki kararlı çıpa olur).
     if (el.clientWidth !== stabilGenislikRef.current) {
+      capa = null
       if (donmeTetikRef.current) donmeTetikRef.current()
       return
     }
+    capaTut()
     // Kararlı çıpa: kaydırma durulunca bir kez oku (her olayda satır aramak pahalı)
     if (cipaZamanRef.current) clearTimeout(cipaZamanRef.current)
     cipaZamanRef.current = setTimeout(() => {
@@ -2244,9 +2299,20 @@ useEffect(() => {
     })
     ro.observe(el)
   } catch {}
+  // İçerik boyu değişince çıpa satırını yerinde tut (yukarıdaki not)
+  let icerikRo = null
+  try {
+    icerikRo = new ResizeObserver(() => {
+      if (kitapModuRef.current || donmeKilidiRef.current || el.clientWidth !== stabilGenislikRef.current) { capa = null; return }
+      capaTut()   // yazı ayarı değişirken (700 ms) yalnız çıpa tazelenir; geri çekmeyi font efekti yapıyor
+    })
+    if (el.firstElementChild) icerikRo.observe(el.firstElementChild)
+  } catch {}
   return () => {
     el.removeEventListener("scroll", onScroll)
     try { ro && ro.disconnect() } catch {}
+    try { icerikRo && icerikRo.disconnect() } catch {}
+    capaKaydirRef.current = null
     if (cipaZamanRef.current) { clearTimeout(cipaZamanRef.current); cipaZamanRef.current = null }
   }
 }, [yukleniyor, kitapMetni])
@@ -2266,6 +2332,7 @@ useLayoutEffect(() => {
   if (fontIlkRef.current) { fontIlkRef.current = false; return }  // ilk mount: atla
   const ank = fontAnkorRef.current
   if (!ank) return
+  fontDegisimRef.current = performance.now()
   ustSatirGeriYukle(ank)
   // Font-family DEĞİŞİMİNDE yeni font ASENKRON yüklenip metni yeniden akıtabilir → tek restore
   // yetmez. rAF + kısa timeout + fonts.ready ile birkaç kez geri çek (OtoFit/başlık de geç oturabilir).
@@ -2454,7 +2521,7 @@ useLayoutEffect(() => {
   const el = scrollRef.current
   if (!el || !c.el.isConnected) return
   const fark = c.el.getBoundingClientRect().top - c.ust
-  if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); el.scrollTop += fark }
+  if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); koruyarakKaydir(el, fark) }
 }, [hafifAraliklar])
 
 // Güvenlik: içerik en geç bu süre içinde görünür olsun
@@ -5214,6 +5281,7 @@ return (
       onTouchEnd={dokunusBitti}
       style={{
         flex: 1, overflowY: "auto", overflowX: "hidden", userSelect: "none",
+        overflowAnchor: "none",   // çıpa elle tutuluyor (KAYDIRMA ÇIPASI notu)
         // KİTAP MODU: kaydırma kutusu yalnız gizlenir (başka hiçbir ölçüsü değişmez)
         ...(kitapModu ? { display: "none" } : null),
         WebkitTapHighlightColor: "transparent",   // dokununca gri kutu çıkmasın

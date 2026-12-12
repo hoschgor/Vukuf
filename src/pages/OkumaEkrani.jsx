@@ -1190,7 +1190,31 @@ function AramaGirdisi({ deger, onDegis, ...geri }) {
     const t = setTimeout(() => { gonderilen.current = yerel; onDegis(yerel) }, YAZMA_BEKLE)
     return () => clearTimeout(t)
   }, [yerel])   // eslint-disable-line react-hooks/exhaustive-deps
-  return <input value={yerel} onChange={e => setYerel(e.target.value)} autoFocus {...geri} />
+  // TEMİZLE (12 Aralık 2026): kutunun içinde, yazı varken görünür; yazılanın tamamı silinir.
+  // Eski çarpı kutunun dışında küçük kalıyor, dar panelde görünmüyordu.
+  const inputRef = useRef(null)
+  const { style, ...kalan } = geri
+  const temizle = () => {
+    setYerel(""); gonderilen.current = ""; onDegis("")
+    try { inputRef.current && inputRef.current.focus() } catch { /* yoksay */ }
+  }
+  return (
+    <span style={{ position: "relative", display: "flex", flex: (style && style.flex) || 1, minWidth: 0 }}>
+      <input ref={inputRef} value={yerel} onChange={e => setYerel(e.target.value)} autoFocus {...kalan}
+        style={{ ...style, flex: 1, minWidth: 0, width: "100%", boxSizing: "border-box", paddingRight: "32px" }} />
+      {yerel && (
+        <button type="button" onClick={temizle} aria-label="Yazılanı sil" title="Yazılanı sil"
+          style={{
+            position: "absolute", right: "3px", top: "50%", transform: "translateY(-50%)",
+            width: "26px", height: "26px", borderRadius: "50%", padding: 0, border: "none",
+            display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+            background: "transparent", color: (style && style.color) || "inherit", opacity: 0.6,
+          }}>
+          <X size={16} />
+        </button>
+      )}
+    </span>
+  )
 }
 
 // Sayfa aralığı listesine [a, b] ekle (sıralı, birleşik). Zaten kapsanıyorsa aynı liste döner.
@@ -1217,13 +1241,15 @@ const METIN_BELLEK = new Map()
    IO kökü verilmediği için kök tarayıcı penceresiydi; kaydırma kabı sayfayı kendi sınırında
    kırptığından rootMargin hiç işlemiyor, sayfa ancak ekrana girince çiziliyordu. Kök artık kaydırma
    kabı (kokRef). Ayrıca iOS hızlı fırlatmada IO bildirimlerini geciktirdiği için okunan sayfanın
-   iki yanındaki sayfalar `zorla` ile kaydırma konumundan da çizdiriliyor (KuranOkuma'daki gibi). */
-function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokRef, zorla = false }) {
+   iki yanındaki sayfalar `zorla` ile kaydırma konumundan da çizdiriliyor (KuranOkuma'daki gibi).
+   Gözlem yalnız okunan yerin yakınındaki sayfalarda (`izle`): her sayfaya ayrı gözcü kurulunca
+   (~1000 eser sayfası) kesişim hesabı kaydırmanın en pahalı işi oluyordu (ölçümde ~1,4 sn). */
+function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokRef, zorla = false, izle = true }) {
   const ref = useRef(null)
   const [gorunur, setGorunur] = useState(false)
   useEffect(() => { if (zorla && !gorunur) setGorunur(true) }, [zorla, gorunur])
   useEffect(() => {
-    if (gorunur) return
+    if (gorunur || !izle) return
     const el = ref.current
     if (!el) return
     const io = new IntersectionObserver(
@@ -1232,7 +1258,7 @@ function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokR
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [gorunur])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [gorunur, izle])   // eslint-disable-line react-hooks/exhaustive-deps
   const mod = (gorunur || zorla) ? "tam" : (hafifGoster ? "hafif" : null)
   return (
     <div ref={ref} style={{ minHeight: mod ? undefined : `${minHeight}px` }}>
@@ -2225,6 +2251,20 @@ useEffect(() => {
      görüldü. Artık çıpa ekranın bandında kaldıkça yalnız tek ölçümle izleniyor; banttan
      çıkınca sayfa ve satır ikili aramayla bulunuyor. */
   let capa = null
+  // GİDİŞTEN HEMEN SONRA GENİŞLİK DEĞİŞİMİ: yön (dikey/yatay) aynı kaldıysa bu bir dönme değil,
+  // açılışta yerleşimin oturmasıdır; dönme işleyicisi gidişten önceki konuma geri çekmesin.
+  const yonu = () => (window.innerWidth > window.innerHeight ? "y" : "d")
+  let stabilYon = yonu()
+  const genislikDegisti = () => {
+    if (!donmeKilidiRef.current && yonu() === stabilYon && performance.now() - gezinmeZamanRef.current < 3000) {
+      stabilGenislikRef.current = el.clientWidth
+      capaSec()
+      return
+    }
+    stabilYon = yonu()
+    capa = null
+    if (donmeTetikRef.current) donmeTetikRef.current()
+  }
   // ELLE KAYDIRMA SÜRERKEN (parmak basılı ya da fırlatma sürüyor) iOS'ta scrollTop yazmak
   // fırlatmayı anında durduruyor; bu sırada yalnız büyük kaymalar telafi edilir.
   let parmak = false, sonElle = 0, sonOlay = 0
@@ -2314,8 +2354,7 @@ useEffect(() => {
     // yapıp bu kaydırma olayını gönderdi. Bu olay konum SAYILMAZ — dönmeyi buradan
     // başlat (çıpa, önceki kararlı çıpa olur).
     if (el.clientWidth !== stabilGenislikRef.current) {
-      capa = null
-      if (donmeTetikRef.current) donmeTetikRef.current()
+      genislikDegisti()
       return
     }
     capaTut()
@@ -2349,7 +2388,7 @@ useEffect(() => {
   let ro = null
   try {
     ro = new ResizeObserver(() => {
-      if (stabilGenislikRef.current != null && el.clientWidth !== stabilGenislikRef.current && donmeTetikRef.current) donmeTetikRef.current()
+      if (stabilGenislikRef.current != null && el.clientWidth !== stabilGenislikRef.current) genislikDegisti()
     })
     ro.observe(el)
   } catch {}
@@ -2936,6 +2975,25 @@ useEffect(() => {
   return () => { el.removeEventListener("wheel", birak); el.removeEventListener("touchmove", birak) }
 }, [yukleniyor, okumaHazir])
 
+/* GÖRELİ YUMUŞAK KAYDIRMA (12 Aralık 2026): tarayıcının smooth scrollTo'su hedefi MUTLAK piksel
+   olarak tutar. Kayma sürerken üstte içerik uzayıp çıpa konumu düzeltince eski piksele gidilip
+   başka bir yere düşülebiliyordu (iOS'ta scrollTop yazımı süren yumuşak kaymayı kesmeyebiliyor).
+   Burada hedef her karede öğeden yeniden ölçülür; yeni bir gidiş ya da elle kaydırma kaymayı bırakır. */
+function goreceliKaydir(hedefTop, g, bitti, sure = 300) {
+  const el = scrollRef.current
+  if (!el) return
+  const t0 = performance.now()
+  const adim = () => {
+    if (g !== gezinmeRef.current) return
+    const kalan = hedefTop() - el.scrollTop
+    const t = performance.now() - t0
+    if (Math.abs(kalan) < 1 || t >= sure) { if (Math.abs(kalan) >= 1) el.scrollTop += kalan; if (bitti) bitti(); return }
+    el.scrollTop += kalan * Math.min(1, 0.22 + t / sure * 0.5)
+    requestAnimationFrame(adim)
+  }
+  requestAnimationFrame(adim)
+}
+
 function frenKaydir(hedefTop, onSettle, g = yeniGezinme()) {
   const el = scrollRef.current
   if (!el || g !== gezinmeRef.current) return
@@ -2947,7 +3005,7 @@ function frenKaydir(hedefTop, onSettle, g = yeniGezinme()) {
     if (bitti) return
     bitti = true
     if (!gecerli()) return
-    if (Math.abs(fark) > 3) { el.scrollTo({ top: el.scrollTop + fark, behavior: "smooth" }); setTimeout(tamamla, 280) }
+    if (Math.abs(fark) > 3) goreceliKaydir(hedefTop, g, tamamla)
     else tamamla()
   }
   const otur = () => {
@@ -3149,7 +3207,9 @@ function aramaVurgula(sayfaNo, el, aranan, altCizgi = true, tumEleman = false, m
   const scRect = sc.getBoundingClientRect()
   const rTop = rects[0].top - scRect.top
   if (rTop < ofset - 2 || rTop > sc.clientHeight * 0.65) {
-    sc.scrollTo({ top: rects[0].top - scRect.top + sc.scrollTop - ofset, behavior: "smooth" })
+    // Hedef, satır öğesine göre (içerik uzasa da doğru yere gidilir)
+    const ic = rects[0].top - el.getBoundingClientRect().top
+    goreceliKaydir(() => el.getBoundingClientRect().top + ic - sc.getBoundingClientRect().top + sc.scrollTop - ofset, gezinmeRef.current)
   }
   if (aramaZamanRef.current) clearTimeout(aramaZamanRef.current)
   setAramaVurgu({ sayfa: sayfaNo, kutular, altCizgi, dalBoy, nonce: Date.now() })
@@ -4478,11 +4538,6 @@ const AramaPanel = aramaAcik && (
             border: "none", cursor: "pointer", fontSize: "15px", fontWeight: "bold", lineHeight: 1 }}>
           <Asterisk size={15} />
         </button>
-        {aramaMetni && (
-          <button onClick={() => { setAramaMetni(""); setAramaEslesmeler([]) }} style={{ color: theme.textSecondary, background: "none", border: "none", cursor: "pointer" }}>
-            <X size={14} />
-          </button>
-        )}
       </div>
       {aramaEslesmeler.length > 0 ? (
         <>
@@ -5435,6 +5490,7 @@ return (
               <SayfaBlok
                 kokRef={scrollRef}
                 zorla={Math.abs(sayfa.sayfa - mevcutSayfa) <= 2}
+                izle={Math.abs(sayfa.sayfa - mevcutSayfa) <= 12}
                 minHeight={Math.max(300, Math.round(ham))}
                 margin={isMobile ? "3000px 0px" : "2200px 0px"}
                 hafifGoster={hafifMi(sayfa.sayfa)}

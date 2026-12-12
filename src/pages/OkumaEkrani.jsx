@@ -620,6 +620,8 @@ function MetinParcasiIc({
         if (!dp) { const m = satirlar[j].match(/\[\s*(\d+)\s*\]/); if (m && dipnotMap[m[1]]) dp = dipnotMap[m[1]] }
         j++
       }
+      // Bloğun içinde işaret yoksa, hemen ardından gelen satır [n] ile başlıyorsa o dipnot
+      if (!dp && j < satirlar.length) { const m = satirlar[j].trim().match(/^\[\s*(\d+)\s*\]/); if (m && dipnotMap[m[1]]) dp = dipnotMap[m[1]] }
       for (let k = i; k < j; k++) map[k] = dp
       i = j
     }
@@ -734,6 +736,21 @@ function MetinParcasiIc({
 
         const kelimeler = gosterilecek.replace(/\[\s*(\d+)\s*\]/g, "[$1]").split(" ")
         const kosu = arapKosulari(kelimeler)
+        // ARAPÇA KISMIN AÇIKLAMASI (12 Aralık 2026): karışık satırda Arapça öbeğin hemen ardından
+        // (araya yalnız noktalama girebilir) gelen [n] dipnotu o öbeğin açıklamasıdır; yalnız
+        // rakama değil Arapçaya dokununca da açılsın amaçladık. Türkçe sözlerin dipnotları ve
+        // haşiyeler eskisi gibi. ki → dipnot metni
+        const arapDipnot = new Map()
+        {
+          let obek = []
+          for (let ki = 0; ki < kelimeler.length; ki++) {
+            const t = kelimeler[ki].replace(/⟦H\d+⟧/g, "")
+            const dm = t.match(/^\[(\d+)\]$/)
+            if (dm) { if (obek.length && dipnotMap[dm[1]]) for (const k of obek) arapDipnot.set(k, dipnotMap[dm[1]]); obek = []; continue }
+            if (ARAP_RE.test(t)) { obek.push(ki); continue }
+            if (/[\p{L}\p{N}]/u.test(t)) obek = []   // Türkçe söz öbeği bitirir; noktalama bitirmez
+          }
+        }
         const arapYazi = { fontSize: `${fontSize + arapBoyut}px`, ...(arapcaFont ? { fontFamily: arapcaFont } : {}) }
         // KELİME ALTINDA ANLAM öbekleri: sözün bütün kelimeleri tek parça, anlam öbeğin ortasında.
         // ki → { son, anlam } (öbek bu satırda bitmiyorsa satır sonuna kadar)
@@ -954,6 +971,7 @@ function MetinParcasiIc({
                 if (kok) { anlam = kok.anlam; kavram = kok.kavram }
               }
               const lugatliMi = (anlam || kavram || secenekler) && lugatAktif
+              const arapDp = arapKelime ? arapDipnot.get(ki) : null   // Arapça öbeğin açıklaması (lügatten önce gelir)
               // Kavramı olan kelime lügatten ayrı renkte
               const kelimeRenk = kavramVarMi(kavram) ? (kavramRenk || lugatRenk) : lugatRenk
               const vurgulu  = vurgulananMi(si, ki)
@@ -975,13 +993,15 @@ function MetinParcasiIc({
                   data-vurgu={vurgulu ? vurgulu.id : undefined}
                   onMouseDown={e => kelimeMouseDown(si, ki, e)}
                   onMouseUp={() => kelimeMouseUp(si, ki)}
-                  onClick={lugatTikla}
+                  onClick={arapDp
+                    ? (e) => { if (!vurguModu && !kayitModu) { e.stopPropagation(); onDipnotTikla(arapDp, e) } }
+                    : lugatTikla}
                   style={{
                     ...(vurgulu ? { background: vurgulu.renk } : basiliZemin(lgKey, kelimeRenk)),
                     borderRadius: vurgulu ? "2px" : "0",
                     color: arapKelime ? arapRenk : (lugatliMi && !kok ? kelimeRenk : "inherit"),
                     borderBottom: "none",
-                    cursor: vurguModu ? "text" : (lugatliMi ? "pointer" : "default"),
+                    cursor: vurguModu ? "text" : ((lugatliMi || arapDp) ? "pointer" : "default"),
                     padding: vurgulu ? "0 1px" : "0",
                     userSelect: "text",
                     ...(arapKelime ? arapYazi : {}),
@@ -1193,20 +1213,27 @@ const METIN_BELLEK = new Map()
 // HAFİF (aynı yükseklik) render eder; yalnız alttaki ulaşılmamış sayfalar tahmini
 // yer-tutucu olur. Böylece yukarı kaydırırken üstteki sayfalar hep gerçek
 // yükseklikte → hiç sıçrama olmaz (iOS'ta native anchoring olmasa bile).
-function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render }) {
+/* ÖNDEN ÇİZİM (12 Aralık 2026): yeni sayfanın boş gelip sonra dolması durumu ile karşılaştık.
+   IO kökü verilmediği için kök tarayıcı penceresiydi; kaydırma kabı sayfayı kendi sınırında
+   kırptığından rootMargin hiç işlemiyor, sayfa ancak ekrana girince çiziliyordu. Kök artık kaydırma
+   kabı (kokRef). Ayrıca iOS hızlı fırlatmada IO bildirimlerini geciktirdiği için okunan sayfanın
+   iki yanındaki sayfalar `zorla` ile kaydırma konumundan da çizdiriliyor (KuranOkuma'daki gibi). */
+function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokRef, zorla = false }) {
   const ref = useRef(null)
   const [gorunur, setGorunur] = useState(false)
+  useEffect(() => { if (zorla && !gorunur) setGorunur(true) }, [zorla, gorunur])
   useEffect(() => {
+    if (gorunur) return
     const el = ref.current
     if (!el) return
     const io = new IntersectionObserver(
       ([e]) => { if (e.isIntersecting) { setGorunur(true); io.disconnect() } },
-      { rootMargin: margin }
+      { root: (kokRef && kokRef.current) || null, rootMargin: margin }
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [])
-  const mod = gorunur ? "tam" : (hafifGoster ? "hafif" : null)
+  }, [gorunur])   // eslint-disable-line react-hooks/exhaustive-deps
+  const mod = (gorunur || zorla) ? "tam" : (hafifGoster ? "hafif" : null)
   return (
     <div ref={ref} style={{ minHeight: mod ? undefined : `${minHeight}px` }}>
       {mod ? render(mod) : null}
@@ -2190,40 +2217,83 @@ useEffect(() => {
      çıpasını (overflow-anchor) desteklemiyor; görünen yerin ÜSTÜNDE bir şey uzayınca (yer-tutucu →
      tam sayfa, hafif → tam, geç gelen anlam/lügat verisi, başlık sığdırma, font yüklenmesi)
      okunan yer aşağı itiliyordu. Gidişin hizalama döngüsü bittikten sonraki uzamalar telafi
-     edilmiyordu. Artık ekranın üst üçte birindeki satır çıpa tutuluyor; içerik boyu her
+     edilmiyordu. Artık ekranın ortasına yakın bir satır çıpa tutuluyor; içerik boyu her
      değiştiğinde o satır ekranda aynı yükseklikte kalacak şekilde scrollTop düzeltiliyor.
-     Tarayıcının kendi çıpası (Chromium) kapatıldı ki iki düzeltme üst üste binmesin. */
+     Tarayıcının kendi çıpası (Chromium) kapatıldı ki iki düzeltme üst üste binmesin.
+     (12 Aralık 2026) İlk sürümde satır her kaydırma olayında elementsFromPoint ile aranıyordu;
+     kaydırmanın en pahalı işi oydu (ölçümde ~2 sn/150 adım), kasma ve geç dolan sayfalar
+     görüldü. Artık çıpa ekranın bandında kaldıkça yalnız tek ölçümle izleniyor; banttan
+     çıkınca sayfa ve satır ikili aramayla bulunuyor. */
   let capa = null
+  // ELLE KAYDIRMA SÜRERKEN (parmak basılı ya da fırlatma sürüyor) iOS'ta scrollTop yazmak
+  // fırlatmayı anında durduruyor; bu sırada yalnız büyük kaymalar telafi edilir.
+  let parmak = false, sonElle = 0, sonOlay = 0
+  const ellePB = () => { parmak = true; sonElle = performance.now() }
+  const elleBitti = () => { parmak = false; sonElle = performance.now() }
+  const elleTeker = () => { sonElle = performance.now() }
+  el.addEventListener("touchstart", ellePB, { passive: true })
+  el.addEventListener("touchend", elleBitti, { passive: true })
+  el.addEventListener("touchcancel", elleBitti, { passive: true })
+  el.addEventListener("wheel", elleTeker, { passive: true })
+  const elleKayiyor = () => parmak || (performance.now() - sonElle < 2500 && performance.now() - sonOlay < 160)
+  // y yüksekliğindeki sayfa (sayfalar sıralı → ikili arama; eksik ref varsa düz tarama)
+  const sayfaBul = (y) => {
+    let bulunan = null, eksik = false
+    let alt = 0, ust = sayfaNolari.length - 1
+    while (alt <= ust) {
+      const o = (alt + ust) >> 1
+      const ref = sayfaRefs.current[sayfaNolari[o]]
+      if (!ref) { eksik = true; break }
+      if (ref.getBoundingClientRect().top <= y) { bulunan = sayfaNolari[o]; alt = o + 1 } else ust = o - 1
+    }
+    if (eksik) {
+      bulunan = null
+      for (const [no, ref] of Object.entries(sayfaRefs.current)) {
+        if (!ref) continue
+        const r = ref.getBoundingClientRect()
+        if (r.top <= y && r.bottom >= y) { bulunan = Number(no); break }
+        if (r.top <= y) bulunan = Number(no)
+      }
+    }
+    return bulunan
+  }
   const capaSec = () => {
     capa = null
     if (kitapModuRef.current) return
     const r = el.getBoundingClientRect()
     if (!r.height) return
-    const x = r.left + r.width / 2
-    for (const k of [0.33, 0.45, 0.22, 0.6]) {
-      // elementsFromPoint: açılış örtüsü / panel gibi üstteki katmanların altına da bakar
-      let sat = null
-      for (const n of document.elementsFromPoint(x, r.top + r.height * k)) {
-        const a = n.closest ? n.closest("[data-satir]") : null
-        if (a && el.contains(a)) { sat = a; break }
-      }
-      if (sat) {
-        capa = { el: sat, anahtar: sat.getAttribute("data-satir"), top: sat.getBoundingClientRect().top, st: el.scrollTop }
-        return
-      }
+    const y = r.top + r.height * 0.4
+    const no = sayfaBul(y)
+    const sf = no != null ? sayfaRefs.current[no] : null
+    if (!sf) return
+    const satirlar = sf.querySelectorAll("[data-satir]")
+    let lo = 0, hi = satirlar.length - 1, bul = -1
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1
+      if (satirlar[m].getBoundingClientRect().bottom > y) { bul = m; hi = m - 1 } else lo = m + 1
     }
+    if (bul < 0) return
+    const sat = satirlar[bul]
+    capa = { el: sat, anahtar: sat.getAttribute("data-satir"), top: sat.getBoundingClientRect().top, st: el.scrollTop }
   }
-  // Çıpa satırı beklenen yerde değilse (arada içerik uzadıysa) geri getir, sonra çıpayı tazele.
-  // Kaydırma olayında da çağrılır: olay, boy değişimi gözlemcisinden ÖNCE gelip düzeni
-  // okuyabiliyor; o an çıpa yeniden seçilirse kayma "olmuş" sayılıp telafi edilmiyordu.
+  // Çıpa satırı beklenen yerde değilse (arada içerik uzadıysa) geri getir. Kaydırma olayında da
+  // çağrılır: olay, boy değişimi gözlemcisinden ÖNCE gelip düzeni okuyabiliyor; o an çıpa yeniden
+  // seçilirse kayma "olmuş" sayılıp telafi edilmiyordu. Çıpa ekranın bandındaysa yeniden aranmaz.
   const capaTut = () => {
     const c = capa
     if (c && performance.now() - fontDegisimRef.current >= 700) {
       const sat = c.el.isConnected ? c.el : el.querySelector(`[data-satir="${c.anahtar}"]`)
       if (sat) {
         const beklenen = c.top - (el.scrollTop - c.st)   // arada kaydırma olduysa o pay düşülür
-        const fark = sat.getBoundingClientRect().top - beklenen
-        if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); el.scrollTop += fark }
+        let ust = sat.getBoundingClientRect().top
+        const fark = ust - beklenen
+        // 1,5 px altı ölçüm gürültüsü; elle kaydırma sürerken 40 px altı kayma fırlatmayı kesmesin
+        if (Math.abs(fark) > (elleKayiyor() ? 40 : 1.5)) { hafifKendiRef.current = performance.now(); el.scrollTop += fark; ust = sat.getBoundingClientRect().top }
+        const r = el.getBoundingClientRect()
+        if (ust > r.top + r.height * 0.08 && ust < r.top + r.height * 0.75) {
+          capa = { el: sat, anahtar: c.anahtar, top: ust, st: el.scrollTop }
+          return
+        }
       }
     }
     capaSec()
@@ -2234,6 +2304,7 @@ useEffect(() => {
        sıfırlayıp bir scroll olayı gönderiyor; gizli kutuda bütün ölçüler 0 olduğundan
        aşağıdaki arama 1. sayfayı "bulup" mevcutSayfa'yı ezer. Kitap modunda takip yok. */
     if (kitapModuRef.current) { capa = null; return }
+    sonOlay = performance.now()
     sonScrollRef.current = el.scrollTop
     // EKRAN DÖNERKEN konum takibi DONAR. Dönme sırasında tarayıcı scrollTop'u piksel
     // olarak koruduğu için gelen scroll olayları YANLIŞ sayfayı gösterir; burada
@@ -2258,24 +2329,7 @@ useEffect(() => {
     // Aa paneli açıkken kullanıcı kaydırırsa font-ankorunu tazele (geri çekilecek satır güncel kalsın)
     if (aaAcikRef.current) fontAnkorRef.current = ustSatirYakala()
     const merkez = el.getBoundingClientRect().top + el.clientHeight / 2
-    // Sayfalar sıralı: ikili arama (her kaydırma olayında bütün sayfaları ölçmesin)
-    let bulunan = null, eksik = false
-    let alt = 0, ust = sayfaNolari.length - 1
-    while (alt <= ust) {
-      const o = (alt + ust) >> 1
-      const ref = sayfaRefs.current[sayfaNolari[o]]
-      if (!ref) { eksik = true; break }
-      if (ref.getBoundingClientRect().top <= merkez) { bulunan = sayfaNolari[o]; alt = o + 1 } else ust = o - 1
-    }
-    if (eksik) {
-      bulunan = null
-      for (const [no, ref] of Object.entries(sayfaRefs.current)) {
-        if (!ref) continue
-        const r = ref.getBoundingClientRect()
-        if (r.top <= merkez && r.bottom >= merkez) { bulunan = Number(no); break }
-        if (r.top <= merkez) bulunan = Number(no)
-      }
-    }
+    const bulunan = sayfaBul(merkez)
     if (bulunan != null) {
       setMevcutSayfa(bulunan)
       maxSayfaGuncelle(bulunan)
@@ -2310,6 +2364,8 @@ useEffect(() => {
   } catch {}
   return () => {
     el.removeEventListener("scroll", onScroll)
+    el.removeEventListener("touchstart", ellePB); el.removeEventListener("touchend", elleBitti)
+    el.removeEventListener("touchcancel", elleBitti); el.removeEventListener("wheel", elleTeker)
     try { ro && ro.disconnect() } catch {}
     try { icerikRo && icerikRo.disconnect() } catch {}
     capaKaydirRef.current = null
@@ -4098,14 +4154,9 @@ const AyarlarPanel = ayarlarAcik && (
 
         {/* Otomatik kaydırma hızı — yalnız otomatik kaydırma açıkken */}
         {otomatikKaydirma && (
-          <div>
-            <AltBaslik theme={theme}>Kaydırma hızı</AltBaslik>
-            <input type="range" min="1" max={OTO_EN_COK} value={kaydirmaHizi}
-              aria-label="Kaydırma hızı"
-              onChange={e => setKaydirmaHizi(Number(e.target.value))}
-              style={{ width: "100%", accentColor: theme.accent }}
-            />
-          </div>
+          // Değer hemen görünür, kısa duraksamadan sonra uygulanır (Kaydirici)
+          <Kaydirici theme={theme} etiket="KAYDIRMA HIZI" deger={kaydirmaHizi}
+            min={1} max={OTO_EN_COK} step={1} onChange={setKaydirmaHizi} />
         )}
       </AyarCekmecesi>
 
@@ -5382,6 +5433,8 @@ return (
                 </div>
               ))}
               <SayfaBlok
+                kokRef={scrollRef}
+                zorla={Math.abs(sayfa.sayfa - mevcutSayfa) <= 2}
                 minHeight={Math.max(300, Math.round(ham))}
                 margin={isMobile ? "3000px 0px" : "2200px 0px"}
                 hafifGoster={hafifMi(sayfa.sayfa)}

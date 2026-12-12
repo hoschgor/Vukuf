@@ -12,6 +12,10 @@
    kendiliğinden gizlenmez.
    SÜRÜKLENİR (5 Aralık 2026): öbür haplar gibi tutulup taşınabilir, yeri hatırlanır
    (DonusDugmesi.jsx useHapKonumu, ad "kaydirma-menu"; sürgü ve rakam kutusu sürüklemez).
+   ÖNCE SEÇ, SONRA UYGULA (12 Aralık 2026): sürgü her adımda hızı uygulayınca okuma ekranı her
+   adımda yeniden çiziliyor, sürükleme takılıyor ve değer geç yansıyordu. Artık seçilen değer
+   sürgüde ve kutuda hemen görünür; parmak kalkınca ya da kısa bir duraksamadan sonra uygulanır
+   (Aa panelindeki Kaydirici ile aynı yol).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useRef, useState } from "react"
@@ -21,6 +25,7 @@ import { OTO_EN_AZ, OTO_EN_COK, otoHizSinirla } from "../data/hooks/useOtoKaydir
 import { useHapKonumu } from "./DonusDugmesi"
 
 const GIZLEME_MS = 6000
+const SURUKLE_BEKLE = 250   // sürüklerken duraksama bu kadar sürerse değer uygulanır
 
 /**
  * acik: menü görünür mü · hiz / setHiz · onGizle(): menüyü kapat · onModuKapat(): kaydırmayı bitir
@@ -37,7 +42,25 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
   const ac = theme.accent
   const [yazi, setYazi] = useState(String(hiz))
   const odakRef = useRef(false)
-  useEffect(() => { if (!odakRef.current) setYazi(String(hiz)) }, [hiz])
+  // Sürgünün gösterdiği değer (uygulanmayı bekleyebilir)
+  const [yerel, setYerel] = useState(hiz)
+  const bekleyen = useRef(null)
+  const setHizRef = useRef(setHiz)
+  setHizRef.current = setHiz
+  useEffect(() => {
+    if (bekleyen.current) return
+    setYerel(hiz)
+    if (!odakRef.current) setYazi(String(hiz))
+  }, [hiz])
+  const simdiUygula = () => { if (bekleyen.current) { clearTimeout(bekleyen.current.t); bekleyen.current.uygula() } }
+  useEffect(() => simdiUygula, [])   // menü kapanırken bekleyen değer kaybolmasın
+  const surgu = (v) => {
+    const y = otoHizSinirla(v)
+    setYerel(y); setYazi(String(y))
+    if (bekleyen.current) clearTimeout(bekleyen.current.t)
+    const uygula = () => { bekleyen.current = null; setHizRef.current(y) }
+    bekleyen.current = { uygula, t: setTimeout(uygula, SURUKLE_BEKLE) }
+  }
   // Dokunulmazsa gizlen (yazarken / sürüklerken sayaç yenilenir)
   const zamanRef = useRef(null)
   const etkRef = useRef(false)              // bu açılışta menüye dokunuldu mu
@@ -54,8 +77,8 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
   }, [acik, durdu]) // eslint-disable-line react-hooks/exhaustive-deps
   const k = useHapKonumu({ ad: "kaydirma-menu", yan: "orta", altta: true, altPay: altPay + 4, olceksiz: true })
   const px = (n) => `${Math.round(n * olcek)}px`
-  const yuzde = ((hiz - OTO_EN_AZ) / (OTO_EN_COK - OTO_EN_AZ)) * 100
-  const uygula = () => { const v = otoHizSinirla(yazi); setHiz(v); setYazi(String(v)) }
+  const yuzde = ((yerel - OTO_EN_AZ) / (OTO_EN_COK - OTO_EN_AZ)) * 100
+  const uygula = () => { const v = otoHizSinirla(yazi); setYerel(v); setHiz(v); setYazi(String(v)) }
   /* İKİ SATIR (18 Kasım 2026 — büyük arayüz ölçeğinde düğmeler ekrandan taşıyordu): büyük arayüz ölçeğinde düğmeler ve rakam kutusu sığıp sürgüye
      rahat bir yer kalmıyorsa sürgü alt satıra, tam genişliğe iner. */
   const en = Math.min(440 * olcek, (typeof window !== "undefined" ? window.innerWidth : 440) - 24)
@@ -80,10 +103,12 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
         boxShadow: k.surukleniyor ? "0 12px 32px rgba(0,0,0,0.32)" : "0 8px 26px rgba(0,0,0,0.22)", animation: "vk-km-gir .18s ease-out",
       }}>
       <style>{`@keyframes vk-km-gir { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
-.vk-km-surgu { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; outline: none; cursor: pointer; touch-action: none }
-.vk-km-surgu::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin); box-shadow: 0 1px 4px rgba(0,0,0,.3) }
+.vk-km-surgu { -webkit-appearance: none; appearance: none; height: 32px; margin: 0; background-color: transparent; outline: none; cursor: pointer; touch-action: none }
+.vk-km-surgu::-webkit-slider-runnable-track { height: 32px; background: transparent }
+.vk-km-surgu::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: 3px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin); box-shadow: 0 1px 4px rgba(0,0,0,.3) }
 .vk-km-sayi::-webkit-inner-spin-button, .vk-km-sayi::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
-.vk-km-surgu::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin) }`}</style>
+.vk-km-surgu::-moz-range-track { background: transparent }
+.vk-km-surgu::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--km-ac); border: 3px solid var(--km-zemin) }`}</style>
       {ipucu && (
         <div role="note" style={{
           position: "absolute", left: "50%", transform: "translateX(-50%)",
@@ -102,11 +127,14 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
         }}>
         {durdu ? <Play size={Math.round(18 * olcek)} fill={ac} style={{ marginLeft: "2px" }} /> : <Pause size={Math.round(18 * olcek)} fill={ac} />}
       </button>
-      <input type="range" className="vk-km-surgu" min={OTO_EN_AZ} max={OTO_EN_COK} step="1" value={hiz}
-        aria-label="Kaydırma hızı" onChange={(e) => { setHiz(Number(e.target.value)); sayacYenile() }}
+      {/* Dokunma alanı 32 px; görünen iz 6 px'lik şerit (arka plan) */}
+      <input type="range" className="vk-km-surgu" min={OTO_EN_AZ} max={OTO_EN_COK} step="1" value={yerel}
+        aria-label="Kaydırma hızı" onChange={(e) => { surgu(Number(e.target.value)); sayacYenile() }}
+        onPointerUp={simdiUygula} onTouchEnd={simdiUygula} onKeyUp={simdiUygula} onBlur={simdiUygula}
         style={{
           ...(iki ? { order: 10, flex: "1 1 100%", margin: `0 ${px(6)}` } : { flex: 1 }), minWidth: 0, "--km-ac": ac, "--km-zemin": theme.surface,
-          background: `linear-gradient(90deg, ${ac} ${yuzde}%, ${theme.border} ${yuzde}%)`,
+          background: `linear-gradient(90deg, ${ac} ${yuzde}%, ${theme.border} ${yuzde}%) center / 100% 6px no-repeat`,
+          borderRadius: "3px",
         }} />
       <input type="number" inputMode="numeric" className="vk-km-sayi" min={OTO_EN_AZ} max={OTO_EN_COK} value={yazi} aria-label={`Kaydırma hızı (1–${OTO_EN_COK})`}
         onFocus={(e) => { odakRef.current = true; e.target.select() }}

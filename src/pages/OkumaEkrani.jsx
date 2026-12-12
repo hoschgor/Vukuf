@@ -245,10 +245,35 @@ const lugatYuklemesi = Promise.all([import("../data/lugat.json"), import("../dat
     KOK_ONBELLEK.clear()
   })
   .catch(() => { /* çevrimdışı ve önbellekte yoksa lügat renksiz kalır */ })
+/* RİSALE DIŞI ESERLERİN LÜGATİ (13 Aralık 2026) — Risale lügati öbür eserlerde Risale'ye özgü ya da
+   ansiklopedik anlamlar veriyordu ("adam" → ada "bk. Adapazarı", "yıldızlar" → "bk. Yıldız Sarayı").
+   Risale dışı eserler artık Osmanlıca→Türkçe sözlükten okur (data/genel-lugat.json; kaynak:
+   TurkOpenDataOrg/Ottoman2Turkish_dictionary, Apache-2.0; üretim betiği data/genelLugatKur.py).
+   Günlük Türkçede çok geçen kelimeler (data/yaygin-kelimeler.json, wordfreq zipf ≥ 4,5) ve kökleri
+   bu eserlerde işaretlenmez. Anahtarlar katlanmış: küçük harf, düzeltme işareti ve kesme yok. */
+let genelMod = false, genelVerisi = null, yayginKume = null, genelYuklemesi = null
+function genelLugatYukle() {
+  if (!genelYuklemesi) {
+    genelYuklemesi = Promise.all([import("../data/genel-lugat.json"), import("../data/yaygin-kelimeler.json")])
+      .then(([g, y]) => { genelVerisi = g.default || g; yayginKume = new Set(y.default || y); KOK_ONBELLEK.clear() })
+      .catch(() => { genelYuklemesi = null })
+  }
+  return genelYuklemesi
+}
+const genelKatla = (s) => String(s || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase()
+  .replace(/[’‘ʼ'`´"]/g, "").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u")
+  .replace(/^[\s.,;:!?()[\]«»“”-]+|[\s.,;:!?()[\]«»“”-]+$/g, "")
+function genelAra(temiz) {
+  if (!genelVerisi) return null
+  const k = genelKatla(temiz)
+  if (!k || yayginKume.has(k)) return null
+  return genelVerisi[k] || null
+}
 function kelimeAra(kelime) {
   // "İ" → "i" (toLowerCase "i̇" veriyordu; "İnsan" gibi büyük harfle başlayanlar eşleşmiyordu)
   const temiz = kelime.replace(/İ/g, "i").toLowerCase().replace(/[.,!?;:'"()\[\]]/g, "").trim()
   if (!temiz || STOPKELIMELER.has(temiz)) return null
+  if (genelMod) return genelAra(temiz)
   return lugatVerisi[temiz] || null
 }
 /* EKLİ KELİME → KÖK (17 Ekim 2026 — ekli kelimelerde lügat karşılığı bulunamıyordu; kelime bölünmeden işaretlenir).
@@ -294,14 +319,20 @@ function kokBul(kelime) {
   }
   let sonuc = null
   const T = temiz.trim()
-  if (T.length >= 4 && !STOPKELIMELER.has(T)) {
+  // Risale dışı eserde: günlük kelimenin kendisi ("adam", "yıldızlar") hiç kırpılmaz
+  const genelKapali = genelMod && (!genelVerisi || yayginKume.has(genelKatla(T)))
+  if (T.length >= 4 && !STOPKELIMELER.has(T) && !genelKapali) {
     for (let n = T.length - 1; n >= 3; n--) {
       const kok = T.slice(0, n)
       if (kok.endsWith("-") || kok.endsWith(" ")) continue
-      const a = lugatVerisi[kok] || null, k = kavramlarVerisi[kok] || null
+      const a = genelMod ? genelAra(kok) : (lugatVerisi[kok] || null), k = kavramlarVerisi[kok] || null
       if (!a && !k) continue
       // Uzun kök (eski kural) ya da kısa kök + tanınan ek
-      if ((n >= 4 && (n >= 5 || n / T.length >= 0.5)) || kokEkiUygun(kok, T.slice(n))) {
+      // Risale dışı eserde ek tanınmalı ("Tablacı" → tabl + acı olmasın); çok uzun kökte oran yeter
+      const uygun = genelMod
+        ? (kokEkiUygun(kok, T.slice(n)) || (n >= 6 && n / T.length >= 0.7))
+        : ((n >= 4 && (n >= 5 || n / T.length >= 0.5)) || kokEkiUygun(kok, T.slice(n)))
+      if (uygun) {
         sonuc = { kok, anlam: a, kavram: k, son: yer[n - 1] + 1 }
         break
       }
@@ -774,6 +805,17 @@ function MetinParcasiIc({
             anlamGrupSon.add(j)
             ki = j
           }
+        } else if (altAnlamGoster && lugatAktif && genelMod && genelVerisi) {
+          // Risale dışı eser: eşleme verisi yok; lügatte bulunan kelimenin ilk anlamı altına yazılır
+          for (let ki = 0; ki < kelimeler.length; ki++) {
+            const t = kelimeler[ki]
+            if (!t.trim() || t.includes("⟦H") || ARAP_RE.test(t) || /^\[\d+\]$/.test(t)) continue
+            let a = kelimeAra(t)
+            if (!a) { const k = kokBul(t); if (k && k.anlam) a = k.anlam }
+            if (!a) continue
+            anlamGrup.set(ki, { son: ki, anlam: ilkAnlam(a) })
+            anlamGrupSon.add(ki)
+          }
         }
         // Anlam öbeğin altında. Öbek en az anlamın (en fazla 6,5em'lik) genişliği kadar olur:
         // kısa kelimede yan yana anlamlar üst üste binmez; uzun kelimede anlam kelime genişliğini
@@ -1231,6 +1273,11 @@ function aralikEkle(liste, a, b) {
 }
 // Açılan eser metni oturum boyunca bellekte (aynı esere dönüşte yeniden indirilip ayrıştırılmaz)
 const METIN_BELLEK = new Map()
+// Risale kategorisindeki eserler (kendi lügati ve eşlemeli anlamlarıyla)
+const RISALE_KITAPLAR = new Set((() => {
+  const k = kategoriler.find(x => x.id === "risale")
+  return k ? (k.alimler || []).flatMap(a => a.altKategoriler ? a.altKategoriler.flatMap(alt => alt.kitaplar || []) : (a.kitaplar || [])).map(x => x.id) : []
+})())
 
 // Sadece görünürken içerik render eden pencereleme sarmalayıcısı
 // Sayfa bloğu: görünürken TAM, ulaşılan en derin noktanın üstündeyse (hafifGoster)
@@ -1483,6 +1530,17 @@ const kitap = kitaplar.find(k => k.id === id)
 // Lügat bu eserde kapalı (ör. dua mecmuaları: kitaplar.js → lugatYok)
 const lugatYok = !!(kitap && kitap.lugatYok)
 const lugatEtkin = lugatActive && !lugatYok
+// Risale kategorisi dışındaki eserler genel (Osmanlıca→Türkçe) lügati kullanır
+const genelLugat = !RISALE_KITAPLAR.has(id)
+if (genelMod !== genelLugat) { genelMod = genelLugat; KOK_ONBELLEK.clear() }   // sayfalar çizilmeden önce
+const [lugatSurum, setLugatSurum] = useState(lugatHazir ? 1 : 0)
+const [genelHazir, setGenelHazir] = useState(!!genelVerisi)
+useEffect(() => {
+  if (!genelLugat || genelVerisi) return
+  let iptal = false
+  genelLugatYukle().then(() => { if (!iptal && genelVerisi) { setGenelHazir(true); setLugatSurum(v => v + 1) } })
+  return () => { iptal = true }
+}, [genelLugat])   // eslint-disable-line react-hooks/exhaustive-deps
 // EŞLEMELİ LÜGAT + KELİME ALTINDA ANLAM (Risale) — veri lügat ya da alt anlam açıkken yüklenir;
 // yüklenince lügat bu eşlemeden çalışır (sözlükten kök tahmini yapılmaz)
 const anlamVar = RISALE_ANLAM.has(id)
@@ -1942,11 +2000,10 @@ if (!isleyiciRef.current) {
 }
 const sabit = isleyiciRef.current
 Object.assign(sabit.g, { kelimeTikla, vurguEkle, vurguKelimeSil, dipnotTikla })
-const [lugatSurum, setLugatSurum] = useState(lugatHazir ? 1 : 0)
 useEffect(() => {
   if (lugatHazir) return
   let iptal = false
-  lugatYuklemesi.then(() => { if (!iptal && lugatHazir) setLugatSurum(1) })
+  lugatYuklemesi.then(() => { if (!iptal && lugatHazir) setLugatSurum(v => v + 1) })
   return () => { iptal = true }
 }, [])
 useEffect(() => { if (!popup) setAktifLugatKey(null) }, [popup])
@@ -4182,8 +4239,8 @@ const AyarlarPanel = ayarlarAcik && (
           <IosSwitch acik={kitapModu} theme={theme} boyut={0.82} />
         </div>
 
-        {/* KELİME ALTINDA ANLAM — yalnız anlamı eşlenmiş Risale eserlerinde */}
-        {anlamVar && (
+        {/* KELİME ALTINDA ANLAM — Risale'de eşleme verisinden, öbür eserlerde genel lügatten */}
+        {(anlamVar || (genelLugat && !lugatYok)) && (
           <div onClick={() => altAnlamYaz(!altAnlamAcik)} role="button" aria-pressed={altAnlamAcik} style={{
             display: "flex", alignItems: "center", gap: "9px", padding: "9px 10px", borderRadius: "9px",
             cursor: "pointer", color: theme.text,
@@ -4198,7 +4255,9 @@ const AyarlarPanel = ayarlarAcik && (
               </span>
               {/* Durum: veri yüklendi mi, okunan sayfa veride bulundu mu (sorun olursa nedeni görünsün) */}
               <span style={{ display: "block", fontSize: "10.5px", color: anlamHata ? "#c0392b" : theme.accent, lineHeight: 1.35, marginTop: "3px" }}>
-                {anlamHata ? `Anlamlar yüklenemedi: ${anlamYuklemeHatasi() || "bilinmeyen hata"}`
+                {genelLugat ? (!lugatEtkin ? "Anlamlar lügat açıkken görünür (Osmanlıca–Türkçe sözlük)."
+                  : genelHazir ? "Sözlük hazır · anlamlar Osmanlıca–Türkçe sözlükten" : "Sözlük yükleniyor…")
+                  : anlamHata ? `Anlamlar yüklenemedi: ${anlamYuklemeHatasi() || "bilinmeyen hata"}`
                   : !anlamGerek ? "Lügat ya da bu anahtar açılınca anlamlar yüklenir."
                   : !anlamVeri ? "Anlamlar yükleniyor…"
                   : (() => {

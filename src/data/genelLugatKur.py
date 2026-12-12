@@ -50,8 +50,12 @@ def birlestir(t):
             out.append(p)
     return " ".join(out)
 
+# Kaynaktaki yazım hataları ve yanlış eklenmiş anlamlar (gözle bulundu)
+DUZELT = {"klluk": "kulluk"}
+AT_ANLAM = {"ilah": {"ve benzerleri, ve diğerleri"}}
 def anlamlar(a):
     a = birlestir(a.strip())
+    for y, d in DUZELT.items(): a = re.sub(r"\b%s\b" % y, d, a)
     parcalar = [p for p in re.split(r"(?:^|\s)\d+\s*[.)-]\s*", a) if p.strip()]
     out = []
     for p in parcalar:
@@ -72,7 +76,7 @@ for w, a in rows:
     w = re.sub(r"\s+", " ", w).strip()
     k = katla(w)
     if not k or len(k) < 2: continue
-    ss = anlamlar(a)
+    ss = [x for x in anlamlar(a) if x not in AT_ANLAM.get(k, ())]
     if not ss: continue
     if all(re.match(r"^(bk|bkz)\.", s) for s in ss): continue   # yalnız göndermeli kayıt
     hedef = sozluk.setdefault(k, [])

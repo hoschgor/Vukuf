@@ -252,6 +252,40 @@ const lugatYuklemesi = Promise.all([import("../data/lugat.json"), import("../dat
    Günlük Türkçede çok geçen kelimeler (data/yaygin-kelimeler.json, wordfreq zipf ≥ 4,5) ve kökleri
    bu eserlerde işaretlenmez. Anahtarlar katlanmış: küçük harf, düzeltme işareti ve kesme yok. */
 let genelMod = false, genelVerisi = null, yayginKume = null, genelYuklemesi = null
+/* (13 Aralık 2026, Riyâzü's-Sâlihîn) Özel adlar ("Müslim" → müslüman, "Mes'ud" → mutlu, "Buhârî" → buhar)
+   ve kalıp sözler ("sallallahu aleyhi vesellem" → karşı) yanlış anlam veriyordu. Eser açılınca bütün
+   metin taranır: hep büyük harfle yazılan kelimeler (kesmeden önceki kısım) o eserin özel adları
+   sayılır ve lügatte aranmaz. Okuyucunun "Bu kelimede gösterme" dediği kelimeler de cihazda saklanır. */
+let ozelAdKume = new Set()
+const GENEL_KALIP = new Set(["aleyhi", "aleyh", "aleyhim", "aleyha", "aleyhima", "vesellem", "sallallahu"])
+const GIZLI_ANAHTAR = "vukuf-genel-lugat-gizli"
+let gizliKume = (() => { try { return new Set(JSON.parse(localStorage.getItem(GIZLI_ANAHTAR) || "[]")) } catch { return new Set() } })()
+function genelGizle(kelime) {
+  const k = genelKatla(kelime)
+  if (!k) return
+  gizliKume.add(k)
+  try { localStorage.setItem(GIZLI_ANAHTAR, JSON.stringify([...gizliKume])) } catch { /* yoksay */ }
+  KOK_ONBELLEK.clear()
+}
+const OZEL_BAS = /^[^\p{L}]+/u
+const ozelAdTabani = (kelime) => genelKatla(String(kelime || "").replace(OZEL_BAS, "").split(/[’'`]/)[0])
+// Eserin özel adları: en az 2 kez büyük harfle ve küçük harfle yazılışı bunun %10'unu geçmiyor
+function ozelAdlariBul(sayfalar) {
+  const buy = new Map(), kuc = new Map()
+  for (const sf of sayfalar || []) {
+    for (const w of String(sf.metin || "").split(/\s+/)) {
+      const w2 = w.replace(OZEL_BAS, "")
+      if (!w2 || /[\u0600-\u06FF\d]/.test(w2)) continue
+      const t = genelKatla(w2.split(/[’'`]/)[0])
+      if (!t) continue
+      const m = /^\p{Lu}/u.test(w2) ? buy : kuc
+      m.set(t, (m.get(t) || 0) + 1)
+    }
+  }
+  const s = new Set()
+  for (const [k, c] of buy) if (c >= 2 && (kuc.get(k) || 0) <= c * 0.1) s.add(k)
+  return s
+}
 function genelLugatYukle() {
   if (!genelYuklemesi) {
     genelYuklemesi = Promise.all([import("../data/genel-lugat.json"), import("../data/yaygin-kelimeler.json")])
@@ -266,14 +300,14 @@ const genelKatla = (s) => String(s || "").replace(/İ/g, "i").replace(/I/g, "ı"
 function genelAra(temiz) {
   if (!genelVerisi) return null
   const k = genelKatla(temiz)
-  if (!k || yayginKume.has(k)) return null
+  if (!k || k.length < 3 || yayginKume.has(k) || GENEL_KALIP.has(k) || gizliKume.has(k) || ozelAdKume.has(k)) return null
   return genelVerisi[k] || null
 }
 function kelimeAra(kelime) {
   // "İ" → "i" (toLowerCase "i̇" veriyordu; "İnsan" gibi büyük harfle başlayanlar eşleşmiyordu)
   const temiz = kelime.replace(/İ/g, "i").toLowerCase().replace(/[.,!?;:'"()\[\]]/g, "").trim()
   if (!temiz || STOPKELIMELER.has(temiz)) return null
-  if (genelMod) return genelAra(temiz)
+  if (genelMod) return ozelAdKume.has(ozelAdTabani(kelime)) ? null : genelAra(temiz)
   return lugatVerisi[temiz] || null
 }
 /* EKLİ KELİME → KÖK (17 Ekim 2026 — ekli kelimelerde lügat karşılığı bulunamıyordu; kelime bölünmeden işaretlenir).
@@ -320,9 +354,11 @@ function kokBul(kelime) {
   let sonuc = null
   const T = temiz.trim()
   // Risale dışı eserde: günlük kelimenin kendisi ("adam", "yıldızlar") hiç kırpılmaz
-  const genelKapali = genelMod && (!genelVerisi || yayginKume.has(genelKatla(T)))
+  const genelKapali = genelMod && (!genelVerisi || yayginKume.has(genelKatla(T)) || GENEL_KALIP.has(genelKatla(T))
+    || ozelAdKume.has(ozelAdTabani(kelime)))
   if (T.length >= 4 && !STOPKELIMELER.has(T) && !genelKapali) {
-    for (let n = T.length - 1; n >= 3; n--) {
+    // Risale dışı eserde 3 harflik kök çok belirsiz ("deyince" → dey, "hurma" → hur)
+    for (let n = T.length - 1; n >= (genelMod ? 4 : 3); n--) {
       const kok = T.slice(0, n)
       if (kok.endsWith("-") || kok.endsWith(" ")) continue
       const a = genelMod ? genelAra(kok) : (lugatVerisi[kok] || null), k = kavramlarVerisi[kok] || null
@@ -332,6 +368,12 @@ function kokBul(kelime) {
       const uygun = genelMod
         ? (kokEkiUygun(kok, T.slice(n)) || (n >= 6 && n / T.length >= 0.7))
         : ((n >= 4 && (n >= 5 || n / T.length >= 0.5)) || kokEkiUygun(kok, T.slice(n)))
+      // Risale dışı eserde: kökten uzun bir günlük kelime de varsa ("kadınla" → kadın) kelime günlük Türkçedir
+      if (uygun && genelMod && a) {
+        let gunluk = false
+        for (let m = n + 1; m <= T.length; m++) if (yayginKume.has(genelKatla(T.slice(0, m)))) { gunluk = true; break }
+        if (gunluk) break
+      }
       if (uygun) {
         sonuc = { kok, anlam: a, kavram: k, son: yer[n - 1] + 1 }
         break
@@ -1535,6 +1577,11 @@ const genelLugat = !RISALE_KITAPLAR.has(id)
 if (genelMod !== genelLugat) { genelMod = genelLugat; KOK_ONBELLEK.clear() }   // sayfalar çizilmeden önce
 const [lugatSurum, setLugatSurum] = useState(lugatHazir ? 1 : 0)
 const [genelHazir, setGenelHazir] = useState(!!genelVerisi)
+// Bu eserin özel adları (sayfalar çizilmeden önce, metin değişince bir kez)
+useMemo(() => {
+  ozelAdKume = genelLugat && kitapMetni.length ? ozelAdlariBul(kitapMetni) : new Set()
+  KOK_ONBELLEK.clear()
+}, [genelLugat, kitapMetni])
 useEffect(() => {
   if (!genelLugat || genelVerisi) return
   let iptal = false
@@ -5402,6 +5449,17 @@ return (
           <div style={{ color: theme.accent, fontWeight: "bold", fontSize: `${Math.round(16 * bilgiOlcegi)}px`, marginBottom: "6px" }}>{popup.kelime}</div>
           {popup.anlam && (
             <div style={{ color: theme.textSecondary, fontSize: `${Math.round(14 * bilgiOlcegi)}px`, lineHeight: "1.5" }}>{popup.anlam}</div>
+          )}
+          {/* Risale dışı eserde yanlış eşleşen kelime okuyucu tarafından kapatılabilir (cihazda saklanır) */}
+          {genelLugat && popup.anlam && (
+            <button onClick={() => { genelGizle(popup.kelime); setPopup(null); setLugatSurum(v => v + 1) }}
+              style={{
+                marginTop: "10px", display: "inline-flex", alignItems: "center", gap: "5px",
+                background: "transparent", color: theme.textSecondary, border: `1px solid ${theme.border}`,
+                borderRadius: "20px", padding: "4px 11px", fontSize: "11px", cursor: "pointer", fontFamily: "inherit",
+              }}>
+              <EyeOff size={11} /> Bu kelimede gösterme
+            </button>
           )}
           {popup.kavram && (
             <div style={{ marginTop: popup.anlam ? "10px" : "0", borderTop: popup.anlam ? `1px solid ${theme.border}` : "none", paddingTop: popup.anlam ? "10px" : "0" }}>

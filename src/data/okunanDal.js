@@ -202,10 +202,30 @@ export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0
     }
     return [x0 + r, y0, 1, 0]
   }
-  const A = 1.3, n = Math.max(8, Math.round(P / 30)), L = P / n
+  /* BOYDAN BAĞIMSIZ DESEN (14 Aralık 2026): kart uzarken dalın üst kısmı yerinde kalıp alt kısım
+     uzayarak tamamlansın diye (DalCerceve) yaprak aralığı sabit; her kenarın dalgası ve yaprakları o
+     kenarın üst/sol ucundan ölçülür ve her yaprak kendi tohumundan. Böylece boy değişince yalnız
+     alt kenar ve yan kenarların alt ucu değişir; üst kısım birebir aynı kalır. */
+  const A = 1.3, L = 30
+  // Düz kenarlar: [başlangıç s, uzunluk, ilerleme teğeti, yerel konum → nokta, ilerleme yönü yerelde ters mi]
+  const kenarlar = [
+    { bas: 0, uz: duzY, t: [1, 0], n: (q) => [x0 + r + q, y0], ters: false },
+    { bas: duzY + yay, uz: duzD, t: [0, 1], n: (q) => [x0 + W, y0 + r + q], ters: false },
+    { bas: duzY + yay + duzD + yay, uz: duzY, t: [-1, 0], n: (q) => [x0 + r + q, y0 + H], ters: true },
+    { bas: 2 * duzY + duzD + 3 * yay, uz: duzD, t: [0, -1], n: (q) => [x0, y0 + r + q], ters: true },
+  ]
   let govde = ""
   for (let s = 0; s < P; s += 3) {
-    const [x, y, tx, ty] = nokta(s), d = A * Math.sin((2 * Math.PI * s) / L)
+    const [x, y, tx, ty] = nokta(s)
+    let d = 0
+    for (const k of kenarlar) {
+      const t = s - k.bas
+      if (t < 0 || t > k.uz) continue
+      const q = k.ters ? k.uz - t : t
+      const uc = Math.min(t, k.uz - t)            // köşeye yaklaşırken dalga söner (kenarlar arası kesinti olmasın)
+      d = A * Math.sin((2 * Math.PI * q) / L) * Math.min(1, Math.max(0, uc / 12))
+      break
+    }
     govde += `${s ? "L" : "M"}${f(x + ty * d)} ${f(y - tx * d)}`
   }
   govde += "Z"
@@ -224,20 +244,29 @@ export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0
     }
   })
   // Kenarlar: dalganın dışa bükülen tepelerinde yaprak (köşe süslerinden uzak)
-  for (let k = 0; k < n; k++) {
-    const s = L * (k + 0.25)
-    if (koseOrta.some(m => Math.abs(m - s) < r * 0.9 + 6)) continue
-    const [x, y, tx, ty] = nokta(s), nx = ty, ny = -tx
-    const bx = x + nx * A, by = y + ny * A
-    const yon = rnd() < 0.5 ? 1 : -1, egim = 0.7 + rnd() * 0.9
-    const koyu = rnd() < 0.5, boy = 6.5 + rnd() * 2
-    alt += yaprak(bx, by, derece(nx + tx * yon * egim, ny + ty * yon * egim), boy, koyu ? c.yaprak : c.yaprakAcik, koyu ? damarKoyu : c.dal)
-    if (rnd() < 0.45) alt += yaprak(bx, by, derece(nx - tx * yon * 1.6, ny - ty * yon * 1.6), boy * 0.72, c.yaprakAcik, c.dal)
-    else if (rnd() < 0.3) {
-      const [fx, fy, ftx, fty] = nokta(s + L * 0.35)
-      alt += filizYon(fx + fty * 0.3, fy - ftx * 0.3, fty, -ftx, ftx * yon, fty * yon, c)
+  const kosePay = r * 0.9 + 6 - yay / 2
+  kenarlar.forEach((k, ki) => {
+    const [tx, ty] = k.t, nx = ty, ny = -tx
+    for (let j = 0; ; j++) {
+      const q = L * (j + 0.25)
+      if (q > k.uz) break
+      if (q < kosePay || k.uz - q < kosePay) continue
+      const lr = tohumlu(17 + tohum * 131 + ki * 7919 + j * 104729); lr()
+      const [x, y] = k.n(q)
+      const bx = x + nx * A, by = y + ny * A
+      const yon = lr() < 0.5 ? 1 : -1, egim = 0.7 + lr() * 0.9
+      const koyu = lr() < 0.5, boy = 6.5 + lr() * 2
+      alt += yaprak(bx, by, derece(nx + tx * yon * egim, ny + ty * yon * egim), boy, koyu ? c.yaprak : c.yaprakAcik, koyu ? damarKoyu : c.dal)
+      if (lr() < 0.45) alt += yaprak(bx, by, derece(nx - tx * yon * 1.6, ny - ty * yon * 1.6), boy * 0.72, c.yaprakAcik, c.dal)
+      else if (lr() < 0.3) {
+        const fq = k.ters ? q - L * 0.35 : q + L * 0.35
+        if (fq > 0 && fq < k.uz) {
+          const [fx, fy] = k.n(fq)
+          alt += filizYon(fx + ty * 0.3, fy - tx * 0.3, ty, -tx, tx * yon, ty * yon, c)
+        }
+      }
     }
-  }
+  })
   salRnd = null
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w + 2 * pay} ${h + 2 * pay}'>`
     + `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.1' stroke-linejoin='round' opacity='.85'/>`

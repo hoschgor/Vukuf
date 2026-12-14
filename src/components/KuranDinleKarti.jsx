@@ -478,14 +478,16 @@ export default function KuranDinleKarti({ theme }) {
      ama kutu boyutunu bozmadan yapalım": başlıktaki "N parça" yazısının YERİNDE (tek satır) 5 sn
      görünür, sonra soldan sağa silinerek "N parça"ya döner — panelin boyu değişmez. Liste ikinci
      parçayı alınca (ya da panel açılınca) bir kez. */
+  const [listePaneliAcik, setListePaneliAcik] = useState(() => oku("vukuf-kuran-dinle-liste-paneli-acik", true) !== false)
+  const listePaneliAcikYaz = (v) => { setListePaneliAcik(v); yaz("vukuf-kuran-dinle-liste-paneli-acik", !!v) }
   const coklu = !!lt && lt.parcalar.length > 1
   const [suruklemeIpucu, setSuruklemeIpucu] = useState(false)
   useEffect(() => {
-    if (!cl.acik || !coklu) { setSuruklemeIpucu(false); return }
+    if (!cl.acik || !coklu || !listePaneliAcik) { setSuruklemeIpucu(false); return }
     setSuruklemeIpucu(true)
     const t = setTimeout(() => setSuruklemeIpucu(false), 5000)
     return () => clearTimeout(t)
-  }, [cl.acik, coklu, tur])
+  }, [cl.acik, coklu, tur, listePaneliAcik])
   const listeyeDokun = (no) => {
     const l = lt.parcalar.includes(no) ? lt.parcalar.filter(x => x !== no) : [...lt.parcalar, no]
     calmaListesiYaz({ [tur]: { ...lt, parcalar: l } })
@@ -896,7 +898,107 @@ export default function KuranDinleKarti({ theme }) {
         </>
       )}
 
-      {/* ÇALMA LİSTESİ PANELİ — listenin altında: seçilenler, "Kalanını sıraya göre ekle", Döngü, Rastgele, çal, temizle */}
+    </>
+  )
+  const B_kalan = (
+    <>
+      {/* KALDIĞINIZ YER */}
+      {!calan && son && (
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", padding: "8px 10px", borderRadius: "11px", border: `1px dashed ${ac}88`, background: `${ac}0a` }}>
+          <History size={16} color={ac} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", color: theme.text, lineHeight: 1.3 }}>
+            Kaldığınız yer
+            <span style={{ display: "block", fontSize: "11.5px", color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {kariBul(son.kariId)?.ad} · {gecmisKonumu(son)}
+            </span>
+          </span>
+          <button onClick={() => (sonSecim ? setSonSecim(null) : saklaIste(son, setSonSecim))} aria-label="Sakla" title="Sakla"
+            style={{ width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent", color: sonSecim ? ac : theme.textSecondary }}>
+            <Bookmark size={15} fill={sonSecim ? ac : "none"} />
+          </button>
+          <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}</button>
+        </div>
+      )}
+      {!calan && son && sonSecim && (
+        <div style={{ padding: "0 10px" }}><SaklaSecimi g={son} theme={theme} kapat={() => setSonSecim(null)} /></div>
+      )}
+    </>
+  )
+  const B_son = (
+    <>
+      <SonDinlenenler theme={theme} satirlar={cekmeceSatirlari} sakliler={sakliler} onDevam={devamEt} onSakliCal={sakliCal} />
+    </>
+  )
+  const B_ayarlar = (
+    <>
+      {/* AYARLAR — başlığa dokununca katlanır (seçim cihazda saklanır) */}
+      <div style={{ marginTop: "10px", borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+        <button onClick={() => ayarlarAcikYaz(!ayarlarAcik)} aria-expanded={ayarlarAcik}
+          style={{
+            width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0,
+            background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text,
+            borderBottom: ayarlarAcik ? `1px solid ${theme.border}` : "none",
+          }}>
+          <Settings2 size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25 }}>
+            Dinleme ayarları
+            {!ayarlarAcik && (
+              <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {[hapIlerleme && "İlerleme görünümü", dinle?.surekli && "Sürekli çalma", cl.acik && tur !== "ayet" && "Çalma listesi"].filter(Boolean).join(" · ") || "Tümü kapalı"}
+              </span>
+            )}
+          </span>
+          <CekmeceOku acik={ayarlarAcik} theme={theme} boyut={16} />
+        </button>
+        {ayarlarAcik && <div style={{ padding: "0 10px 4px" }}>
+        {/* İlerleme görünümü: başka sayfadaki hapta çizgi, küçük hâlde halka */}
+        <div role="switch" aria-checked={hapIlerleme} onClick={() => hapIlerlemeYaz(!hapIlerleme)}
+          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: "pointer", borderBottom: `1px solid ${theme.border}` }}>
+          <Hourglass size={16} color={hapIlerleme ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+            İlerleme görünümü
+            <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
+              {hapIlerleme ? "Başka sayfadaki küçük oynatıcıda ilerleme görünür (küçültülünce halka)" : "Başka sayfadaki küçük oynatıcıda ilerleme gösterilmez"}
+            </span>
+          </span>
+          <IosSwitch acik={hapIlerleme} theme={theme} boyut={0.72} />
+        </div>
+        <div role="switch" aria-checked={!!dinle?.surekli} onClick={() => dinle && dinle.setSurekli(!dinle.surekli)}
+          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: "pointer", borderBottom: `1px solid ${theme.border}` }}>
+          <Repeat size={16} color={dinle?.surekli ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+            Sürekli çalma
+            <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
+              {tur === "ayet" ? "Sûre bitince sıradaki sûreye geçer" : `Bitince sıradaki ${tur === "cuz" ? "cüz" : "sûre"} çalar`}
+            </span>
+          </span>
+          <IosSwitch acik={!!dinle?.surekli} theme={theme} boyut={0.72} />
+        </div>
+        <div role="switch" aria-checked={cl.acik} aria-disabled={tur === "ayet"}
+          onClick={() => { if (tur === "ayet") return; const a = !cl.acik; calmaListesiYaz({ acik: a }); if (a) { setListeAcik(!(lt && lt.kalan)); setSureAramaAcik(false) } }}
+          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: tur === "ayet" ? "not-allowed" : "pointer", borderBottom: `1px solid ${theme.border}`, opacity: tur === "ayet" ? 0.55 : 1 }}>
+          <ListMusic size={16} color={cl.acik && tur !== "ayet" ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+            Çalma listesi
+            <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
+              {tur === "ayet" ? "Sûre ya da cüz kipinde kullanılabilir"
+                : cl.acik ? `${tur === "cuz" ? "Cüzlere" : "Sûrelere"} dokunarak listeye eklenebilir; liste sırayla çalar`
+                  : `Birden fazla ${tur === "cuz" ? "cüz" : "sûre"} seçilip sırayla dinlenebilir`}
+            </span>
+          </span>
+          <IosSwitch acik={cl.acik && tur !== "ayet"} theme={theme} boyut={0.72} />
+        </div>
+        {dinle && (
+          <OtomatikDurdurmaSecici anahtarli theme={theme} uyku={dinle.uyku} baslik="Otomatik kapanma" eylem="kapanacak"
+            aciklama="Seçilen süre sonunda dinleme durur; kaldığınız yer saklanır" />
+        )}
+        </div>}
+      </div>
+    </>
+  )
+  const B_liste = (
+    <>
+      {/* ÇALMA LİSTESİ PANELİ — ayrı bölüm, varsayılan yeri çaların altı (14 Aralık 2026): seçilenler, "Kalanını sıraya göre ekle", Döngü, Rastgele, çal, temizle */}
       {cl.acik && lt && liste.durum === "hazir" && (() => {
         const ad = (n) => (tur === "cuz" ? (n === "dua" ? "Hatim duası" : `${n}. Cüz`) : sureAdi(n))
         const sirasi = listeSirasi(tur, cl)
@@ -915,28 +1017,38 @@ export default function KuranDinleKarti({ theme }) {
           </button>
         )
         const kalanSayi = sirasi.length - lt.parcalar.length
+        // Çekmece: kapalıyken yalnız başlık (Dinleme ayarları gibi) ve kısa özet görünür
+        const ozetYazi = [sirasi.length ? `${sirasi.length} parça` : "boş", lt.dongu && "Döngü", lt.rastgele && "Rastgele"].filter(Boolean).join(" · ")
         return (
-          <div style={{ marginTop: "10px", padding: "8px 10px", borderRadius: "12px", border: `1px solid ${ac}66`, background: `${ac}0a` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "6px" }}>
-              <ListMusic size={15} color={ac} style={{ flexShrink: 0 }} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: "12px", fontWeight: 600, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <div style={{ borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+            <div role="button" tabIndex={0} aria-expanded={listePaneliAcik}
+              onClick={() => listePaneliAcikYaz(!listePaneliAcik)}
+              onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); listePaneliAcikYaz(!listePaneliAcik) } }}
+              style={{
+                display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", cursor: "pointer", color: theme.text,
+                borderBottom: listePaneliAcik ? `1px solid ${theme.border}` : "none",
+              }}>
+              <ListMusic size={16} color={ac} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25 }}>
                 Çalma listesi · {tur === "cuz" ? "Cüz" : "Sûre"}
-                <span style={{ fontWeight: 400, color: theme.textSecondary, marginLeft: "6px", whiteSpace: "nowrap" }}>
-                  {suruklemeIpucu
+                <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {listePaneliAcik && suruklemeIpucu
                     ? <span className="vk-cl-ipucu" style={{ color: ac }}>sıra için çipler sürüklenebilir</span>
-                    : (sirasi.length ? `${sirasi.length} parça` : "boş")}
+                    : ozetYazi}
                 </span>
                 <style>{`@keyframes vk-cl-sil { 0%, 82% { clip-path: inset(0 0 0 0) } 100% { clip-path: inset(0 0 0 100%) } }
 .vk-cl-ipucu { display: inline-block; animation: vk-cl-sil 5s linear forwards }
 @media (prefers-reduced-motion: reduce) { .vk-cl-ipucu { animation: none } }`}</style>
               </span>
-              {lt.parcalar.length > 0 && (
-                <button onClick={() => calmaListesiYaz({ [tur]: { ...lt, parcalar: [], kalan: false } })} title="Listeyi temizle" aria-label="Listeyi temizle"
+              {listePaneliAcik && lt.parcalar.length > 0 && (
+                <button onClick={(e) => { e.stopPropagation(); calmaListesiYaz({ [tur]: { ...lt, parcalar: [], kalan: false } }) }} title="Listeyi temizle" aria-label="Listeyi temizle"
                   style={{ display: "flex", padding: "4px", background: "none", border: "none", cursor: "pointer", color: theme.textSecondary }}>
                   <Trash2 size={14} />
                 </button>
               )}
+              <CekmeceOku acik={listePaneliAcik} theme={theme} boyut={16} />
             </div>
+            {listePaneliAcik && <div style={{ padding: "8px 10px" }}>
             {lt.parcalar.length === 0 ? (
               <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.45, marginBottom: "8px" }}>
                 {`Listeye eklemek istediğiniz ${tur === "cuz" ? "cüzlere" : "sûrelere"} KISIMLAR listesinden sırayla dokunabilirsiniz.`}
@@ -992,117 +1104,15 @@ export default function KuranDinleKarti({ theme }) {
                 <Play size={13} /> Listeyi çal
               </button>
             </div>
+            </div>}
           </div>
         )
       })()}
     </>
   )
-  const B_kalan = (
-    <>
-      {/* KALDIĞINIZ YER */}
-      {!calan && son && (
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", padding: "8px 10px", borderRadius: "11px", border: `1px dashed ${ac}88`, background: `${ac}0a` }}>
-          <History size={16} color={ac} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", color: theme.text, lineHeight: 1.3 }}>
-            Kaldığınız yer
-            <span style={{ display: "block", fontSize: "11.5px", color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {kariBul(son.kariId)?.ad} · {gecmisKonumu(son)}
-            </span>
-          </span>
-          <button onClick={() => (sonSecim ? setSonSecim(null) : saklaIste(son, setSonSecim))} aria-label="Sakla" title="Sakla"
-            style={{ width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent", color: sonSecim ? ac : theme.textSecondary }}>
-            <Bookmark size={15} fill={sonSecim ? ac : "none"} />
-          </button>
-          <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}</button>
-        </div>
-      )}
-      {!calan && son && sonSecim && (
-        <div style={{ padding: "0 10px" }}><SaklaSecimi g={son} theme={theme} kapat={() => setSonSecim(null)} /></div>
-      )}
-    </>
-  )
-  const B_son = (
-    <>
-      <SonDinlenenler theme={theme} satirlar={cekmeceSatirlari} sakliler={sakliler} onDevam={devamEt} onSakliCal={sakliCal} />
-    </>
-  )
-  const B_ayarlar = (
-    <>
-      {/* AYARLAR — başlığa dokununca katlanır (seçim cihazda saklanır) */}
-      <div style={{ marginTop: "10px", borderRadius: "11px", border: `1px solid ${theme.border}` }}>
-        <button onClick={() => ayarlarAcikYaz(!ayarlarAcik)} aria-expanded={ayarlarAcik}
-          style={{
-            width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0,
-            background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text,
-            borderBottom: ayarlarAcik ? `1px solid ${theme.border}` : "none",
-          }}>
-          <Settings2 size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25 }}>
-            Dinleme ayarları
-            {!ayarlarAcik && (
-              <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {[hapIlerleme && "İlerleme görünümü", dinle?.surekli && "Sürekli çalma"].filter(Boolean).join(" · ") || "Tümü kapalı"}
-              </span>
-            )}
-          </span>
-          <CekmeceOku acik={ayarlarAcik} theme={theme} boyut={16} />
-        </button>
-        {ayarlarAcik && <div style={{ padding: "0 10px 4px" }}>
-        {/* İlerleme görünümü: başka sayfadaki hapta çizgi, küçük hâlde halka */}
-        <div role="switch" aria-checked={hapIlerleme} onClick={() => hapIlerlemeYaz(!hapIlerleme)}
-          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: "pointer", borderBottom: `1px solid ${theme.border}` }}>
-          <Hourglass size={16} color={hapIlerleme ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
-            İlerleme görünümü
-            <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
-              {hapIlerleme ? "Başka sayfadaki küçük oynatıcıda ilerleme görünür (küçültülünce halka)" : "Başka sayfadaki küçük oynatıcıda ilerleme gösterilmez"}
-            </span>
-          </span>
-          <IosSwitch acik={hapIlerleme} theme={theme} boyut={0.72} />
-        </div>
-        <div role="switch" aria-checked={!!dinle?.surekli} onClick={() => dinle && dinle.setSurekli(!dinle.surekli)}
-          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: "pointer", borderBottom: `1px solid ${theme.border}` }}>
-          <Repeat size={16} color={dinle?.surekli ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
-            Sürekli çalma
-            <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
-              {tur === "ayet" ? "Sûre bitince sıradaki sûreye geçer" : `Bitince sıradaki ${tur === "cuz" ? "cüz" : "sûre"} çalar`}
-            </span>
-          </span>
-          <IosSwitch acik={!!dinle?.surekli} theme={theme} boyut={0.72} />
-        </div>
-        {dinle && (
-          <OtomatikDurdurmaSecici anahtarli theme={theme} uyku={dinle.uyku} baslik="Otomatik kapanma" eylem="kapanacak"
-            aciklama="Seçilen süre sonunda dinleme durur; kaldığınız yer saklanır" />
-        )}
-        </div>}
-      </div>
-    </>
-  )
-  const B_liste = (
-    <>
-      {/* ÇALMA LİSTESİ ANAHTARI — ayarlardan çaların altına alındı (14 Aralık 2026) */}
-      <div style={{ borderRadius: "11px", border: `1px solid ${cl.acik && tur !== "ayet" ? `${ac}66` : theme.border}`, padding: "1px 10px" }}>
-        <div role="switch" aria-checked={cl.acik} aria-disabled={tur === "ayet"}
-          onClick={() => { if (tur === "ayet") return; const a = !cl.acik; calmaListesiYaz({ acik: a }); if (a) { setListeAcik(!(lt && lt.kalan)); setSureAramaAcik(false) } }}
-          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: tur === "ayet" ? "not-allowed" : "pointer", opacity: tur === "ayet" ? 0.55 : 1 }}>
-          <ListMusic size={16} color={cl.acik && tur !== "ayet" ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
-            Çalma listesi
-            <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
-              {tur === "ayet" ? "Sûre ya da cüz kipinde kullanılabilir"
-                : cl.acik ? `${tur === "cuz" ? "Cüzlere" : "Sûrelere"} dokunarak listeye eklenebilir; liste sırayla çalar`
-                  : `Birden fazla ${tur === "cuz" ? "cüz" : "sûre"} seçilip sırayla dinlenebilir`}
-            </span>
-          </span>
-          <IosSwitch acik={cl.acik && tur !== "ayet"} theme={theme} boyut={0.72} />
-        </div>
-      </div>
-    </>
-  )
   const bolumIcerik = {
     calan: calan ? B_calan : null,
-    liste: B_liste,
+    liste: cl.acik && lt && liste.durum === "hazir" ? B_liste : null,
     kari: B_kari,
     kisimlar: B_kisimlar,
     kalan: !calan && son ? B_kalan : null,

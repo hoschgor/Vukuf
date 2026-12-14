@@ -539,11 +539,13 @@ function parcaVarMi(kari, tur) {
    "vukuf-kuran-dinle-calma-listesi" = { acik, sure: { parcalar, kalan }, cuz: { parcalar, kalan } }
    Sûre ve cüz için ayrı liste. Sıra: seçilenler (seçiliş sırasıyla) + `kalan` açıksa listede
    olmayan bütün parçalar doğal sırayla. Liste açıkken çalan parça listedeyse bitince
-   listedeki sıradaki (kayıtta olan) parça çalar; liste bitince durur. */
+   listedeki sıradaki (kayıtta olan) parça çalar; liste bitince durur.
+   (14 Aralık 2026) `dongu`: liste bitince başa dönülür. `rastgele`: liste karışık sırayla çalar;
+   döngüde her turda yeniden karıştırılır. İkisi de kapalıysa liste bir kez çalıp durur. */
 const CALMA_LISTESI_ANAHTAR = "vukuf-kuran-dinle-calma-listesi"
-const LISTE_BOS = { acik: false, sure: { parcalar: [], kalan: false }, cuz: { parcalar: [], kalan: false } }
+const LISTE_BOS = { acik: false, sure: { parcalar: [], kalan: false, dongu: false, rastgele: false }, cuz: { parcalar: [], kalan: false, dongu: false, rastgele: false } }
 function listeDuzelt(v) {
-  const t = (x) => ({ parcalar: Array.isArray(x?.parcalar) ? x.parcalar.filter(n => Number.isInteger(n) || n === "dua") : [], kalan: !!x?.kalan })
+  const t = (x) => ({ parcalar: Array.isArray(x?.parcalar) ? x.parcalar.filter(n => Number.isInteger(n) || n === "dua") : [], kalan: !!x?.kalan, dongu: !!x?.dongu, rastgele: !!x?.rastgele })
   return { acik: !!v?.acik, sure: t(v?.sure), cuz: t(v?.cuz) }
 }
 let calmaListesi = (() => { try { return listeDuzelt(JSON.parse(localStorage.getItem(CALMA_LISTESI_ANAHTAR) || "null") || LISTE_BOS) } catch { return LISTE_BOS } })()
@@ -566,14 +568,49 @@ export function listeSirasi(tur, l = calmaListesi) {
   }
   return sira
 }
-// Çalan parça listedeyse listedeki komşu (kayıtta olan); liste dışıysa undefined
+// Rastgele kipte karışık sıra bellekte tutulur; liste değişince ya da çalan parça sırada yoksa
+// çalan parça başa alınarak yeniden karıştırılır.
+let karisik = { imza: "", sira: [] }
+function karistir(dizi, bas) {
+  const a = dizi.filter(n => n !== bas)
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
+  return bas !== undefined && dizi.includes(bas) ? [bas, ...a] : a
+}
+function calisSirasi(tur, no) {
+  const sira = listeSirasi(tur)
+  if (!calmaListesi[tur]?.rastgele) return sira
+  const imza = tur + ":" + sira.join(",")
+  if (karisik.imza !== imza || !karisik.sira.includes(no)) karisik = { imza, sira: karistir(sira, no) }
+  return karisik.sira
+}
+/** "Listeyi çal" için ilk parça: rastgele kipte seçililerden rastgele biri */
+export function listeIlki(tur, varMi) {
+  const sira = listeSirasi(tur).filter(varMi)
+  if (!sira.length) return undefined
+  if (!calmaListesi[tur]?.rastgele) return sira[0]
+  return sira[Math.floor(Math.random() * sira.length)]
+}
+// Çalan parça listedeyse listedeki komşu (kayıtta olan); liste dışıysa undefined.
+// Döngü açıksa uçtan öbür uca geçilir (rastgelede yeni tur yeniden karıştırılır).
 function listeKomsusu(kari, tur, no, yon) {
   if (!calmaListesi.acik || tur === "ayet") return undefined
-  const sira = listeSirasi(tur)
+  let sira = calisSirasi(tur, no)
   const i = sira.indexOf(no)
   if (i < 0) return undefined
   const varMi = parcaVarMi(kari, tur)
   for (let j = i + yon; j >= 0 && j < sira.length; j += yon) if (varMi(sira[j])) return sira[j]
+  if (!calmaListesi[tur]?.dongu) return null
+  if (calmaListesi[tur].rastgele && yon > 0 && sira.length > 1) {
+    // Yeni tur: aynı parça arka arkaya gelmesin diye sona alınır
+    const yeni = karistir(sira, undefined)
+    if (yeni[0] === no) yeni.push(yeni.shift())
+    karisik = { imza: karisik.imza, sira: yeni }
+    sira = yeni
+    for (const n of sira) if (n !== no && varMi(n)) return n
+    return varMi(no) ? no : null
+  }
+  const bas = yon > 0 ? 0 : sira.length - 1
+  for (let k = 0, j = bas; k < sira.length; k++, j += yon) if (varMi(sira[j])) return sira[j]
   return null
 }
 

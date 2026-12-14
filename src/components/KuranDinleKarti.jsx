@@ -17,7 +17,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, ChevronUp, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Trash2, Hourglass, Settings2, Bookmark } from "lucide-react"
+import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, ChevronUp, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, Hourglass, Settings2, Bookmark } from "lucide-react"
 import { DndContext, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core"
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, rectSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
@@ -31,7 +31,7 @@ import {
   useDinleGecmisi, gecmisSil, gecmisTemizle, useSaklananlar, saklananEkle, saklananSil,
   useEkKariler, ekKariEkle, ekKariSil, way2Dizin, way2Ara, rivayetAdi, sureAra,
   useKariDuzen, kariDuzenYaz, kariGizleDegis, kariSirala,
-  useCalmaListesi, calmaListesiYaz, listeSirasi,
+  useCalmaListesi, calmaListesiYaz, listeSirasi, listeIlki,
 } from "../data/kuranDinle"
 import PaylasimPenceresi from "./PaylasimPenceresi"
 import { OncekiSimgesi, SonrakiSimgesi, OnSaniyeSimgesi, DurdurSimgesi, AmblemDugmesi } from "./CerceveliSimge"
@@ -554,6 +554,53 @@ export default function KuranDinleKarti({ theme }) {
   return (
     <div ref={kartRef} style={{ scrollMarginTop: "70px" }}>
     <Kart theme={theme} Ikon={Headphones} sus="rahle" baslik="Kur'an Dinle" alt="Hafızlardan cüz, sûre ve âyet kayıtları" bolum={bolum} ozet={ozet}>
+      {/* ÇALAN — kartın en üstünde; çalarken denetimler kâri ve kısım seçiminin üstünde kalsın diye (14 Aralık 2026) */}
+      {/* ÇALAR — küçük hapın görünümü (12 Kasım 2026 — devamlı oynatmadaki düğme dili Ekstralar'da da): kesik çizgili kapsül, rahle amblemi (çalarken dalgalar
+          atar), vurgu renkli yuvarlak oynat/duraklat, yanında yuvarlak sade düğmeler. */}
+      {calan && (
+        <div style={{
+          marginBottom: "12px", padding: "5px 5px 8px", borderRadius: "22px",
+          border: `1.5px dashed ${ac}`, background: `linear-gradient(90deg, ${ac}12, ${theme.surface} 45%)`, backgroundColor: theme.surface,
+          display: "flex", flexDirection: "column", gap: "6px",
+        }}>
+          <style>{DINLE_HAP_CSS}</style>
+          <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            {/* Baştaki amblem oynat/duraklat; önceki/sonraki yıldız çerçeveli, kapatma "tamamen durdur"
+                (15 Kasım 2026 — Kur'ân oynatıcısıyla aynı dil; components/CerceveliSimge.jsx) */}
+            <AmblemDugmesi calar={durum === "caliyor"} yukleniyor={durum === "yukleniyor"} ac={ac} etiket="Kur'an Dinle"
+              onClick={() => (calarDurum ? dinle.duraklat() : dinle.devam())}>
+              {({ isaret }) => <DinleAmblemi ac={ac} zemin={theme.surface} calar={durum === "caliyor"} boy={40} isaret={isaret} />}
+            </AmblemDugmesi>
+            <div style={{ flex: 1, minWidth: 0, padding: "0 4px" }}>
+              <div style={{ fontSize: "14px", fontWeight: 600, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {parcaAdi(calan.tur, calan.parca, calan.ayet)}
+              </div>
+              <div style={{ fontSize: "11.5px", color: durum === "hata" ? "#c0392b" : theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {durum === "hata" ? "Kayıt açılamadı · amblemle yeniden denenebilir"
+                  : durum === "bitti" ? `${kariBul(calan.kariId)?.ad} · bitti`
+                  : `${kariBul(calan.kariId)?.ad}${calan.tur === "ayet" && calan.ayet > 0 ? ` · ${calan.ayet} / ${AYET_SAYILARI[calan.parca - 1]}` : ""}`}
+              </div>
+            </div>
+            <button onClick={() => dinle.atla(-1)} aria-label="Önceki" title="Önceki" style={yuvarlak(false)}><OncekiSimgesi ac={ac} /></button>
+            <button onClick={() => dinle.atla(1)} aria-label="Sonraki" title="Sonraki" style={yuvarlak(false)}><SonrakiSimgesi ac={ac} /></button>
+            {/* Fazlalık düğmeler okla (15 Kasım 2026): ±10 sn, ses, paylaş */}
+            <button onClick={() => setEkAcik(v => !v)} aria-expanded={ekAcik} aria-label={ekAcik ? "Diğer düğmeleri gizle" : "Diğer düğmeler"} title={ekAcik ? "Diğer düğmeleri gizle" : "Diğer düğmeler"}
+              style={{ ...yuvarlak(false), width: "26px", color: ekAcik ? ac : theme.textSecondary }}>
+              <ChevronLeft size={16} style={{ transition: "transform .2s", transform: ekAcik ? "rotate(-90deg)" : "none" }} />
+            </button>
+            <button onClick={() => dinle.kapat()} aria-label="Durdur ve kapat" title="Durdur ve kapat" style={yuvarlak(false)}><DurdurSimgesi ac={ac} /></button>
+          </div>
+          {ekAcik && (
+            <CalarEkleri theme={theme} dinle={dinle} stil={yuvarlak(false)}
+              onPaylas={(zaman) => setPaylasVeri({
+                tip: "dinle", kariId: calan.kariId, kariAd: kariBul(calan.kariId)?.ad || "",
+                tur: calan.tur, parca: calan.parca, ayet: calan.ayet, zaman,
+              })} />
+          )}
+          {calan.tur !== "ayet" && <div style={{ padding: "0 8px" }}><Ilerleme theme={theme} dinle={dinle} /></div>}
+        </div>
+      )}
+
       {/* KÂRİ (14 Kasım 2026) — sağda: çekmece (aç/kapat), arama, düzenle. Kayıtlı ve aramadan
           eklenen kâriler TEK listede; düzenleme kipinde sürüklenerek sıralanır, gözle gizlenir,
           eklenenler × ile çıkarılır. Çekmece kapalıyken yalnız seçili kâri görünür. */}
@@ -788,12 +835,24 @@ export default function KuranDinleKarti({ theme }) {
         </>
       )}
 
-      {/* ÇALMA LİSTESİ PANELİ — listenin altında: seçilenler, "Kalanını sıraya göre ekle", çal, temizle */}
+      {/* ÇALMA LİSTESİ PANELİ — listenin altında: seçilenler, "Kalanını sıraya göre ekle", Döngü, Rastgele, çal, temizle */}
       {cl.acik && lt && liste.durum === "hazir" && (() => {
         const ad = (n) => (tur === "cuz" ? (n === "dua" ? "Hatim duası" : `${n}. Cüz`) : sureAdi(n))
         const sirasi = listeSirasi(tur, cl)
         const varMi = (n) => liste.parcalar.some(p => p.no === n && p.var)
         const ilk = sirasi.find(varMi)
+        // Döngü / Rastgele: açıkken Kalanını sıraya göre ekle düğmesi gibi çerçeveli ve vurgulu
+        const secmeli = (acik, simge, yazi, ipucu, onClick) => (
+          <button onClick={onClick} aria-pressed={acik} title={ipucu}
+            style={{
+              flex: "0 0 auto", display: "flex", alignItems: "center", justifyContent: "center", gap: "5px",
+              padding: "7px 10px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: 600,
+              border: `1.5px solid ${acik ? ac : theme.border}`, background: acik ? `${ac}22` : "transparent",
+              color: acik ? ac : theme.text, boxShadow: acik ? `0 0 0 3px ${ac}33` : "none",
+            }}>
+            {simge} {yazi}
+          </button>
+        )
         const kalanSayi = sirasi.length - lt.parcalar.length
         return (
           <div style={{ marginTop: "10px", padding: "8px 10px", borderRadius: "12px", border: `1px solid ${ac}66`, background: `${ac}0a` }}>
@@ -811,7 +870,7 @@ export default function KuranDinleKarti({ theme }) {
 @media (prefers-reduced-motion: reduce) { .vk-cl-ipucu { animation: none } }`}</style>
               </span>
               {lt.parcalar.length > 0 && (
-                <button onClick={() => calmaListesiYaz({ [tur]: { parcalar: [], kalan: false } })} title="Listeyi temizle" aria-label="Listeyi temizle"
+                <button onClick={() => calmaListesiYaz({ [tur]: { ...lt, parcalar: [], kalan: false } })} title="Listeyi temizle" aria-label="Listeyi temizle"
                   style={{ display: "flex", padding: "4px", background: "none", border: "none", cursor: "pointer", color: theme.textSecondary }}>
                   <Trash2 size={14} />
                 </button>
@@ -861,7 +920,13 @@ export default function KuranDinleKarti({ theme }) {
                 }}>
                 {lt.kalan ? <Check size={14} /> : <ListPlus size={14} />} Kalanını sıraya göre ekle
               </button>
-              <button disabled={!ilk} onClick={() => ilk !== undefined && dinle && dinle.baslat({ kariId: kari.id, tur, parca: ilk })}
+              {secmeli(lt.dongu, <Repeat size={14} />, "Döngü",
+                lt.dongu ? "Liste bitince baştan çalmaya devam eder" : "Açılırsa liste bitince başa dönülür; kapalıyken liste bir kez çalıp durur",
+                () => calmaListesiYaz({ [tur]: { ...lt, dongu: !lt.dongu } }))}
+              {secmeli(lt.rastgele, <Shuffle size={14} />, "Rastgele",
+                lt.rastgele ? "Listedeki parçalar karışık sırayla çalar" : "Açılırsa listedeki parçalar karışık sırayla çalar",
+                () => calmaListesiYaz({ [tur]: { ...lt, rastgele: !lt.rastgele } }))}
+              <button disabled={!ilk} onClick={() => { const n = listeIlki(tur, varMi); if (n !== undefined && dinle) dinle.baslat({ kariId: kari.id, tur, parca: n }) }}
                 style={{ ...dugmeStil(theme, true), flex: "0 0 auto", padding: "7px 12px", fontSize: "12px", opacity: ilk !== undefined ? 1 : 0.5, cursor: ilk !== undefined ? "pointer" : "not-allowed" }}>
                 <Play size={13} /> Listeyi çal
               </button>
@@ -889,53 +954,6 @@ export default function KuranDinleKarti({ theme }) {
       )}
       {!calan && son && sonSecim && (
         <div style={{ padding: "0 10px" }}><SaklaSecimi g={son} theme={theme} kapat={() => setSonSecim(null)} /></div>
-      )}
-
-      {/* ÇALAN */}
-      {/* ÇALAR — küçük hapın görünümü (12 Kasım 2026 — devamlı oynatmadaki düğme dili Ekstralar'da da): kesik çizgili kapsül, rahle amblemi (çalarken dalgalar
-          atar), vurgu renkli yuvarlak oynat/duraklat, yanında yuvarlak sade düğmeler. */}
-      {calan && (
-        <div style={{
-          marginTop: "12px", padding: "5px 5px 8px", borderRadius: "22px",
-          border: `1.5px dashed ${ac}`, background: `linear-gradient(90deg, ${ac}12, ${theme.surface} 45%)`, backgroundColor: theme.surface,
-          display: "flex", flexDirection: "column", gap: "6px",
-        }}>
-          <style>{DINLE_HAP_CSS}</style>
-          <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-            {/* Baştaki amblem oynat/duraklat; önceki/sonraki yıldız çerçeveli, kapatma "tamamen durdur"
-                (15 Kasım 2026 — Kur'ân oynatıcısıyla aynı dil; components/CerceveliSimge.jsx) */}
-            <AmblemDugmesi calar={durum === "caliyor"} yukleniyor={durum === "yukleniyor"} ac={ac} etiket="Kur'an Dinle"
-              onClick={() => (calarDurum ? dinle.duraklat() : dinle.devam())}>
-              {({ isaret }) => <DinleAmblemi ac={ac} zemin={theme.surface} calar={durum === "caliyor"} boy={40} isaret={isaret} />}
-            </AmblemDugmesi>
-            <div style={{ flex: 1, minWidth: 0, padding: "0 4px" }}>
-              <div style={{ fontSize: "14px", fontWeight: 600, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {parcaAdi(calan.tur, calan.parca, calan.ayet)}
-              </div>
-              <div style={{ fontSize: "11.5px", color: durum === "hata" ? "#c0392b" : theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {durum === "hata" ? "Kayıt açılamadı · amblemle yeniden denenebilir"
-                  : durum === "bitti" ? `${kariBul(calan.kariId)?.ad} · bitti`
-                  : `${kariBul(calan.kariId)?.ad}${calan.tur === "ayet" && calan.ayet > 0 ? ` · ${calan.ayet} / ${AYET_SAYILARI[calan.parca - 1]}` : ""}`}
-              </div>
-            </div>
-            <button onClick={() => dinle.atla(-1)} aria-label="Önceki" title="Önceki" style={yuvarlak(false)}><OncekiSimgesi ac={ac} /></button>
-            <button onClick={() => dinle.atla(1)} aria-label="Sonraki" title="Sonraki" style={yuvarlak(false)}><SonrakiSimgesi ac={ac} /></button>
-            {/* Fazlalık düğmeler okla (15 Kasım 2026): ±10 sn, ses, paylaş */}
-            <button onClick={() => setEkAcik(v => !v)} aria-expanded={ekAcik} aria-label={ekAcik ? "Diğer düğmeleri gizle" : "Diğer düğmeler"} title={ekAcik ? "Diğer düğmeleri gizle" : "Diğer düğmeler"}
-              style={{ ...yuvarlak(false), width: "26px", color: ekAcik ? ac : theme.textSecondary }}>
-              <ChevronLeft size={16} style={{ transition: "transform .2s", transform: ekAcik ? "rotate(-90deg)" : "none" }} />
-            </button>
-            <button onClick={() => dinle.kapat()} aria-label="Durdur ve kapat" title="Durdur ve kapat" style={yuvarlak(false)}><DurdurSimgesi ac={ac} /></button>
-          </div>
-          {ekAcik && (
-            <CalarEkleri theme={theme} dinle={dinle} stil={yuvarlak(false)}
-              onPaylas={(zaman) => setPaylasVeri({
-                tip: "dinle", kariId: calan.kariId, kariAd: kariBul(calan.kariId)?.ad || "",
-                tur: calan.tur, parca: calan.parca, ayet: calan.ayet, zaman,
-              })} />
-          )}
-          {calan.tur !== "ayet" && <div style={{ padding: "0 8px" }}><Ilerleme theme={theme} dinle={dinle} /></div>}
-        </div>
       )}
 
       <SonDinlenenler theme={theme} satirlar={cekmeceSatirlari} sakliler={sakliler} onDevam={devamEt} onSakliCal={sakliCal} />

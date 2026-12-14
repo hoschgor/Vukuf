@@ -1313,6 +1313,19 @@ function aralikEkle(liste, a, b) {
   }
   return sonuc
 }
+// Fihrist kayıtları sayfaya göre sıralı (kısım bilgisi için; dizi başına bir kez)
+const KISIM_ONBELLEK = new WeakMap()
+function kisimSiralaOnbellekli(icindekiler) {
+  if (!Array.isArray(icindekiler)) return []
+  let l = KISIM_ONBELLEK.get(icindekiler)
+  if (!l) {
+    l = icindekiler.map((b, i) => ({ b, i, s: Number(b && b.sayfa) }))
+      .filter(x => x.b && Number.isFinite(x.s) && x.s > 0)
+      .sort((x, y) => x.s - y.s || x.i - y.i)
+    KISIM_ONBELLEK.set(icindekiler, l)
+  }
+  return l
+}
 // Açılan eser metni oturum boyunca bellekte (aynı esere dönüşte yeniden indirilip ayrıştırılmaz)
 const METIN_BELLEK = new Map()
 // Risale kategorisindeki eserler (kendi lügati ve eşlemeli anlamlarıyla)
@@ -1399,7 +1412,7 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
         }}
       >
         <span style={{ fontFamily: secili?.style }}>{secili ? secili.label : "—"}</span>
-        <ChevronDown size={13} color={theme.textSecondary} style={{ transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "none" }} />
+        <ChevronDown size={13} color={acik ? theme.accent : theme.textSecondary} style={{ transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "none" }} />
       </button>
 
       {acik && (
@@ -2369,8 +2382,7 @@ useEffect(() => {
     capa = null
     if (donmeTetikRef.current) donmeTetikRef.current()
   }
-  // ELLE KAYDIRMA SÜRERKEN (parmak basılı ya da fırlatma sürüyor) iOS'ta scrollTop yazmak
-  // fırlatmayı anında durduruyor; bu sırada yalnız büyük kaymalar telafi edilir.
+  // ELLE KAYDIRMA SÜRERKEN (parmak basılı ya da fırlatma sürüyor) scrollTop yazılmaz (capaTut notu).
   let parmak = false, sonElle = 0, sonOlay = 0
   const ellePB = () => { parmak = true; sonElle = performance.now() }
   const elleBitti = () => { parmak = false; sonElle = performance.now() }
@@ -2431,8 +2443,10 @@ useEffect(() => {
         const beklenen = c.top - (el.scrollTop - c.st)   // arada kaydırma olduysa o pay düşülür
         let ust = sat.getBoundingClientRect().top
         const fark = ust - beklenen
-        // 1,5 px altı ölçüm gürültüsü; elle kaydırma sürerken 40 px altı kayma fırlatmayı kesmesin
-        if (Math.abs(fark) > (elleKayiyor() ? 40 : 1.5)) { hafifKendiRef.current = performance.now(); el.scrollTop += fark; ust = sat.getBoundingClientRect().top }
+        // 1,5 px altı ölçüm gürültüsü. Elle kaydırma (parmak ya da fırlatma) sürerken HİÇ yazılmaz
+        // (14 Aralık 2026): iOS fırlatmayı arayüz tarafında sürdürürken scrollTop yazımı okunan
+        // değere yansımıyor; her olayda aynı fark yeniden eklenip okunan yer sayfalarca atlıyordu.
+        if (Math.abs(fark) > 1.5 && !elleKayiyor()) { hafifKendiRef.current = performance.now(); el.scrollTop += fark; ust = sat.getBoundingClientRect().top }
         const r = el.getBoundingClientRect()
         if (ust > r.top + r.height * 0.08 && ust < r.top + r.height * 0.75) {
           capa = { el: sat, anahtar: c.anahtar, top: ust, st: el.scrollTop }
@@ -2599,6 +2613,14 @@ useEffect(() => {
 // yoksa son okuma konumuna dön. (yalnız bir kez, kitap yüklendikten sonra)
 useEffect(() => {
   if (yukleniyor || !kitapMetni.length || konumYuklendiRef.current) return
+  /* AÇILIŞ ÖRTÜSÜ HİZALAMA BİTİNCE KALKAR (14 Aralık 2026): dışarıdan (Kayıtlar, Arama, Geçmiş,
+     paylaşım) gelince örtü hemen kalktığı için sayfalar yerleşirken okunan yerin sayfalarca
+     gezdiği görülüyor, bu sırada kaydırınca da atlıyordu. Artık örtü hedef oturunca kalkar
+     (en geç 2,5 sn). */
+  let gosterildi = false
+  const acilistaGoster = () => { if (!gosterildi) { gosterildi = true; okumayiGoster() } }
+  const yedek = setTimeout(acilistaGoster, 2500)
+  void yedek
 
   // 1) Arama hedefi (Arama.jsx'ten): kullanıcıya göstermeden o sonuca git
   let aramaHedef = null
@@ -2619,10 +2641,12 @@ useEffect(() => {
     setTimeout(() => {
       elemanaGit(sn,
         () => document.querySelector(`[data-satir="${sn}-${aramaHedef.satirIdx}"]`),
-        0, false, (el) => aramaVurgula(sn, el,
-          aramaHedef.genislet ? cumleyeGenislet(el, aramaHedef.aranan) : aramaHedef.aranan,
-          true, false, null, paylasimdan ? 8000 : 3600))
-      okumayiGoster()   // hizalama oturdu → açılış örtüsü solar
+        0, false, (el) => {
+          aramaVurgula(sn, el,
+            aramaHedef.genislet ? cumleyeGenislet(el, aramaHedef.aranan) : aramaHedef.aranan,
+            true, false, null, paylasimdan ? 8000 : 3600)
+          acilistaGoster()   // hizalama oturdu → açılış örtüsü solar
+        })
     }, 200)
     return
   }
@@ -2643,9 +2667,8 @@ useEffect(() => {
     maxSayfaGuncelle(sn)
     setTimeout(() => {
       const el = scrollRef.current
-      if (gecmisHedef.merkez && el) sayfayaGit(sn, gecmisHedef.oran || 0, 0, el.clientHeight / 2)
-      else sayfayaGit(sn, gecmisHedef.oran || 0)
-      okumayiGoster()
+      if (gecmisHedef.merkez && el) sayfayaGit(sn, gecmisHedef.oran || 0, 0, el.clientHeight / 2, acilistaGoster)
+      else sayfayaGit(sn, gecmisHedef.oran || 0, 0, null, acilistaGoster)
     }, 160)
     return
   }
@@ -2661,8 +2684,7 @@ useEffect(() => {
     setTimeout(() => {
       elemanaGit(sn,
         () => document.querySelector(`[data-satir="${donusOdak.satirKey}"]`),
-        0, false, (el) => aramaVurgula(sn, el, "", true, true))   // satırın tamamını işaretle (Arapça bölüm dahil)
-      okumayiGoster()
+        0, false, (el) => { aramaVurgula(sn, el, "", true, true); acilistaGoster() })   // satırın tamamını işaretle (Arapça bölüm dahil)
     }, 240)
     return
   }
@@ -2674,7 +2696,7 @@ useEffect(() => {
   if (kayitli && kayitli.sayfa > 1 || (kayitli && kayitli.oran > 0.02)) {
     const hedef = Math.min(Math.max(1, kayitli.sayfa || 1), kitapMetni.length)
     maxSayfaGuncelle(hedef)   // üstteki sayfalar hafif render → yukarı kaydırma sıçramaz
-    setTimeout(() => { sayfayaGit(hedef, kayitli.oran || 0); okumayiGoster() }, 160)
+    setTimeout(() => sayfayaGit(hedef, kayitli.oran || 0, 0, null, acilistaGoster), 160)
   } else {
     okumayiGoster()   // hedef yok (baştan) → hemen aç
   }
@@ -3236,7 +3258,7 @@ useOkumaGecmisi({
   },
 })
 
-function sayfayaGit(sayfaNo, oran = 0, ekstra = 0, mutlakPay = null) {
+function sayfayaGit(sayfaNo, oran = 0, ekstra = 0, mutlakPay = null, onSettle = null) {
   setSayfaGitAcik(false)
   setSayfaGitInput("")
   const el = scrollRef.current
@@ -3251,7 +3273,7 @@ function sayfayaGit(sayfaNo, oran = 0, ekstra = 0, mutlakPay = null) {
   }
   setMevcutSayfa(sayfaNo)
   maxSayfaGuncelle(sayfaNo)
-  frenKaydir(hedefTop, null, yeniGezinme())
+  frenKaydir(hedefTop, onSettle, yeniGezinme())
 }
 
 // Bir DOM elemanına tam git (başlık/vurgu). cizgi=false ise odak çizgisi çizilmez.
@@ -3698,12 +3720,17 @@ const gorunurMu = (key) => (ogeGorunur[key] !== false) && !(sadeMode && ogeSade[
 const bIkon = (n) => Math.round(n * barOlcegi)
 
 // Mevcut sayfadaki kısım yolu (ana/alt başlık zinciri) — hook değil, düz hesap
+// (14 Aralık 2026) Fihristi sayfa sırasında olmayan ya da sayfası yazıyla/boş verilmiş eserde kısım
+// bilgisinin hiç görünmemesi durumu ile karşılaştık: ilk sıradışı kayıtta döngü bitiyordu. Artık
+// kayıtlar bir kez sayfaya göre (eşitlikte fihristteki sırayla) diziliyor, sayfasız kayıtlar atlanıyor.
+// (Bu noktada erken dönüşler var; kanca yerine fihrist dizisine bağlı önbellek)
+const kisimSirali = kisimSiralaOnbellekli(icindekiler)
 const mevcutKisimYolu = (() => {
-  if (!icindekiler || !icindekiler.length) return []
+  if (!kisimSirali.length) return []
   const path = []
-  for (const b of icindekiler) {
-    if (b.sayfa > mevcutSayfa) break
-    const sv = b.seviye || 1
+  for (const { b, s } of kisimSirali) {
+    if (s > mevcutSayfa) break
+    const sv = Math.max(1, Number(b.seviye) || 1)
     path[sv] = b
     path.length = sv + 1
   }

@@ -647,7 +647,7 @@ export default function Gecmis() {
                   <span style={{ fontSize: "12px", color: theme.textSecondary, whiteSpace: "nowrap" }}>
                     Bugün <b style={{ color: ac, fontVariantNumeric: "tabular-nums" }}>{ozetMetni(donemSonuclari.bugun.toplam, donemSonuclari.bugun.sure)}</b>
                   </span>
-                  <ChevronDown size={16} color={theme.textSecondary} style={{
+                  <ChevronDown size={16} color={sayfalarAcik ? ac : theme.textSecondary} style={{
                     flexShrink: 0, transition: "transform 0.2s", transform: sayfalarAcik ? "rotate(180deg)" : "none",
                   }} />
                 </button>
@@ -698,7 +698,7 @@ export default function Gecmis() {
                               <Ikon size={14} color={ac} style={{ flexShrink: 0 }} />
                               <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.baslik}</span>
                               <span style={{ flexShrink: 0, fontWeight: 600, color: theme.textSecondary, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{ozetMetni(v.sayi, v.sure)}</span>
-                              <ChevronDown size={14} color={theme.textSecondary} style={{
+                              <ChevronDown size={14} color={acikMi ? ac : theme.textSecondary} style={{
                                 flexShrink: 0, transition: "transform 0.2s", transform: acikMi ? "rotate(180deg)" : "none",
                               }} />
                             </button>
@@ -796,7 +796,7 @@ export default function Gecmis() {
                   border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
                   fontSize: "11.5px", fontWeight: 600, color: ac,
                 }}>
-                  <ChevronDown size={13} style={{ transform: hepsiAcik ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+                  <ChevronDown size={13} style={{ transform: hepsiAcik ? "rotate(180deg)" : "none", transition: "transform .2s", ...(hepsiAcik ? { color: ac } : null) }} />
                   {hepsiAcik ? "Tümünü kapat" : "Tümünü aç"}
                 </button>
               </div>

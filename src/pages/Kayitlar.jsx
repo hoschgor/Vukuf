@@ -201,7 +201,7 @@ export default function Kayitlar() {
                       {g.alt && <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary }}>{g.alt}</span>}
                     </span>
                     <span style={{ fontSize: "11.5px", color: theme.textSecondary, flexShrink: 0 }}>{g.ogeler.length}</span>
-                    <ChevronRight size={15} color={theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(90deg)" : "none" }} />
+                    <ChevronRight size={15} color={acik ? theme.accent : theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(90deg)" : "none" }} />
                   </button>
                   {acik && g.ogeler.map((o, i) => {
                     const OIkon = ikon(o)

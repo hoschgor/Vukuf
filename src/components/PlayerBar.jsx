@@ -785,7 +785,7 @@ export default function PlayerBar({
             color: theme.textSecondary, touchAction: "manipulation",
           }}
         >
-          <ChevronRight size={isMobile ? 15 : 16} style={{ transition: "transform .28s ease", transform: ekAcik ? "rotate(180deg)" : "none" }} />
+          <ChevronRight size={isMobile ? 15 : 16} style={{ transition: "transform .28s ease", transform: ekAcik ? "rotate(180deg)" : "none", ...(ekAcik ? { color: theme.accent } : null) }} />
           {!ekAcik && (odakDurum !== "kapali" || ceviriAktif || izlemeAktif) && (
             <span aria-hidden="true" style={{ position: "absolute", top: "4px", right: "1px", width: "5px", height: "5px", borderRadius: "50%", background: theme.accent }} />
           )}

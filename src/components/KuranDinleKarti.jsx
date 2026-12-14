@@ -181,7 +181,7 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
           Son dinlenenler
           <span style={{ fontWeight: 400, color: theme.textSecondary }}> · {satirlar.length}{sakliler.length ? ` (${sakliler.length} saklı)` : ""}</span>
         </span>
-        <ChevronDown size={16} color={theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(180deg)" : "none" }} />
+        <ChevronDown size={16} color={acik ? ac : theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(180deg)" : "none" }} />
       </button>
       {acik && (
         <div style={{ padding: "0 10px 6px" }}>
@@ -956,7 +956,7 @@ export default function KuranDinleKarti({ theme }) {
               </span>
             )}
           </span>
-          <ChevronDown size={16} color={theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: ayarlarAcik ? "rotate(180deg)" : "none" }} />
+          <ChevronDown size={16} color={ayarlarAcik ? ac : theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: ayarlarAcik ? "rotate(180deg)" : "none" }} />
         </button>
         {ayarlarAcik && <div style={{ padding: "0 10px 4px" }}>
         {/* İlerleme görünümü: başka sayfadaki hapta çizgi, küçük hâlde halka */}

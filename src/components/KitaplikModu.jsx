@@ -306,7 +306,7 @@ export function EserSecici({ theme, secim, onDegis, kategoriler = TUM_KATEGORILE
                       width: "38px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                       borderRadius: "4px", border: `1px solid ${p.oyma}`, background: "transparent", cursor: "pointer", color: "#f3e6c8",
                     }}>
-                    <ChevronDown size={16} style={{ transition: "transform 0.2s", transform: acikMi ? "rotate(180deg)" : "none" }} />
+                    <ChevronDown size={16} style={{ transition: "transform 0.2s", transform: acikMi ? "rotate(180deg)" : "none", ...(acikMi ? { color: theme.accent } : null) }} />
                   </button>
                 )}
               </div>

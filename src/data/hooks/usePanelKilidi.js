@@ -10,8 +10,11 @@ import { useEffect } from "react"
 // yerine AÇIK OLAN PANEL küçük bir sarsıntı yapıp "burası kaymıyor" desin.
 //
 // Nasıl çalışır:
-//  • Belge düzeyinde tek bir touchmove dinleyicisi kurulur (passive: false).
-//  • DOM'da açık panel yoksa hiçbir şey yapılmaz → normal okuma kaydırması bozulmaz.
+//  • Belge düzeyinde tek bir touchmove dinleyicisi kurulur (passive: false) — YALNIZ DOM'da
+//    açık bir panel varken (14 Aralık 2026). Belgede beklemeyen (passive: false) bir touchmove
+//    dinleyicisi varken iOS her parmak hareketinde ana iş parçacığını beklemek zorunda kalıyor;
+//    sayfalar çizilirken kaydırma parmak durmaya yaklaşınca başlıyordu ("kasıyor" durumu).
+//    Panel varlığı DOM değişimlerinden (kare başına bir kez) izlenir.
 //  • Panel varsa: dokunulan yerin PANEL İÇİNDEKİ kaydırılabilir bir kutusu varsa
 //    (ör. uzun ayar listesi) dokunmaya karışılmaz; yoksa olay iptal edilir (arka sayfa
 //    kımıldamaz) ve panel(ler) kısa bir sarsıntı animasyonu oynatır.
@@ -84,7 +87,22 @@ export default function usePanelKilidi() {
       if (e.cancelable) e.preventDefault()               // arka sayfa HİÇ kımıldamasın
       sars(paneller)
     }
-    document.addEventListener("touchmove", dokunHareket, { passive: false })
-    return () => document.removeEventListener("touchmove", dokunHareket)
+    let bagli = false, bekliyor = false
+    const guncelle = () => {
+      bekliyor = false
+      const var_ = !!document.querySelector(PANEL_SECICI)
+      if (var_ && !bagli) { document.addEventListener("touchmove", dokunHareket, { passive: false }); bagli = true }
+      else if (!var_ && bagli) { document.removeEventListener("touchmove", dokunHareket); bagli = false }
+    }
+    let mo = null
+    try {
+      mo = new MutationObserver(() => { if (!bekliyor) { bekliyor = true; requestAnimationFrame(guncelle) } })
+      mo.observe(document.body, { childList: true, subtree: true })
+    } catch { /* yoksay */ }
+    guncelle()
+    return () => {
+      try { mo && mo.disconnect() } catch { /* yoksay */ }
+      if (bagli) document.removeEventListener("touchmove", dokunHareket)
+    }
   }, [])
 }

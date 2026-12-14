@@ -270,7 +270,7 @@ function NamazVakitleri({ theme }) {
                 color: islevlerAcik ? theme.accent : theme.text, fontFamily: "inherit", fontSize: "13px", fontWeight: 600, cursor: "pointer",
               }}>
               İşlevler
-              <ChevronRight size={15} style={{ transition: "transform .2s ease", transform: islevlerAcik ? "rotate(90deg)" : "none" }} />
+              <ChevronRight size={15} style={{ transition: "transform .2s ease", transform: islevlerAcik ? "rotate(90deg)" : "none", ...(islevlerAcik ? { color: theme.accent } : null) }} />
             </button>
             {islevlerAcik && (
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center", marginTop: "10px" }}>

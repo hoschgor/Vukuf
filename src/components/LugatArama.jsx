@@ -273,8 +273,8 @@ export default function LugatArama({ acik, kapat, theme, isMobile, olcek = 1, lu
                   {kavramVar && (
                     <span style={{ fontSize: f(10.5), color: theme.textSecondary, border: `1px solid ${theme.border}`, borderRadius: "999px", padding: "0 7px" }}>kavram</span>
                   )}
-                  <ChevronDown size={14} color={theme.textSecondary}
-                    style={{ flexShrink: 0, opacity: 0.6, transform: acikMi ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+                  <ChevronDown size={14} color={acikMi ? theme.accent : theme.textSecondary}
+                    style={{ flexShrink: 0, opacity: acikMi ? 1 : 0.6, transform: acikMi ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
                 </div>
                 <div style={{
                   marginTop: "3px", color: theme.text, opacity: 0.82, fontSize: f(14.5), lineHeight: 1.65,

@@ -620,7 +620,7 @@ export default function HifzEkrani() {
                 <Check size={13} /> Sûre listesinden işaretle
               </button>
               <button onClick={() => setDuzenAc(v => !v)} style={{ ...dugme(duzenAc), display: "inline-flex", alignItems: "center", gap: "5px" }}>
-                {duzenAc ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                {duzenAc ? <ChevronDown size={13} color={theme.accent} /> : <ChevronRight size={13} />}
                 Ezberlediklerimi düzenle{araliklar.length ? ` (${araliklar.length})` : ""}
               </button>
               <button onClick={() => setSifirAc(v => !v)} style={{ ...dugme(sifirAc), display: "inline-flex", alignItems: "center", gap: "5px" }}>
@@ -851,7 +851,7 @@ export default function HifzEkrani() {
           <span style={{ fontSize: "11px", color: yedekGun != null && yedekGun < 30 ? theme.textSecondary : theme.accent }}>
             {yedekGun == null ? "hiç alınmadı" : yedekGun === 0 ? "bugün alındı" : `${yedekGun} gün önce`}
           </span>
-          <ChevronDown size={16} color={theme.textSecondary}
+          <ChevronDown size={16} color={yedekAcik ? theme.accent : theme.textSecondary}
             style={{ flexShrink: 0, transform: yedekAcik ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />
         </button>
         {yedekAcik && (

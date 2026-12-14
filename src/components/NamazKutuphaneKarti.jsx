@@ -176,7 +176,7 @@ function Raf({ theme, isMobile, p, Direk, RafIci, direkEn, gorunum = "resimli", 
                 </span>
               </span>
             )}
-            <ChevronDown size={18} color={theme.textSecondary}
+            <ChevronDown size={18} color={kucuk ? theme.textSecondary : theme.accent}
               style={{ flexShrink: 0, transition: "transform .25s ease", transform: kucuk ? "none" : "rotate(180deg)" }} />
           </button>
         </div>

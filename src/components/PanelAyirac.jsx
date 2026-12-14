@@ -103,7 +103,7 @@ export function PanelAcilir({
           açılma yönüne bağlanmıştı ama o, kapalı düğmede yukarı ok gösteriyordu —
           "bu zaten açık" der gibi oluyordu. */}
       {acik
-        ? <ChevronUp size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
+        ? <ChevronUp size={16} color={theme.accent} style={{ flexShrink: 0 }} />
         : <ChevronDown size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />}
     </button>
   )

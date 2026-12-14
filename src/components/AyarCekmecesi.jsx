@@ -50,7 +50,7 @@ export function AyarCekmecesi({ id, baslik, ozet, theme, olcek = 1, isMobile = f
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
           }}>{ozet}</span>
         ) : <span style={{ flex: 1 }} />}
-        <ChevronRight size={Math.round(16 * olcek)} color={theme.textSecondary} style={{
+        <ChevronRight size={Math.round(16 * olcek)} color={acik ? theme.accent : theme.textSecondary} style={{
           flexShrink: 0, transition: "transform .2s ease", transform: acik ? "rotate(90deg)" : "none",
         }} />
       </button>
@@ -85,7 +85,7 @@ export function AltCekmece({ id, baslik, acik: disAcik, onDegis: disDegis, theme
         borderBottom: `1px solid ${theme.border}`,
       }}>
         <span>{baslik}</span>
-        <ChevronRight size={Math.round(15 * olcek)} color={theme.textSecondary} style={{
+        <ChevronRight size={Math.round(15 * olcek)} color={acik ? theme.accent : theme.textSecondary} style={{
           flexShrink: 0, transition: "transform .2s ease", transform: acik ? "rotate(90deg)" : "none",
         }} />
       </button>

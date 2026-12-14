@@ -53,7 +53,7 @@ export default function KariSecici({ kariId, setKariId, theme, barUiOlcegi = 1, 
         </div>
         <ChevronDown
           size={Math.round(13 * barUiOlcegi)}
-          color={theme.textSecondary}
+          color={acik ? theme.accent : theme.textSecondary}
           style={{
             transform: acik ? "rotate(180deg)" : "rotate(0deg)",
             transition: "transform 0.2s",

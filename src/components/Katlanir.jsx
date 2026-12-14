@@ -52,7 +52,7 @@ export default function Katlanir({ theme, ikon: Ikon, baslik, ozet, acik, onAc, 
         <ChevronDown
           size={16}
           style={{
-            flexShrink: 0, color: theme.textSecondary,
+            flexShrink: 0, color: acik ? theme.accent : theme.textSecondary,
             transform: acik ? "rotate(180deg)" : "none",
             transition: "transform 0.2s ease",
           }}

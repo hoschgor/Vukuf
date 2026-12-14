@@ -17,9 +17,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, ChevronUp, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, Hourglass, Settings2, Bookmark } from "lucide-react"
+import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, ChevronUp, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, GripHorizontal, Hourglass, Settings2, Bookmark } from "lucide-react"
 import { DndContext, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core"
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, rectSortingStrategy } from "@dnd-kit/sortable"
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, rectSortingStrategy, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { Kart, useBolum, dugmeStil } from "./EkstraKart"
 import IosSwitch from "./IosSwitch"
@@ -354,6 +354,45 @@ function KariArama({ theme, onSec, onKapat, listede }) {
 }
 
 const AYARLAR_ANAHTAR = "vukuf-kuran-dinle-ayarlar-acik"
+const BOLUM_SIRASI_ANAHTAR = "vukuf-kuran-dinle-bolum-sirasi"
+const BOLUM_VARSAYILAN = ["calan", "liste", "kari", "kisimlar", "kalan", "son", "ayarlar"]
+// Saklı sıra: bilinmeyenler atılır, eksikler varsayılan yerlerine eklenir
+function bolumSirasiDuzelt(v) {
+  const l = Array.isArray(v) ? v.filter((x, i) => BOLUM_VARSAYILAN.includes(x) && v.indexOf(x) === i) : []
+  BOLUM_VARSAYILAN.forEach((id, i) => { if (!l.includes(id)) l.splice(Math.min(i, l.length), 0, id) })
+  return l
+}
+const BOLUM_CSS = `.vk-kd-bolum { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+.vk-kd-bolum input, .vk-kd-bolum textarea { -webkit-user-select: text; user-select: text }
+.vk-kd-bolum > :first-child, .vk-kd-bolum > .vk-kd-tutamak + * { margin-top: 0 !important }
+.vk-kd-bolum > :last-child { margin-bottom: 0 !important }
+@keyframes vk-kd-tutamak { 0% { opacity: 0 } 10%, 72% { opacity: 1; clip-path: inset(0 0 0 0) } 100% { opacity: 1; clip-path: inset(0 0 0 100%) } }
+.vk-kd-tutamak { animation: vk-kd-tutamak 4s linear forwards }
+@media (prefers-reduced-motion: reduce) { .vk-kd-tutamak { animation: none; opacity: .8 } }`
+// Yazı alanlarında basılı tutmak imleç içindir; sürükleme başlatmaz
+const yaziAlaniMi = (e) => !!(e.target && e.target.closest && e.target.closest("input, textarea, select, [contenteditable]"))
+function SiraliBolum({ id, ipucu, theme, children }) {
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id })
+  const dinleyici = useMemo(() => Object.fromEntries(Object.entries(listeners || {})
+    .map(([k, f]) => [k, (e) => { if (!yaziAlaniMi(e)) f(e) }])), [listeners])
+  return (
+    <div ref={setNodeRef} {...dinleyici} className="vk-kd-bolum"
+      style={{
+        position: "relative", display: "flow-root",
+        transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
+        ...(isDragging ? { zIndex: 5, borderRadius: "14px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}40`, outline: `1.5px dashed ${theme.accent}`, outlineOffset: "3px" } : {}),
+      }}>
+      {/* Altı noktalı tutamak: bölümün üstündeki boşlukta, ortada; birkaç saniye sonra silinir */}
+      {(ipucu || isDragging) && (
+        <span aria-hidden="true" className={isDragging ? undefined : "vk-kd-tutamak"}
+          style={{ position: "absolute", top: "-12px", left: "50%", transform: "translateX(-50%)", height: "12px", display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
+          <GripHorizontal size={18} />
+        </span>
+      )}
+      {children}
+    </div>
+  )
+}
 
 export default function KuranDinleKarti({ theme }) {
   const dinle = useKuranDinle()
@@ -361,6 +400,20 @@ export default function KuranDinleKarti({ theme }) {
   const [ayarlarAcik, setAyarlarAcik] = useState(() => { try { return localStorage.getItem(AYARLAR_ANAHTAR) !== "0" } catch { return true } })
   const ayarlarAcikYaz = (v) => { setAyarlarAcik(v); try { localStorage.setItem(AYARLAR_ANAHTAR, v ? "1" : "0") } catch { /* yoksay */ } }
   const bolum = useBolum("kuran-dinle")
+  const [bolumSirasi, setBolumSirasi] = useState(() => { try { return bolumSirasiDuzelt(JSON.parse(localStorage.getItem(BOLUM_SIRASI_ANAHTAR) || "null")) } catch { return BOLUM_VARSAYILAN } })
+  const bolumSirasiYaz = (v) => { setBolumSirasi(v); try { localStorage.setItem(BOLUM_SIRASI_ANAHTAR, JSON.stringify(v)) } catch { /* yoksay */ } }
+  // Bölüm sürüklemesi basılı tutunca başlar (kısa dokunuş ve kaydırma etkilenmesin diye)
+  const bolumSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { delay: 300, tolerance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }),
+  )
+  const [tutamakIpucu, setTutamakIpucu] = useState(false)
+  useEffect(() => {
+    if (!bolum[0]) { setTutamakIpucu(false); return }
+    setTutamakIpucu(true)
+    const t = setTimeout(() => setTutamakIpucu(false), 4200)
+    return () => clearTimeout(t)
+  }, [bolum[0]])   // eslint-disable-line react-hooks/exhaustive-deps
   const ac = theme.accent
   const [kariId, setKariIdD] = useState(() => (kariBul(oku(KARI_ANAHTAR, null)) ? oku(KARI_ANAHTAR, null) : KARILER[0].id))
   const [turlar, setTurlar] = useState(() => oku(TUR_ANAHTAR, {}) || {})
@@ -551,15 +604,17 @@ export default function KuranDinleKarti({ theme }) {
   const ayetSayisi = AYET_SAYILARI[ayetSure - 1] || 0
   const ayetNolari = useMemo(() => Array.from({ length: ayetSayisi }, (_, i) => i + 1), [ayetSayisi])
 
-  return (
-    <div ref={kartRef} style={{ scrollMarginTop: "70px" }}>
-    <Kart theme={theme} Ikon={Headphones} sus="rahle" baslik="Kur'an Dinle" alt="Hafızlardan cüz, sûre ve âyet kayıtları" bolum={bolum} ozet={ozet}>
+  /* BÖLÜM SIRASI (14 Aralık 2026) — kart içindeki bölümler basılı tutup sürüklenerek yer
+     değiştirebiliyor; sıra cihazda saklanıyor. Kart açılınca bölüm aralarında altı noktalı tutamak
+     birkaç saniye görünüp siliniyor (yazılı bilgi verilmiyor). */
+  const B_calan = (
+    <>
       {/* ÇALAN — kartın en üstünde; çalarken denetimler kâri ve kısım seçiminin üstünde kalsın diye (14 Aralık 2026) */}
       {/* ÇALAR — küçük hapın görünümü (12 Kasım 2026 — devamlı oynatmadaki düğme dili Ekstralar'da da): kesik çizgili kapsül, rahle amblemi (çalarken dalgalar
           atar), vurgu renkli yuvarlak oynat/duraklat, yanında yuvarlak sade düğmeler. */}
       {calan && (
         <div style={{
-          marginBottom: "12px", padding: "5px 5px 8px", borderRadius: "22px",
+          padding: "5px 5px 8px", borderRadius: "22px",
           border: `1.5px dashed ${ac}`, background: `linear-gradient(90deg, ${ac}12, ${theme.surface} 45%)`, backgroundColor: theme.surface,
           display: "flex", flexDirection: "column", gap: "6px",
         }}>
@@ -600,7 +655,10 @@ export default function KuranDinleKarti({ theme }) {
           {calan.tur !== "ayet" && <div style={{ padding: "0 8px" }}><Ilerleme theme={theme} dinle={dinle} /></div>}
         </div>
       )}
-
+    </>
+  )
+  const B_kari = (
+    <>
       {/* KÂRİ (14 Kasım 2026) — sağda: çekmece (aç/kapat), arama, düzenle. Kayıtlı ve aramadan
           eklenen kâriler TEK listede; düzenleme kipinde sürüklenerek sıralanır, gözle gizlenir,
           eklenenler × ile çıkarılır. Çekmece kapalıyken yalnız seçili kâri görünür. */}
@@ -663,7 +721,10 @@ export default function KuranDinleKarti({ theme }) {
           </div>
         </SortableContext>
       </DndContext>
-
+    </>
+  )
+  const B_kisimlar = (
+    <>
       {/* KISIMLAR (15 Kasım 2026) — arama başlığa alındı; Cüz/Sûre/Âyet kutuları da çekmeceyle gizlenir. Başlık satırı: KISIMLAR · seçili biçim; sağda sûre araması ve
           çekmece oku. Çekmece kapalıyken Cüz/Sûre/Âyet kutuları da listeyle birlikte gizlenir. */}
       {(() => {
@@ -934,7 +995,10 @@ export default function KuranDinleKarti({ theme }) {
           </div>
         )
       })()}
-
+    </>
+  )
+  const B_kalan = (
+    <>
       {/* KALDIĞINIZ YER */}
       {!calan && son && (
         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", padding: "8px 10px", borderRadius: "11px", border: `1px dashed ${ac}88`, background: `${ac}0a` }}>
@@ -955,9 +1019,15 @@ export default function KuranDinleKarti({ theme }) {
       {!calan && son && sonSecim && (
         <div style={{ padding: "0 10px" }}><SaklaSecimi g={son} theme={theme} kapat={() => setSonSecim(null)} /></div>
       )}
-
+    </>
+  )
+  const B_son = (
+    <>
       <SonDinlenenler theme={theme} satirlar={cekmeceSatirlari} sakliler={sakliler} onDevam={devamEt} onSakliCal={sakliCal} />
-
+    </>
+  )
+  const B_ayarlar = (
+    <>
       {/* AYARLAR — başlığa dokununca katlanır (seçim cihazda saklanır) */}
       <div style={{ marginTop: "10px", borderRadius: "11px", border: `1px solid ${theme.border}` }}>
         <button onClick={() => ayarlarAcikYaz(!ayarlarAcik)} aria-expanded={ayarlarAcik}
@@ -971,7 +1041,7 @@ export default function KuranDinleKarti({ theme }) {
             Dinleme ayarları
             {!ayarlarAcik && (
               <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {[hapIlerleme && "İlerleme görünümü", dinle?.surekli && "Sürekli çalma", cl.acik && tur !== "ayet" && "Çalma listesi"].filter(Boolean).join(" · ") || "Tümü kapalı"}
+                {[hapIlerleme && "İlerleme görünümü", dinle?.surekli && "Sürekli çalma"].filter(Boolean).join(" · ") || "Tümü kapalı"}
               </span>
             )}
           </span>
@@ -1001,9 +1071,21 @@ export default function KuranDinleKarti({ theme }) {
           </span>
           <IosSwitch acik={!!dinle?.surekli} theme={theme} boyut={0.72} />
         </div>
+        {dinle && (
+          <OtomatikDurdurmaSecici anahtarli theme={theme} uyku={dinle.uyku} baslik="Otomatik kapanma" eylem="kapanacak"
+            aciklama="Seçilen süre sonunda dinleme durur; kaldığınız yer saklanır" />
+        )}
+        </div>}
+      </div>
+    </>
+  )
+  const B_liste = (
+    <>
+      {/* ÇALMA LİSTESİ ANAHTARI — ayarlardan çaların altına alındı (14 Aralık 2026) */}
+      <div style={{ borderRadius: "11px", border: `1px solid ${cl.acik && tur !== "ayet" ? `${ac}66` : theme.border}`, padding: "1px 10px" }}>
         <div role="switch" aria-checked={cl.acik} aria-disabled={tur === "ayet"}
           onClick={() => { if (tur === "ayet") return; const a = !cl.acik; calmaListesiYaz({ acik: a }); if (a) { setListeAcik(!(lt && lt.kalan)); setSureAramaAcik(false) } }}
-          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: tur === "ayet" ? "not-allowed" : "pointer", borderBottom: `1px solid ${theme.border}`, opacity: tur === "ayet" ? 0.55 : 1 }}>
+          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "7px 0", cursor: tur === "ayet" ? "not-allowed" : "pointer", opacity: tur === "ayet" ? 0.55 : 1 }}>
           <ListMusic size={16} color={cl.acik && tur !== "ayet" ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
             Çalma listesi
@@ -1015,12 +1097,36 @@ export default function KuranDinleKarti({ theme }) {
           </span>
           <IosSwitch acik={cl.acik && tur !== "ayet"} theme={theme} boyut={0.72} />
         </div>
-        {dinle && (
-          <OtomatikDurdurmaSecici anahtarli theme={theme} uyku={dinle.uyku} baslik="Otomatik kapanma" eylem="kapanacak"
-            aciklama="Seçilen süre sonunda dinleme durur; kaldığınız yer saklanır" />
-        )}
-        </div>}
       </div>
+    </>
+  )
+  const bolumIcerik = {
+    calan: calan ? B_calan : null,
+    liste: B_liste,
+    kari: B_kari,
+    kisimlar: B_kisimlar,
+    kalan: !calan && son ? B_kalan : null,
+    son: cekmeceSatirlari.length || sakliler.length ? B_son : null,
+    ayarlar: B_ayarlar,
+  }
+  const gorunenBolumler = bolumSirasi.filter(id => bolumIcerik[id])
+  return (
+    <div ref={kartRef} style={{ scrollMarginTop: "70px" }}>
+    <Kart theme={theme} Ikon={Headphones} sus="rahle" baslik="Kur'an Dinle" alt="Hafızlardan cüz, sûre ve âyet kayıtları" bolum={bolum} ozet={ozet}>
+      <style>{BOLUM_CSS}</style>
+      <DndContext sensors={bolumSensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
+        if (!over || active.id === over.id) return
+        const a = bolumSirasi.indexOf(active.id), b = bolumSirasi.indexOf(over.id)
+        if (a >= 0 && b >= 0) bolumSirasiYaz(arrayMove(bolumSirasi, a, b))
+      }}>
+        <SortableContext items={gorunenBolumler} strategy={verticalListSortingStrategy}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            {gorunenBolumler.map(id => (
+              <SiraliBolum key={id} id={id} ipucu={tutamakIpucu} theme={theme}>{bolumIcerik[id]}</SiraliBolum>
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
       {/* Kart içi taşma/dönüşüm pencereyi kırpmasın diye gövdeye */}
       {paylasVeri && createPortal(
         <PaylasimPenceresi acik veri={paylasVeri} theme={theme} isMobile={isMobile} kapat={() => setPaylasVeri(null)} />,

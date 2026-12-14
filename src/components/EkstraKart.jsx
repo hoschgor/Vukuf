@@ -95,7 +95,7 @@ export function Kart({ theme, Ikon, baslik, alt, ozet, bolum, duzen, children })
         <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
           <span aria-hidden="true" style={{ flex: "0 1 50px", minWidth: 0, ...dalSerit(ac, theme, 150), transform: "scaleX(-1)" }} />
           <Ikon size={18} color={ac} strokeWidth={1.9} style={{ flexShrink: 0 }} />
-          <span style={{ fontSize: "16.5px", fontWeight: 700, color: theme.text, lineHeight: 1.3, whiteSpace: "nowrap" }}>{baslik}</span>
+          <span style={{ fontSize: "16.5px", fontWeight: 700, color: acilir ? ac : theme.text, lineHeight: 1.3, whiteSpace: "nowrap" }}>{baslik}</span>
           <span aria-hidden="true" style={{ flex: "0 1 50px", minWidth: 0, ...dalSerit(ac, theme, 150) }} />
         </span>
         {altYazi}
@@ -111,7 +111,7 @@ export function Kart({ theme, Ikon, baslik, alt, ozet, bolum, duzen, children })
           background: theme.surface, border: `1px solid ${ac}55`, boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
         }}>
           <Ikon size={16} color={ac} strokeWidth={1.9} style={{ flexShrink: 0 }} />
-          <span style={{ fontSize: "14.5px", fontWeight: 700, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{baslik}</span>
+          <span style={{ fontSize: "14.5px", fontWeight: 700, color: acilir ? ac : theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{baslik}</span>
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "20px 8px 2px 12px" }}>
           <span style={{ flex: 1, minWidth: 0 }}>{altYazi}</span>{ok}
@@ -124,7 +124,7 @@ export function Kart({ theme, Ikon, baslik, alt, ozet, bolum, duzen, children })
         <span style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 8px 9px 12px" }}>
           <Ikon size={24} color={ac} strokeWidth={1.8} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: "16px", fontWeight: 700, color: theme.text, lineHeight: 1.3 }}>{baslik}</span>
+            <span style={{ display: "block", fontSize: "16px", fontWeight: 700, color: acilir ? ac : theme.text, lineHeight: 1.3 }}>{baslik}</span>
             {altYazi}
           </span>
           {ok}

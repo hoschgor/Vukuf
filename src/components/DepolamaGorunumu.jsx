@@ -156,7 +156,7 @@ export default function DepolamaGorunumu({ theme, tazele = 0, kalici, onKaliciYa
             <div style={satirStil(secili === b.id)}>
               <span aria-hidden="true" style={{ width: "10px", height: "10px", borderRadius: "3px", background: renkVer(b), flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 600, color: theme.text }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 600, color: kisiselAcik ? theme.accent : theme.text }}>
                   {b.ad}
                   {acilir && <ChevronDown size={13} style={{ color: kisiselAcik ? theme.accent : theme.textSecondary, transform: kisiselAcik ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />}
                 </span>

@@ -83,7 +83,7 @@ export function AltCekmece({ id, baslik, acik: disAcik, onDegis: disDegis, theme
         fontSize: `${Math.round((isMobile ? 12 : 13) * olcek)}px`, color: theme.text, fontWeight: 500,
         borderBottom: `1px solid ${theme.border}`,
       }}>
-        <span>{baslik}</span>
+        <span style={{ color: acik ? theme.accent : undefined }}>{baslik}</span>
         <CekmeceOku acik={acik} theme={theme} tur="sag" boyut={Math.round(15 * olcek)} />
       </button>
       {acik && <div style={{ marginTop: "8px" }}>{children}</div>}

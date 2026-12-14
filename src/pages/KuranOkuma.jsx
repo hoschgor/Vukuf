@@ -5306,7 +5306,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                     }}>
                       <span style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" }}>
                         <Mic size={15} style={{ color: theme.accent, flexShrink: 0 }} />
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{seciliKari?.label || "Kâri seç"}</span>
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: kariSecAcik ? theme.accent : undefined }}>{seciliKari?.label || "Kâri seç"}</span>
                       </span>
                       <ChevronDown size={16} style={{ flexShrink: 0, transform: kariSecAcik ? "rotate(180deg)" : "none", transition: "transform .2s", color: kariSecAcik ? theme.accent : theme.textSecondary }} />
                     </button>

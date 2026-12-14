@@ -94,7 +94,7 @@ export function PanelAcilir({
         <span style={{ display: "block", fontSize: "10px", letterSpacing: "1px", color: theme.textSecondary }}>{etiket}</span>
         {ozet != null && (
           <span style={{
-            display: "block", fontSize: "12px", fontWeight: 600,
+            display: "block", fontSize: "12px", fontWeight: 600, color: acik ? theme.accent : undefined,
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}>{ozet}</span>
         )}

@@ -15,9 +15,9 @@
    Ses uygulama kökünde (data/kuranDinle.jsx); sayfadan çıkınca küçük hap görünür.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { isValidElement, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, ChevronUp, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, GripHorizontal, Hourglass, Settings2, Bookmark } from "lucide-react"
+import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, GripHorizontal, Hourglass, Settings2, Bookmark } from "lucide-react"
 import { DndContext, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core"
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, rectSortingStrategy, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
@@ -178,7 +178,7 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
       <button onClick={() => acikYaz(!acik)} aria-expanded={acik}
         style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text }}>
         <History size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600 }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, color: acik ? theme.accent : undefined }}>
           Son dinlenenler
           <span style={{ fontWeight: 400, color: theme.textSecondary }}> · {satirlar.length}{sakliler.length ? ` (${sakliler.length} saklı)` : ""}</span>
         </span>
@@ -672,20 +672,20 @@ export default function KuranDinleKarti({ theme }) {
               display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
               background: basili ? `${ac}33` : "transparent", color: basili ? ac : theme.textSecondary,
             }}>
-            <Ikon size={16} />
+            {isValidElement(Ikon) ? Ikon : <Ikon size={16} />}
           </button>
         )
         const gizliSayi = sirali.length - gorunen.length
         return (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px", margin: "2px 0 6px 2px" }}>
-            <span style={{ fontSize: "11px", letterSpacing: "0.5px", color: theme.textSecondary, minWidth: 0 }}>
+            <span style={{ fontSize: "11px", letterSpacing: "0.5px", color: !cekmeceKapali ? ac : theme.textSecondary, minWidth: 0 }}>
               KÂRİ
               <span style={{ letterSpacing: 0, marginLeft: "6px", opacity: 0.85 }}>
                 {kariDuzenle ? `${sirali.length} kâri${gizliSayi ? ` · ${gizliSayi} gizli` : ""}` : cekmeceKapali ? `${gorunen.length} kâri` : ""}
               </span>
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0 }}>
-              {!kariDuzenle && dugme(cekmeceKapali ? "Kâri listesini aç" : "Kâri listesini kapat (yalnız seçili kalsın)", cekmeceKapali ? ChevronDown : ChevronUp, () => kariDuzenYaz({ kapali: !duzen.kapali }), false)}
+              {!kariDuzenle && dugme(cekmeceKapali ? "Kâri listesini aç" : "Kâri listesini kapat (yalnız seçili kalsın)", <CekmeceOku acik={!cekmeceKapali} theme={theme} boyut={16} />, () => kariDuzenYaz({ kapali: !duzen.kapali }), false)}
               {!kariDuzenle && dugme("Başka kâri ara (way2quran)", Search, () => setAramaAcik(v => !v), aramaAcik)}
               {dugme(kariDuzenle ? "Düzenlemeyi bitir" : "Kâri listesini düzenle (sırala, gizle)", kariDuzenle ? Check : Pencil, () => { setKariDuzenle(v => !v); setAramaAcik(false) }, kariDuzenle)}
             </span>
@@ -748,14 +748,14 @@ export default function KuranDinleKarti({ theme }) {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px", margin: "2px 0 6px 2px" }}>
             <button onClick={() => setListeAcik(!listeAcik)} aria-expanded={listeAcik}
               style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: "6px", padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-              <span style={{ fontSize: "11px", letterSpacing: "0.5px", color: theme.textSecondary, flexShrink: 0 }}>KISIMLAR</span>
+              <span style={{ fontSize: "11px", letterSpacing: "0.5px", color: listeAcik ? ac : theme.textSecondary, flexShrink: 0 }}>KISIMLAR</span>
               <span style={{ fontSize: "11px", color: theme.textSecondary, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 <span style={{ color: ac, fontWeight: 600 }}>{turAdi}</span> · {ozetYazi}
               </span>
             </button>
             <span style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0 }}>
               {(tur === "sure" || tur === "ayet") && dugme("Sûre ara", <Search size={16} />, () => { setSureAramaAcik(v => !v); setSureSorgu("") }, sureAramaAcik)}
-              {dugme(listeAcik ? "Kısımları kapat" : "Kısımları ve listeyi aç", listeAcik ? <ChevronUp size={16} /> : <ChevronDown size={16} />, () => setListeAcik(!listeAcik), false)}
+              {dugme(listeAcik ? "Kısımları kapat" : "Kısımları ve listeyi aç", <CekmeceOku acik={listeAcik} theme={theme} boyut={16} />, () => setListeAcik(!listeAcik), false)}
             </span>
           </div>
         )
@@ -940,7 +940,7 @@ export default function KuranDinleKarti({ theme }) {
             borderBottom: ayarlarAcik ? `1px solid ${theme.border}` : "none",
           }}>
           <Settings2 size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: ayarlarAcik ? ac : undefined }}>
             Dinleme ayarları
             {!ayarlarAcik && (
               <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -1029,7 +1029,7 @@ export default function KuranDinleKarti({ theme }) {
                 borderBottom: listePaneliAcik ? `1px solid ${theme.border}` : "none",
               }}>
               <ListMusic size={16} color={ac} style={{ flexShrink: 0 }} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25 }}>
+              <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: listePaneliAcik ? ac : undefined }}>
                 Çalma listesi · {tur === "cuz" ? "Cüz" : "Sûre"}
                 <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {listePaneliAcik && suruklemeIpucu

@@ -38,7 +38,7 @@ function Dropdown({ theme, label, value, options, onSelect, placeholder, disable
           color: secili ? theme.text : theme.textSecondary,
           cursor: disabled ? "not-allowed" : "pointer", fontSize: "14px", fontFamily: "inherit", opacity: disabled ? 0.55 : 1,
         }}>
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{secili ? secili.ad : placeholder}</span>
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: acik ? theme.accent : undefined }}>{secili ? secili.ad : placeholder}</span>
         <ChevronDown size={16} style={{ flexShrink: 0, transform: acik ? "rotate(180deg)" : "none", transition: "transform .2s", ...(acik ? { color: theme.accent } : null) }} />
       </button>
       {acik && !disabled && (

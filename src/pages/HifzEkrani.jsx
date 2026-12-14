@@ -848,7 +848,7 @@ export default function HifzEkrani() {
             fontFamily: "inherit", textAlign: "left", color: theme.text,
           }}>
           <HardDrive size={15} color={theme.textSecondary} style={{ flexShrink: 0 }} />
-          <span style={{ flex: 1, fontSize: "13.5px", fontWeight: 600 }}>Hıfz yedeği</span>
+          <span style={{ flex: 1, fontSize: "13.5px", fontWeight: 600, color: yedekAcik ? theme.accent : undefined }}>Hıfz yedeği</span>
           <span style={{ fontSize: "11px", color: yedekGun != null && yedekGun < 30 ? theme.textSecondary : theme.accent }}>
             {yedekGun == null ? "hiç alınmadı" : yedekGun === 0 ? "bugün alındı" : `${yedekGun} gün önce`}
           </span>

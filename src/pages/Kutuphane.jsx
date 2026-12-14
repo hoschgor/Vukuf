@@ -932,7 +932,7 @@ const rafAdiStil = (theme, isMobile) => ({
 
 function SayacOk({ theme, acik, children }) {
   return (
-    <span style={{ fontSize: "12px", color: theme.textSecondary, whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "4px" }}>
+    <span style={{ fontSize: "12px", color: acik ? theme.accent : theme.textSecondary, whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "4px" }}>
       {children}
       <ChevronDown size={15} style={{ transform: acik ? "rotate(180deg)" : "none", transition: "transform 0.25s", ...(acik ? { color: theme.accent } : null) }} />
     </span>
@@ -1829,7 +1829,7 @@ function SortableAlimRafi({ alim, duzenlemeMode, theme, sensors, kitapSiralama, 
                       }}
                     >
                       <span>{alt.baslik.toLocaleUpperCase('tr-TR')}</span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: theme.textSecondary, fontWeight: 400, letterSpacing: 0 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: altGorunur ? theme.accent : theme.textSecondary, fontWeight: 400, letterSpacing: 0 }}>
                         {filtrelenmisKitaplar.length}
                         <ChevronDown size={14} style={{ transform: altGorunur ? "rotate(180deg)" : "none", transition: "transform 0.2s", ...(altGorunur ? { color: theme.accent } : null) }} />
                       </span>

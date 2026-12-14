@@ -198,7 +198,7 @@ export default function Kayitlar() {
                     }}>
                     <GIkon size={17} color={ac} style={{ flexShrink: 0 }} />
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: "14px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.ad}</span>
+                      <span style={{ display: "block", fontSize: "14px", fontWeight: 600, color: acik ? ac : undefined, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.ad}</span>
                       {g.alt && <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary }}>{g.alt}</span>}
                     </span>
                     <span style={{ fontSize: "11.5px", color: theme.textSecondary, flexShrink: 0 }}>{g.ogeler.length}</span>

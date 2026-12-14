@@ -1415,7 +1415,7 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
           color: theme.text, cursor: "pointer", fontSize: "13px",
         }}
       >
-        <span style={{ fontFamily: secili?.style }}>{secili ? secili.label : "—"}</span>
+        <span style={{ fontFamily: secili?.style, color: acik ? theme.accent : undefined }}>{secili ? secili.label : "—"}</span>
         <ChevronDown size={13} color={acik ? theme.accent : theme.textSecondary} style={{ transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "none" }} />
       </button>
 

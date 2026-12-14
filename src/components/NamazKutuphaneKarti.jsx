@@ -152,7 +152,7 @@ function Raf({ theme, isMobile, p, Direk, RafIci, direkEn, gorunum = "resimli", 
             }}>
             <Clock size={isMobile ? 17 : 19} color={ac} style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
-              <span style={{ fontSize: isMobile ? "10.5px" : "11px", letterSpacing: "0.6px", color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textTransform: "uppercase" }}>
+              <span style={{ fontSize: isMobile ? "10.5px" : "11px", letterSpacing: "0.6px", color: kucuk ? theme.textSecondary : ac, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textTransform: "uppercase" }}>
                 {yer}
               </span>
               <span style={{ fontSize: isMobile ? "13px" : "14px", fontWeight: 600, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" }}>

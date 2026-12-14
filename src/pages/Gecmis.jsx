@@ -644,7 +644,7 @@ export default function Gecmis() {
                   fontFamily: "inherit", color: theme.text, textAlign: "left",
                 }}>
                   <BookOpen size={16} color={ac} style={{ flexShrink: 0 }} />
-                  <span style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{baslik}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: "14px", fontWeight: 600, color: sayfalarAcik ? ac : undefined, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{baslik}</span>
                   <span style={{ fontSize: "12px", color: theme.textSecondary, whiteSpace: "nowrap" }}>
                     Bugün <b style={{ color: ac, fontVariantNumeric: "tabular-nums" }}>{ozetMetni(donemSonuclari.bugun.toplam, donemSonuclari.bugun.sure)}</b>
                   </span>
@@ -695,7 +695,7 @@ export default function Gecmis() {
                               fontSize: "13px", color: theme.text, textAlign: "left",
                             }}>
                               <Ikon size={14} color={ac} style={{ flexShrink: 0 }} />
-                              <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.baslik}</span>
+                              <span style={{ flex: 1, minWidth: 0, color: acikMi ? ac : undefined, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.baslik}</span>
                               <span style={{ flexShrink: 0, fontWeight: 600, color: theme.textSecondary, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{ozetMetni(v.sayi, v.sure)}</span>
                               <ChevronDown size={14} color={acikMi ? ac : theme.textSecondary} style={{
                                 flexShrink: 0, transition: "transform 0.2s", transform: acikMi ? "rotate(180deg)" : "none",

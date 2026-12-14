@@ -28,7 +28,7 @@ import { sureAdi, SURE_ADLARI } from "../data/sureAdlari"
 import {
   useKuranDinle, KARILER, TURLER, AYET_SAYILARI, kariBul, kaynakBilgisi, parcaAdi,
   useParcaListesi, useDinleZamani, sureYazisi,
-  useDinleGecmisi, gecmisSakla, gecmisSil, gecmisTemizle,
+  useDinleGecmisi, gecmisSil, gecmisTemizle, useSaklananlar, saklananEkle, saklananSil,
   useEkKariler, ekKariEkle, ekKariSil, way2Dizin, way2Ara, rivayetAdi, sureAra,
   useKariDuzen, kariDuzenYaz, kariGizleDegis, kariSirala,
   useCalmaListesi, calmaListesiYaz, listeSirasi,
@@ -104,26 +104,71 @@ function neZaman(t) {
 }
 const gecmisKonumu = (g) => [parcaAdi(g.tur, g.parca, g.ayet), g.bitti ? "dinlendi" : g.zaman > 0 ? sureYazisi(g.zaman) : ""].filter(Boolean).join(" · ")
 
-/* SON DİNLENENLER çekmecesi: saklananlar üstte; satırdan devam, sakla/çıkar, sil */
+/* SAKLAMA SEÇİMİ (14 Aralık 2026): saklanırken kaydın kaldığı yerden mi, bölüm (cüz/sûre) başından mı
+   başlayacağı sorulur. Tek seçenek varsa (bitmiş ya da hiç ilerlememiş kayıt) sormadan saklanır. */
+const bolumAdi = (g) => (g.tur === "ayet" ? `${sureAdi(g.parca)} Sûresi` : parcaAdi(g.tur, g.parca))
+const ilerlemisMi = (g) => !g.bitti && ((g.zaman || 0) > 0 || (g.tur === "ayet" && (g.ayet || 0) > 1))
+function saklaIste(g, setSecim) {
+  if (ilerlemisMi(g)) setSecim(g)
+  else saklananEkle(g, true)
+}
+function SaklaSecimi({ g, theme, kapat }) {
+  const ac = theme.accent
+  const sec = (bas) => { saklananEkle(g, bas); kapat() }
+  const dugme = (vurgu) => ({
+    flex: "1 1 140px", minWidth: 0, padding: "7px 10px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit",
+    fontSize: "12px", lineHeight: 1.3, textAlign: "center",
+    border: `1px solid ${vurgu ? ac : theme.border}`, background: vurgu ? `${ac}14` : "transparent", color: vurgu ? ac : theme.text,
+  })
+  return (
+    <div role="group" aria-label="Nereden saklansın" style={{ padding: "8px 0 4px", display: "flex", flexDirection: "column", gap: "6px" }}>
+      <span style={{ fontSize: "11.5px", color: theme.textSecondary }}>Kayıt nereden başlasın?</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+        <button onClick={() => sec(false)} style={dugme(true)}>Kaldığım yerden<br /><span style={{ fontSize: "10.5px", opacity: 0.8 }}>{gecmisKonumu(g)}</span></button>
+        <button onClick={() => sec(true)} style={dugme(false)}>{bolumAdi(g)}<br /><span style={{ fontSize: "10.5px", opacity: 0.8 }}>başından</span></button>
+      </div>
+      <button onClick={kapat} style={{ alignSelf: "center", background: "none", border: "none", color: theme.textSecondary, fontSize: "11.5px", cursor: "pointer", fontFamily: "inherit", padding: "2px 8px" }}>Vazgeç</button>
+    </div>
+  )
+}
+const sakliKonumu = (s) => (s.bas ? `${bolumAdi(s)} · baştan` : [parcaAdi(s.tur, s.parca, s.ayet), s.zaman > 0 ? sureYazisi(s.zaman) : ""].filter(Boolean).join(" · "))
+
+/* SON DİNLENENLER çekmecesi: saklananlar üstte (sabit yer işaretleri; dokununca o yerden başlar,
+   listede kalır); altında oturumlar — satırdan devam, sakla, sil */
 const GECMIS_ACIK_ANAHTAR = "vukuf-kuran-dinle-gecmis-acik"
-function SonDinlenenler({ theme, satirlar, onDevam }) {
+function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
   const ac = theme.accent
   const [acik, setAcik] = useState(() => { try { return localStorage.getItem(GECMIS_ACIK_ANAHTAR) === "1" } catch { return false } })
+  const [secim, setSecim] = useState(null)
   const acikYaz = (v) => { setAcik(v); try { localStorage.setItem(GECMIS_ACIK_ANAHTAR, v ? "1" : "0") } catch { /* yoksay */ } }
-  if (!satirlar.length) return null
-  const sakli = satirlar.filter(g => g.sakli), diger = satirlar.filter(g => !g.sakli)
+  if (!satirlar.length && !sakliler.length) return null
   const kucuk = { width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent" }
+  const sakliVar = (g) => sakliler.some(x => x.kariId === g.kariId && x.tur === g.tur && x.parca === g.parca)
   const satir = (g) => (
-    <div key={g.oturum} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 0", borderTop: `1px solid ${theme.border}` }}>
-      <button onClick={() => onDevam(g)} aria-label={`${kariBul(g.kariId)?.ad}, ${gecmisKonumu(g)} — dinle`} title={g.bitti ? "Baştan dinle" : "Buradan devam"}
+    <div key={g.oturum} style={{ borderTop: `1px solid ${theme.border}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 0" }}>
+        <button onClick={() => onDevam(g)} aria-label={`${kariBul(g.kariId)?.ad}, ${gecmisKonumu(g)} — dinle`} title={g.bitti ? "Baştan dinle" : "Buradan devam"}
+          style={{ ...kucuk, border: `1px solid ${ac}66`, color: ac }}><Play size={13} fill={ac} /></button>
+        <span style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+          <span style={{ display: "block", fontSize: "12px", color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{kariBul(g.kariId)?.ad} · {gecmisKonumu(g)}</span>
+          <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>{neZaman(g.t)}</span>
+        </span>
+        <button onClick={() => (secim && secim.oturum === g.oturum ? setSecim(null) : saklaIste(g, setSecim))} aria-label="Sakla" title="Sakla"
+          style={{ ...kucuk, color: sakliVar(g) ? ac : theme.textSecondary }}><Bookmark size={15} fill={sakliVar(g) ? ac : "none"} /></button>
+        <button onClick={() => gecmisSil(g.oturum)} aria-label="Sil" title="Sil" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
+      </div>
+      {secim && secim.oturum === g.oturum && <SaklaSecimi g={g} theme={theme} kapat={() => setSecim(null)} />}
+    </div>
+  )
+  const sakliSatir = (s) => (
+    <div key={s.id} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 0", borderTop: `1px solid ${theme.border}` }}>
+      <button onClick={() => onSakliCal(s)} aria-label={`${kariBul(s.kariId)?.ad}, ${sakliKonumu(s)} — dinle`} title={s.bas ? "Baştan dinle" : "Saklanan yerden dinle"}
         style={{ ...kucuk, border: `1px solid ${ac}66`, color: ac }}><Play size={13} fill={ac} /></button>
       <span style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
-        <span style={{ display: "block", fontSize: "12px", color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{kariBul(g.kariId)?.ad} · {gecmisKonumu(g)}</span>
-        <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>{neZaman(g.t)}</span>
+        <span style={{ display: "block", fontSize: "12px", color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{kariBul(s.kariId)?.ad} · {sakliKonumu(s)}</span>
+        <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>{neZaman(s.t)} saklandı</span>
       </span>
-      <button onClick={() => gecmisSakla(g.oturum, !g.sakli)} aria-pressed={!!g.sakli} aria-label={g.sakli ? "Saklananlardan çıkar" : "Sakla"} title={g.sakli ? "Saklananlardan çıkar" : "Sakla (silinmez)"}
-        style={{ ...kucuk, color: g.sakli ? ac : theme.textSecondary }}><Bookmark size={15} fill={g.sakli ? ac : "none"} /></button>
-      <button onClick={() => gecmisSil(g.oturum)} aria-label="Sil" title="Sil" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
+      <button onClick={() => saklananSil(s.id)} aria-label="Saklananlardan çıkar" title="Saklananlardan çıkar" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
     </div>
   )
   const grupBaslik = (y) => <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: theme.textSecondary, padding: "8px 0 4px" }}>{y}</div>
@@ -134,18 +179,18 @@ function SonDinlenenler({ theme, satirlar, onDevam }) {
         <History size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600 }}>
           Son dinlenenler
-          <span style={{ fontWeight: 400, color: theme.textSecondary }}> · {satirlar.length}{sakli.length ? ` (${sakli.length} saklı)` : ""}</span>
+          <span style={{ fontWeight: 400, color: theme.textSecondary }}> · {satirlar.length}{sakliler.length ? ` (${sakliler.length} saklı)` : ""}</span>
         </span>
         <ChevronDown size={16} color={theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(180deg)" : "none" }} />
       </button>
       {acik && (
         <div style={{ padding: "0 10px 6px" }}>
-          {sakli.length > 0 && <>{grupBaslik("SAKLANANLAR")}{sakli.map(satir)}</>}
-          {diger.length > 0 && <>{sakli.length > 0 && grupBaslik("DİĞERLERİ")}{diger.map(satir)}</>}
-          {diger.length > 1 && (
+          {sakliler.length > 0 && <>{grupBaslik("SAKLANANLAR")}{sakliler.map(sakliSatir)}</>}
+          {satirlar.length > 0 && <>{sakliler.length > 0 && grupBaslik("DİĞERLERİ")}{satirlar.map(satir)}</>}
+          {satirlar.length > 1 && (
             <button onClick={gecmisTemizle}
               style={{ display: "block", margin: "6px auto 2px", padding: "5px 12px", borderRadius: "999px", border: `1px solid ${theme.border}`, background: "transparent", color: theme.textSecondary, fontSize: "11px", fontFamily: "inherit", cursor: "pointer" }}>
-              Saklanmayanları temizle
+              Geçmişi temizle
             </button>
           )}
         </div>
@@ -449,6 +494,16 @@ export default function KuranDinleKarti({ theme }) {
     setTurlar(t => { const y = { ...t, [g.kariId]: g.tur }; yaz(TUR_ANAHTAR, y); return y })
     dinle.baslat({ kariId: g.kariId, tur: g.tur, parca: g.parca, ayet: g.ayet, zaman: g.bitti ? 0 : g.zaman || 0, oturum: g.oturum })
   }
+  // Saklanan yer: yeni oturumla başlar → saklanan kayıt değişmez, listede kalır
+  const sakliCal = (s) => {
+    if (!s || !dinle) return
+    setKari(s.kariId)
+    setTurlar(t => { const y = { ...t, [s.kariId]: s.tur }; yaz(TUR_ANAHTAR, y); return y })
+    const ayet = s.tur === "ayet" ? (s.bas || s.ayet == null ? (s.parca !== "dua" && besmeleli(s.parca) ? 0 : 1) : s.ayet) : undefined
+    dinle.baslat({ kariId: s.kariId, tur: s.tur, parca: s.parca, ...(ayet !== undefined ? { ayet } : {}), zaman: s.bas ? 0 : s.zaman || 0 })
+  }
+  const sakliler = useSaklananlar().filter(x => kariBul(x.kariId))
+  const [sonSecim, setSonSecim] = useState(null)
 
   const kaynak = kaynakBilgisi(kari.kaynaklar[tur])
   // Küçük haptaki yuvarlak düğmeler (MiniKuranDinle / MiniRadyo ile aynı ölçü ve renk)
@@ -824,12 +879,15 @@ export default function KuranDinleKarti({ theme }) {
               {kariBul(son.kariId)?.ad} · {gecmisKonumu(son)}
             </span>
           </span>
-          <button onClick={() => gecmisSakla(son.oturum, !son.sakli)} aria-pressed={!!son.sakli} aria-label={son.sakli ? "Saklananlardan çıkar" : "Sakla"} title={son.sakli ? "Saklananlardan çıkar" : "Sakla (silinmez)"}
-            style={{ width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent", color: son.sakli ? ac : theme.textSecondary }}>
-            <Bookmark size={15} fill={son.sakli ? ac : "none"} />
+          <button onClick={() => (sonSecim ? setSonSecim(null) : saklaIste(son, setSonSecim))} aria-label="Sakla" title="Sakla"
+            style={{ width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent", color: sonSecim ? ac : theme.textSecondary }}>
+            <Bookmark size={15} fill={sonSecim ? ac : "none"} />
           </button>
           <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}</button>
         </div>
+      )}
+      {!calan && son && sonSecim && (
+        <div style={{ padding: "0 10px" }}><SaklaSecimi g={son} theme={theme} kapat={() => setSonSecim(null)} /></div>
       )}
 
       {/* ÇALAN */}
@@ -879,7 +937,7 @@ export default function KuranDinleKarti({ theme }) {
         </div>
       )}
 
-      <SonDinlenenler theme={theme} satirlar={cekmeceSatirlari} onDevam={devamEt} />
+      <SonDinlenenler theme={theme} satirlar={cekmeceSatirlari} sakliler={sakliler} onDevam={devamEt} onSakliCal={sakliCal} />
 
       {/* AYARLAR — başlığa dokununca katlanır (seçim cihazda saklanır) */}
       <div style={{ marginTop: "10px", borderRadius: "11px", border: `1px solid ${theme.border}` }}>

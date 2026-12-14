@@ -2685,10 +2685,7 @@ useEffect(() => {
   if (yukleniyor || !okumaHazir || kitapModu) return
   const el = scrollRef.current
   if (!el) return
-  let iptal = false, zaman = null, sonHareket = 0
-  const hareket = () => { if (performance.now() - hafifKendiRef.current > 80) sonHareket = performance.now() }
-  el.addEventListener("scroll", hareket, { passive: true })
-  el.addEventListener("touchstart", hareket, { passive: true })
+  let iptal = false, zaman = null
   const adim = () => {
     if (iptal) return
     const liste = hafifRef.current
@@ -2696,7 +2693,8 @@ useEffect(() => {
     let p = null
     for (let i = liste.length - 1; i >= 0; i--) if (liste[i][0] > 1) { p = liste[i][0] - 1; break }
     if (p == null) return
-    if (performance.now() - sonHareket < 300 || performance.now() - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
+    const sim = performance.now()
+    if (elleHareketRef.current.parmak || sim - elleHareketRef.current.son < 300 || sim - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
     // Çıpa: ŞU AN ekranın üstündeki satır. Eskiden mevcutSayfa kullanılıyordu; bir gidişin hemen
     // ardından o henüz eski sayfayı gösterebiliyordu ve araya eklenen sayfalar kadar kaydırma
     // yapılıp okunan yer başka bir sayfaya atlıyordu (nadir).
@@ -2707,11 +2705,32 @@ useEffect(() => {
     zaman = setTimeout(adim, HAFIF_ARA)
   }
   zaman = setTimeout(adim, 500)
-  return () => {
-    iptal = true; clearTimeout(zaman)
-    el.removeEventListener("scroll", hareket); el.removeEventListener("touchstart", hareket)
-  }
+  return () => { iptal = true; clearTimeout(zaman) }
 }, [yukleniyor, okumaHazir, kitapModu, maxSayfa])   // eslint-disable-line react-hooks/exhaustive-deps
+/* ELLE KAYDIRMA İZİ (14 Aralık 2026) — bir gidişten hemen sonra kaydırınca okunan yerin birkaç sayfa
+   ileri atlaması durumu ile karşılaştık. Doldurma efekti `maxSayfa` her arttığında yeniden kuruluyor,
+   kendi içindeki "son hareket" sayacı sıfırlanıyordu; gidişten sonra aşağı kaydırırken her yeni sayfada
+   doldurma, kullanıcı hâlâ kaydırırken çalışıp üstteki sayfaları büyütüyor ve konumu düzeltmek için
+   scrollTop yazıyordu (iOS'ta fırlatma sırasında yazım kayıyor). İz artık efektten bağımsız bir ref'te;
+   parmak ekrandayken ve fırlatma bitene dek doldurma bekler. */
+const elleHareketRef = useRef({ parmak: false, son: 0 })
+useEffect(() => {
+  const el = scrollRef.current
+  if (!el) return
+  const h = elleHareketRef.current
+  const kaydi = () => { if (h.parmak || performance.now() - hafifKendiRef.current > 80) h.son = performance.now() }
+  const bas = () => { h.parmak = true; h.son = performance.now() }
+  const bit = () => { h.parmak = false; h.son = performance.now() }
+  el.addEventListener("scroll", kaydi, { passive: true })
+  el.addEventListener("touchstart", bas, { passive: true })
+  el.addEventListener("touchend", bit, { passive: true })
+  el.addEventListener("touchcancel", bit, { passive: true })
+  el.addEventListener("wheel", bit, { passive: true })
+  return () => {
+    el.removeEventListener("scroll", kaydi); el.removeEventListener("touchstart", bas)
+    el.removeEventListener("touchend", bit); el.removeEventListener("touchcancel", bit); el.removeEventListener("wheel", bit)
+  }
+}, [yukleniyor, okumaHazir])
 // Doldurulan parça okunan yerin üstündeyse okunan yer kaymasın
 useLayoutEffect(() => {
   const c = hafifCapaRef.current

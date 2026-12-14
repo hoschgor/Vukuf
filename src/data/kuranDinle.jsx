@@ -666,6 +666,50 @@ export function gecmisSil(oturum) { gecmisYay(gecmis.filter(x => x.oturum !== ot
 export function gecmisTemizle() { gecmisYay(gecmis.filter(x => x.sakli)) }
 const yeniOturum = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
+/* SAKLANANLAR (14 Aralık 2026) — eskiden geçmişteki oturuma "saklı" işareti konuyordu; dinlenince
+   aynı oturum ilerlediği için kaydın yeri değişiyor ve çalarken listeden düşüyordu. Artık saklanan
+   kayıt oturumdan bağımsız, sabit bir yer işareti: saklarken "kaldığım yer" ya da "bölüm başı"
+   seçilir (bas). Dokununca yeni bir oturumla o yerden başlar; kayıt değişmez, listede kalır. */
+const SAKLI_ANAHTAR = "vukuf-kuran-dinle-saklananlar"
+const sakliDinleyici = new Set()
+let saklananlar = (() => {
+  try {
+    const l = JSON.parse(localStorage.getItem(SAKLI_ANAHTAR) || "null")
+    if (Array.isArray(l)) return l.filter(x => x && x.id && x.kariId && x.tur && x.parca != null)
+  } catch { /* yoksay */ }
+  // İlk açılış: geçmişte saklı işaretli oturumlar kaldıkları yerle yer işaretine dönüşür
+  const eski = gecmis.filter(x => x.sakli).map(x => ({
+    id: `s${x.oturum}`, kariId: x.kariId, tur: x.tur, parca: x.parca, ayet: x.ayet ?? null,
+    zaman: x.bitti ? 0 : x.zaman || 0, bas: !!x.bitti, t: x.t || Date.now(),
+  }))
+  if (eski.length) {
+    try { localStorage.setItem(SAKLI_ANAHTAR, JSON.stringify(eski)) } catch { /* yoksay */ }
+    gecmis = gecmis.map(x => { if (!x.sakli) return x; const { sakli: _, ...y } = x; return y })
+    try { localStorage.setItem(GECMIS_ANAHTAR, JSON.stringify(gecmis)) } catch { /* yoksay */ }
+  }
+  return eski
+})()
+function sakliYay(l) {
+  saklananlar = l
+  try { localStorage.setItem(SAKLI_ANAHTAR, JSON.stringify(l)) } catch { /* yoksay */ }
+  sakliDinleyici.forEach(f => f())
+}
+export function useSaklananlar() {
+  return useSyncExternalStore((f) => { sakliDinleyici.add(f); return () => sakliDinleyici.delete(f) }, () => saklananlar, () => saklananlar)
+}
+/* v: { kariId, tur, parca, ayet, zaman, bitti } · bas: bölüm başından mı.
+   Aynı yer zaten saklıysa ikinci kez eklenmez. */
+export function saklananEkle(v, bas) {
+  const y = {
+    id: yeniOturum(), kariId: v.kariId, tur: v.tur, parca: v.parca,
+    ayet: bas ? null : (v.ayet ?? null), zaman: bas || v.bitti ? 0 : Math.floor(v.zaman || 0), bas: !!bas, t: Date.now(),
+  }
+  const ayni = saklananlar.some(x => x.kariId === y.kariId && x.tur === y.tur && x.parca === y.parca && x.bas === y.bas
+    && (y.bas || (x.ayet === y.ayet && Math.abs((x.zaman || 0) - y.zaman) < 3)))
+  if (!ayni) sakliYay([y, ...saklananlar])
+}
+export function saklananSil(id) { sakliYay(saklananlar.filter(x => x.id !== id)) }
+
 // Çalma süresi ayrı bir depoda: saniyede birkaç kez değişir, yalnız ilerleme çubuğu dinler
 let zaman = { su: 0, toplam: 0 }
 const zamanDinleyici = new Set()

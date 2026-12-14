@@ -8,6 +8,9 @@
    dal o ölçüye göre çizilir (data/okunanDal.js → dalCerceve): yuvarlak köşeler, hafif dalgalı
    gövde, dışa bakan yapraklar, köşelerde çiçek / tomurcuk. "Dallar hafifçe salınsın" ayarına uyar.
    Kap `position: relative` olmalı; dal kenarın üstünden geçer, yapraklar dışa taşar.
+   BOY DEĞİŞİRKEN (14 Aralık 2026): kart açılıp içi dolarken eski ölçüdeki dal %100 gerilip bir an
+   çerçevenin içinde görünüyordu. Artık ölçü değişince dal solar; ölçü 140 ms durulunca yeni
+   ölçüde çizilip yumuşakça belirir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -23,17 +26,24 @@ export default function DalCerceve({ renk, yaricap = 18, tohum = 0 }) {
   const { hareket } = useOkunanGorunum()
   const ref = useRef(null)
   const [olcu, setOlcu] = useState(null)
+  const [gizli, setGizli] = useState(true)
   useLayoutEffect(() => {
     const kap = ref.current?.parentElement
     if (!kap) return
+    let son = null, zaman = null
+    const otur = () => { zaman = null; setOlcu(son); setGizli(false) }
     const olc = () => {
       const w = kap.offsetWidth, h = kap.offsetHeight
-      setOlcu(o => (o && o[0] === w && o[1] === h ? o : [w, h]))
+      if (son && son[0] === w && son[1] === h) return
+      son = [w, h]
+      setGizli(true)
+      clearTimeout(zaman)
+      zaman = setTimeout(otur, 140)
     }
     olc()
     let ro = null
     try { ro = new ResizeObserver(olc); ro.observe(kap) } catch { /* yoksay */ }
-    return () => { try { ro && ro.disconnect() } catch { /* yoksay */ } }
+    return () => { clearTimeout(zaman); try { ro && ro.disconnect() } catch { /* yoksay */ } }
   }, [])
   const r = renk || theme.accent
   const uri = useMemo(() => (olcu && olcu[0] > 40 && olcu[1] > 40
@@ -43,6 +53,7 @@ export default function DalCerceve({ renk, yaricap = 18, tohum = 0 }) {
     <span ref={ref} aria-hidden="true" style={{
       position: "absolute", inset: `-${PAY}px`, pointerEvents: "none", zIndex: 2,
       background: uri ? `url("${uri}") 0 0 / 100% 100% no-repeat` : "none",
+      opacity: gizli ? 0 : 1, transition: gizli ? "none" : "opacity .25s ease",
     }} />
   )
 }

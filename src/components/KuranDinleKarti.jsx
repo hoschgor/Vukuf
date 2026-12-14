@@ -40,6 +40,7 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
 // Çalar paneli küçük hapla aynı görünüm (12 Kasım 2026): rahle amblemi + yuvarlak düğmeler
 import { DinleAmblemi, DINLE_HAP_CSS, useHapIlerleme, hapIlerlemeYaz } from "./MiniKuranDinle"
 import EkstraSesDugmesi from "./EkstraSesDugmesi"
+import CekmeceOku from "./CekmeceOku"
 
 const KARI_ANAHTAR = "vukuf-kuran-dinle-kari"
 const TUR_ANAHTAR = "vukuf-kuran-dinle-tur"           // { kariId: "cuz" | "sure" | "ayet" }
@@ -181,7 +182,7 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
           Son dinlenenler
           <span style={{ fontWeight: 400, color: theme.textSecondary }}> · {satirlar.length}{sakliler.length ? ` (${sakliler.length} saklı)` : ""}</span>
         </span>
-        <ChevronDown size={16} color={acik ? ac : theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(180deg)" : "none" }} />
+        <CekmeceOku acik={acik} theme={theme} boyut={16} />
       </button>
       {acik && (
         <div style={{ padding: "0 10px 6px" }}>
@@ -956,7 +957,7 @@ export default function KuranDinleKarti({ theme }) {
               </span>
             )}
           </span>
-          <ChevronDown size={16} color={ayarlarAcik ? ac : theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: ayarlarAcik ? "rotate(180deg)" : "none" }} />
+          <CekmeceOku acik={ayarlarAcik} theme={theme} boyut={16} />
         </button>
         {ayarlarAcik && <div style={{ padding: "0 10px 4px" }}>
         {/* İlerleme görünümü: başka sayfadaki hapta çizgi, küçük hâlde halka */}

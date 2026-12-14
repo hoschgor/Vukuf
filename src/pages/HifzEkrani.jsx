@@ -31,6 +31,7 @@ import {
 } from "../data/hifz"
 import { sonYedekYaz, sonYedekOku } from "../data/vukufVeri"
 import { normHarf } from "../data/okumaKayit"
+import CekmeceOku from "../components/CekmeceOku"
 
 const ZORLUKLAR = [
   { id: "kolay", ad: "Kolay" },
@@ -851,8 +852,7 @@ export default function HifzEkrani() {
           <span style={{ fontSize: "11px", color: yedekGun != null && yedekGun < 30 ? theme.textSecondary : theme.accent }}>
             {yedekGun == null ? "hiç alınmadı" : yedekGun === 0 ? "bugün alındı" : `${yedekGun} gün önce`}
           </span>
-          <ChevronDown size={16} color={yedekAcik ? theme.accent : theme.textSecondary}
-            style={{ flexShrink: 0, transform: yedekAcik ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />
+          <CekmeceOku acik={yedekAcik} theme={theme} boyut={16} />
         </button>
         {yedekAcik && (
         <div style={{ padding: "0 16px 14px" }}>

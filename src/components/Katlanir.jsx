@@ -23,6 +23,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { ChevronDown } from "lucide-react"
+import CekmeceOku from "./CekmeceOku"
 
 // stil / className (11 Kasım 2026): yatay Ayarlar'da açılan bölüm öne alınıyor (order), Navbar verir
 export default function Katlanir({ theme, ikon: Ikon, baslik, ozet, acik, onAc, children, stil, className }) {
@@ -49,14 +50,7 @@ export default function Katlanir({ theme, ikon: Ikon, baslik, ozet, acik, onAc, 
             maxWidth: "45%",
           }}>{ozet}</span>
         )}
-        <ChevronDown
-          size={16}
-          style={{
-            flexShrink: 0, color: acik ? theme.accent : theme.textSecondary,
-            transform: acik ? "rotate(180deg)" : "none",
-            transition: "transform 0.2s ease",
-          }}
-        />
+        <CekmeceOku acik={acik} theme={theme} boyut={16} />
       </button>
 
       {acik && (

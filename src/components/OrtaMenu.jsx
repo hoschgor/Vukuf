@@ -31,6 +31,7 @@ import { hexHsl, hsl } from "./rafGorselleri"
 import IosSwitch from "./IosSwitch"
 import BarGizlemeSekli from "./BarGizlemeSekli"
 import { kitapDokunusuMu } from "./SayfaKitabi"
+import { kendiKaydirmaMi } from "../data/kendiKaydirma"
 
 /* ── OPAKLIK (4 Kasım 2026) ──────────────────────────────────────────────────
    Bilgi şeridine ve menü zeminine opaklık ayarı.
@@ -212,6 +213,7 @@ function useSeritGorunur(otoGizle, tip, sn) {
       const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
       if (!el || typeof el.scrollTop !== "number") return
       const simdi = performance.now(), ust = el.scrollTop
+      if (kendiKaydirmaMi()) { son = { el, ust, t: simdi }; return }
       if (son && son.el === el) {
         const dt = simdi - son.t
         if (dt > 0 && dt < 250 && Math.abs(ust - son.ust) / dt > 1.6) goster()   // ~1600 px/sn üstü
@@ -382,7 +384,8 @@ export function useOrtaMenu({ aktif, engelli, haric, secimKapsami = null, metinA
       try { if (el && cb.current.haric?.(el)) return true } catch { /* yoksay */ }
       return !!el?.closest?.(DISARI)
     }
-    const kaydir = (e) => { sonKaydirma = e.timeStamp || performance.now() }
+    // Uygulamanın kendi kaydırması (yerleşme, konum koruma) "sayfa akıyor" sayılmaz (data/kendiKaydirma.js)
+    const kaydir = (e) => { if (!kendiKaydirmaMi()) sonKaydirma = e.timeStamp || performance.now() }
     const basla = (e) => {
       const t = e.touches[0]
       // Noktadaki öğe AYRICA saklanır: tarayıcının dokunma düzeltmesi (touch adjustment)
@@ -698,6 +701,7 @@ export function OrtaMenuCercevesi({ menu, theme, olcek = 1, etiket = "Okuma men�
       <div
         ref={kutuRef}
         role="dialog" aria-label={etiket} aria-hidden={!acik}
+        data-orta-menu-acik={acik ? "" : undefined}   // açıkken okuma ekranı arka plan doldurmasını bekletir
         style={{
           position: "fixed", left: "50%", top: ust, zIndex: 90,
           transform: `translate(-50%, -50%) scale(${acik ? 1 : 0.95})`,

@@ -10,6 +10,7 @@
 //   • AltBaslik: çekmece içinde küçük ara başlık (Bar konumu, Boyut ayarları…).
 import { useState } from "react"
 import { ChevronRight } from "lucide-react"
+import CekmeceOku from "./CekmeceOku"
 
 const anahtar = (id) => `vukuf-ayar-cekmece-${id}`
 
@@ -50,9 +51,7 @@ export function AyarCekmecesi({ id, baslik, ozet, theme, olcek = 1, isMobile = f
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
           }}>{ozet}</span>
         ) : <span style={{ flex: 1 }} />}
-        <ChevronRight size={Math.round(16 * olcek)} color={acik ? theme.accent : theme.textSecondary} style={{
-          flexShrink: 0, transition: "transform .2s ease", transform: acik ? "rotate(90deg)" : "none",
-        }} />
+        <CekmeceOku acik={acik} theme={theme} tur="sag" boyut={Math.round(16 * olcek)} />
       </button>
       {acik && (
         <div style={{ padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -85,9 +84,7 @@ export function AltCekmece({ id, baslik, acik: disAcik, onDegis: disDegis, theme
         borderBottom: `1px solid ${theme.border}`,
       }}>
         <span>{baslik}</span>
-        <ChevronRight size={Math.round(15 * olcek)} color={acik ? theme.accent : theme.textSecondary} style={{
-          flexShrink: 0, transition: "transform .2s ease", transform: acik ? "rotate(90deg)" : "none",
-        }} />
+        <CekmeceOku acik={acik} theme={theme} tur="sag" boyut={Math.round(15 * olcek)} />
       </button>
       {acik && <div style={{ marginTop: "8px" }}>{children}</div>}
     </div>

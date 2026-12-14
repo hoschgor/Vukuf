@@ -50,6 +50,7 @@ import {
   useOkumaSureKaydi, oturumSayfaSayisi,
   // gecmisTeshisOku, depoBoyutu,   // ⏸ teşhis satırı (yorumda)
 } from "../data/gecmis"
+import CekmeceOku from "../components/CekmeceOku"
 
 const FILTRELER = [
   { id: "hepsi", ad: "Tümü" },
@@ -647,9 +648,7 @@ export default function Gecmis() {
                   <span style={{ fontSize: "12px", color: theme.textSecondary, whiteSpace: "nowrap" }}>
                     Bugün <b style={{ color: ac, fontVariantNumeric: "tabular-nums" }}>{ozetMetni(donemSonuclari.bugun.toplam, donemSonuclari.bugun.sure)}</b>
                   </span>
-                  <ChevronDown size={16} color={sayfalarAcik ? ac : theme.textSecondary} style={{
-                    flexShrink: 0, transition: "transform 0.2s", transform: sayfalarAcik ? "rotate(180deg)" : "none",
-                  }} />
+                  <CekmeceOku acik={sayfalarAcik} theme={theme} boyut={16} />
                 </button>
                 {sayfalarAcik && (
                   <div style={{ padding: "0 12px 10px" }}>

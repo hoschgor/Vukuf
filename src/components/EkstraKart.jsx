@@ -12,6 +12,7 @@ import { useCallback, useState } from "react"
 import { ChevronDown } from "lucide-react"
 import DalCerceve from "./DalCerceve"
 import { dalSeridi, DAL_ORAN } from "../data/okunanDal"
+import CekmeceOku from "./CekmeceOku"
 
 // ── AÇILIR BÖLÜMLER ──────────────────────────────────────────────────────────
 // Hangi kartın açık olduğu cihazda saklanır; başlangıçta yalnız Namaz Vakitleri açık.
@@ -80,7 +81,7 @@ export function Kart({ theme, Ikon, baslik, alt, ozet, bolum, duzen, children })
   const tur = duzen || (String(baslik || "").length <= ORTA_BASLIK_EN_COK && String(altMetin || "").length <= ORTA_ALT_EN_COK ? "orta" : "sade")
   const ok = acilir && (
     <span aria-hidden="true" style={{ width: "28px", height: "28px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <ChevronDown size={18} color={ac} style={{ transform: "rotate(180deg)" }} />
+      <CekmeceOku acik theme={theme} boyut={18} />
     </span>
   )
   const altYazi = altMetin && (

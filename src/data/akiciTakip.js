@@ -16,6 +16,7 @@
    bas: âyetin başını gösteren öğe (önceki âyetin rozeti / sûre başlığı)
    sonraki: sonraki âyetin başını gösteren öğe (bu âyetin rozeti / sonraki sûre başlığı)
    ═══════════════════════════════════════════════════════════════════════════ */
+import { kendiKaydirdi } from "./kendiKaydirma"
 import { yumusakKaydir } from "./odak"
 
 let pxSaniye = 0          // son âyetlerden öğrenilen ortalama kayma hızı (süre bilinmeyince)
@@ -63,6 +64,7 @@ export function akiciTakip({ kap, bas, sonraki, sesZamani, oran, yumusatma = 650
     if (Math.abs(fark) < 0.2) return
     konum += fark * (1 - Math.exp(-dt / yumusatma))
     kap.scrollTop = konum
+    kendiKaydirdi()
   }
   id = requestAnimationFrame(adim)
   return () => {

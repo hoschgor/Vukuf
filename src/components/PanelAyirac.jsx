@@ -42,6 +42,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { ChevronDown, ChevronUp } from "lucide-react"
+import CekmeceOku from "./CekmeceOku"
 
 export default function PanelAyirac({ theme, bosluk = 14 }) {
   const cizgi = (yon) => ({
@@ -102,9 +103,7 @@ export function PanelAcilir({
           düğmesi): AÇIKSA YUKARI (tıklarsan kapanır), kapalıysa aşağı. Bir ara
           açılma yönüne bağlanmıştı ama o, kapalı düğmede yukarı ok gösteriyordu —
           "bu zaten açık" der gibi oluyordu. */}
-      {acik
-        ? <ChevronUp size={16} color={theme.accent} style={{ flexShrink: 0 }} />
-        : <ChevronDown size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />}
+      <CekmeceOku acik={acik} theme={theme} boyut={16} />
     </button>
   )
   // display:none — unmount DEĞİL: kaydırıcıların DOM'u korunur, açılıp kapanırken

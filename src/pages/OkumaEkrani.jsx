@@ -68,6 +68,7 @@ import {
 } from "lucide-react"
 import { useMediaQuery } from '../data/hooks/useMediaQuery'
 import usePanelKilidi from "../data/hooks/usePanelKilidi"
+import { kendiKaydirdi, hassasKaydir } from "../data/kendiKaydirma"
 import useZoomOnar from "../data/hooks/useZoomOnar"
 import BarSiraPaneli, { barSatirOlc } from '../components/BarSiraPaneli'
 import GorselOlustur from '../components/GorselOlustur'
@@ -795,7 +796,9 @@ function MetinParcasiIc({
           const dpMetin = arapBlokDipnot[si] || null
           return (
             <p key={si} data-satir={`${sayfaNo}-${si}`}
-              onClick={dpMetin && !vurguModu ? (e) => onDipnotTikla(dpMetin, e) : undefined}
+              onClick={dpMetin && !vurguModu ? (e) => { e.stopPropagation(); onDipnotTikla(dpMetin, e) } : undefined}
+              // Açıklaması olan Arapça: dokunuş menüyü açmasın (menü dokunuşu iptal edip tıklamayı yutuyordu, 14 Aralık 2026)
+              data-orta-disari={dpMetin && !vurguModu ? "" : undefined}
               style={{
                 marginBottom: "12px", lineHeight: "2", direction: "rtl", textAlign: "center",
                 fontFamily: arapcaFont || undefined, fontSize: `${fontSize + arapBoyut}px`,
@@ -1074,6 +1077,7 @@ function MetinParcasiIc({
               const kelimeEl = (
                 <span
                   className={lugatliMi ? "lugat-kelime" : ""}
+                  data-orta-disari={arapDp && !vurguModu ? "" : undefined}
                   data-vurgu={vurgulu ? vurgulu.id : undefined}
                   onMouseDown={e => kelimeMouseDown(si, ki, e)}
                   onMouseUp={() => kelimeMouseUp(si, ki)}
@@ -2340,9 +2344,8 @@ const fontDegisimRef = useRef(0)   // kaydırma çıpası bu sürede devreye gir
 // çıpa onları gidiş saymaz (KAYDIRMA ÇIPASI notu)
 const capaKaydirRef = useRef(null)
 const koruyarakKaydir = (el, d) => {
-  const once = el.scrollTop
-  el.scrollTop += d
-  capaKaydirRef.current?.(el.scrollTop - once)
+  const u = hassasKaydir(el, d)
+  capaKaydirRef.current?.(u)
 }
 ustSatirYakalaRef.current = ustSatirYakala
 
@@ -2446,7 +2449,7 @@ useEffect(() => {
         // 1,5 px altı ölçüm gürültüsü. Elle kaydırma (parmak ya da fırlatma) sürerken HİÇ yazılmaz
         // (14 Aralık 2026): iOS fırlatmayı arayüz tarafında sürdürürken scrollTop yazımı okunan
         // değere yansımıyor; her olayda aynı fark yeniden eklenip okunan yer sayfalarca atlıyordu.
-        if (Math.abs(fark) > 1.5 && !elleKayiyor()) { hafifKendiRef.current = performance.now(); el.scrollTop += fark; ust = sat.getBoundingClientRect().top }
+        if (Math.abs(fark) > 0.6 && !elleKayiyor()) { hafifKendiRef.current = performance.now(); hassasKaydir(el, fark); ust = sat.getBoundingClientRect().top }
         const r = el.getBoundingClientRect()
         if (ust > r.top + r.height * 0.08 && ust < r.top + r.height * 0.75) {
           capa = { el: sat, anahtar: c.anahtar, top: ust, st: el.scrollTop }
@@ -2716,7 +2719,9 @@ useEffect(() => {
     for (let i = liste.length - 1; i >= 0; i--) if (liste[i][0] > 1) { p = liste[i][0] - 1; break }
     if (p == null) return
     const sim = performance.now()
-    if (elleHareketRef.current.parmak || sim - elleHareketRef.current.son < 300 || sim - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
+    // Menü ya da bir panel açıkken de bekler: arkadaki sayfa yerinde dursun (14 Aralık 2026)
+    const menuAcik_ = !!document.querySelector("[data-orta-menu-acik], .okuma-panel")
+    if (menuAcik_ || elleHareketRef.current.parmak || sim - elleHareketRef.current.son < 300 || sim - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
     // Çıpa: ŞU AN ekranın üstündeki satır. Eskiden mevcutSayfa kullanılıyordu; bir gidişin hemen
     // ardından o henüz eski sayfayı gösterebiliyordu ve araya eklenen sayfalar kadar kaydırma
     // yapılıp okunan yer başka bir sayfaya atlıyordu (nadir).
@@ -3132,8 +3137,8 @@ function goreceliKaydir(hedefTop, g, bitti, sure = 300) {
     if (g !== gezinmeRef.current) return
     const kalan = hedefTop() - el.scrollTop
     const t = performance.now() - t0
-    if (Math.abs(kalan) < 1 || t >= sure) { if (Math.abs(kalan) >= 1) el.scrollTop += kalan; if (bitti) bitti(); return }
-    el.scrollTop += kalan * Math.min(1, 0.22 + t / sure * 0.5)
+    if (Math.abs(kalan) < 1 || t >= sure) { if (Math.abs(kalan) >= 1) el.scrollTop += kalan; kendiKaydirdi(); if (bitti) bitti(); return }
+    el.scrollTop += kalan * Math.min(1, 0.22 + t / sure * 0.5); kendiKaydirdi()
     requestAnimationFrame(adim)
   }
   requestAnimationFrame(adim)
@@ -3142,7 +3147,7 @@ function goreceliKaydir(hedefTop, g, bitti, sure = 300) {
 function frenKaydir(hedefTop, onSettle, g = yeniGezinme()) {
   const el = scrollRef.current
   if (!el || g !== gezinmeRef.current) return
-  el.scrollTop = hedefTop()      // 1) anında zıpla
+  el.scrollTop = hedefTop(); kendiKaydirdi()      // 1) anında zıpla
   let bitti = false, sabit = 0, adim = 0
   const gecerli = () => g === gezinmeRef.current
   const tamamla = () => { if (onSettle) requestAnimationFrame(() => requestAnimationFrame(() => { if (gecerli()) onSettle() })) }
@@ -3159,7 +3164,7 @@ function frenKaydir(hedefTop, onSettle, g = yeniGezinme()) {
     const fark = hedefTop() - el.scrollTop
     if (Math.abs(fark) <= 2) { if (++sabit >= 3) return bitir(0); return requestAnimationFrame(otur) }
     sabit = 0
-    if (Math.abs(fark) > 80) { el.scrollTop = hedefTop(); requestAnimationFrame(otur) }
+    if (Math.abs(fark) > 80) { el.scrollTop = hedefTop(); kendiKaydirdi(); requestAnimationFrame(otur) }
     else bitir(fark)
   }
   requestAnimationFrame(otur)
@@ -3296,6 +3301,7 @@ function elemanaGit(sayfaNo, selectorFn, fallbackOran = 0, cizgi = true, onLand 
   if (ref0) {
     const r = ref0.getBoundingClientRect()
     el.scrollTop = r.top - el.getBoundingClientRect().top + el.scrollTop + fallbackOran * (ref0.offsetHeight || 0) - ofset
+    kendiKaydirdi()
   }
 
   let adim = 0
@@ -3736,10 +3742,13 @@ const mevcutKisimYolu = (() => {
   }
   return path.filter(Boolean)
 })()
-const mevcutKisim = mevcutKisimYolu.length ? mevcutKisimYolu[mevcutKisimYolu.length - 1] : null
+// İlk fihrist kaydından önceki sayfalarda (Muhâkemat'ta 6, İlk Dönem Eserleri'nde 4. sayfadan önce)
+// kısım bilgisinin hiç görünmemesi durumu ile karşılaştık; bu sayfalarda eserin adı gösteriliyor.
+const mevcutKisim = mevcutKisimYolu.length ? mevcutKisimYolu[mevcutKisimYolu.length - 1]
+  : (kisimSirali.length && (kitap?.baslik || kitap?.isim) ? { baslik: kitap.baslik || kitap.isim, aciklama: kitap.aciklama || "" } : null)
 // Bar ve bilgi şeridinde içten dışa yazılır (en alttaki kısım başta, kitap adı en sonda) →
 // kısalınca kesilen kitap adı olur, okunan kısım görünür kalır
-const kisimYazisi = [...mevcutKisimYolu].reverse().map(b => b.baslik).join(" / ")
+const kisimYazisi = mevcutKisimYolu.length ? [...mevcutKisimYolu].reverse().map(b => b.baslik).join(" / ") : (mevcutKisim?.baslik || "")
 
 // ── GÖRSEL OLUŞTUR: seçili metinden paylaşım görseli
 // Kullanıcı metni parmağıyla seçer (uzun basıp tutamakları kaydırarak), sonra
@@ -5736,7 +5745,7 @@ return (
         theme={theme}
         olcekAnahtar={`${yaziBoyutu}|${satirAraligi}|${harfAraligi}|${kelimeAraligi}|${hizalama}|${metinFont}|${arapBoyutu}|${baslikBoyutu}`}
         style={{ userSelect: vurguModu ? "text" : "none", WebkitTapHighlightColor: "transparent" }}
-        etkilesimli={kayitKonumModu ? ".okuma-bar, .okuma-panel, [data-secim-disi]" : ".lugat-kelime, sup, .okuma-bar, .okuma-panel, [data-secim-disi]"}
+        etkilesimli={kayitKonumModu ? ".okuma-bar, .okuma-panel, [data-secim-disi]" : ".lugat-kelime, sup, .okuma-bar, .okuma-panel, [data-secim-disi], [data-orta-disari]"}
         jestKapali={vurguModu}
         ustPay={barKonum === "ust" ? barYuk + 6 : guvenliUst + 6}
         altPay={barKonum === "alt" ? barYuk + 6 : barKonum === "orta" ? Math.max(10, seritPay + 10) : 10}

@@ -16,6 +16,7 @@
      göre uzar (0,8–1,8 sn), yavaş başlayıp yavaş biten bir eğriyle ilerler; dokunulursa / kaydırılırsa hemen bırakır. "Hareketi azalt" açıksa anında konumlanır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { kendiKaydirdi } from "./kendiKaydirma"
 import { useSyncExternalStore } from "react"
 
 // ── DURUM ────────────────────────────────────────────────────────────────────
@@ -104,7 +105,7 @@ export function yumusakKaydir(kap, hedef, { sure = null, bitti } = {}) {
   const son = Math.max(0, Math.min(enFazla, hedef))
   const fark = son - bas
   if (Math.abs(fark) < 2) { bitti && bitti(); return () => {} }
-  if (hareketAzMi()) { kap.scrollTop = son; bitti && bitti(); return () => {} }
+  if (hareketAzMi()) { kap.scrollTop = son; kendiKaydirdi(); bitti && bitti(); return () => {} }
   const ms = sure ?? Math.max(800, Math.min(1800, 600 + Math.abs(fark) * 0.9))
   let id = 0, durdu = false
   const t0 = performance.now()
@@ -120,6 +121,7 @@ export function yumusakKaydir(kap, hedef, { sure = null, bitti } = {}) {
     if (durdu) return
     const t = Math.min(1, (an - t0) / ms)
     kap.scrollTop = bas + fark * egri(t)
+    kendiKaydirdi()
     if (t < 1) id = requestAnimationFrame(adim)
     else { durdur(); bitti && bitti() }
   }

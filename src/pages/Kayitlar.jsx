@@ -21,6 +21,7 @@ import { Bookmark, BookOpen, BookMarked, StickyNote, Highlighter, Search, X, Che
 import { useApp } from "../AppContext"
 import { kitaplar } from "../data/kitaplar"
 import { OKUMA_HEDEF_ANAHTAR } from "../data/gecmis"
+import CekmeceOku from "../components/CekmeceOku"
 
 const FILTRELER = [
   { id: "hepsi", ad: "Tümü" },
@@ -201,7 +202,7 @@ export default function Kayitlar() {
                       {g.alt && <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary }}>{g.alt}</span>}
                     </span>
                     <span style={{ fontSize: "11.5px", color: theme.textSecondary, flexShrink: 0 }}>{g.ogeler.length}</span>
-                    <ChevronRight size={15} color={acik ? theme.accent : theme.textSecondary} style={{ flexShrink: 0, transition: "transform .2s", transform: acik ? "rotate(90deg)" : "none" }} />
+                    <CekmeceOku acik={acik} theme={theme} tur="sag" boyut={15} />
                   </button>
                   {acik && g.ogeler.map((o, i) => {
                     const OIkon = ikon(o)

@@ -17,7 +17,7 @@
 
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, GripHorizontal, Hourglass, Settings2, Bookmark } from "lucide-react"
+import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, ChevronDown, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, GripHorizontal, Mic, BookOpen, Hourglass, Settings2, Bookmark } from "lucide-react"
 import { DndContext, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core"
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, rectSortingStrategy, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
@@ -355,6 +355,12 @@ function KariArama({ theme, onSec, onKapat, listede }) {
 
 const AYARLAR_ANAHTAR = "vukuf-kuran-dinle-ayarlar-acik"
 const BOLUM_SIRASI_ANAHTAR = "vukuf-kuran-dinle-bolum-sirasi"
+// Kâri ve Kısımlar kutularının başlık satırı (Dinleme ayarları ile aynı ölçüler)
+const BASLIK_SATIR = { display: "flex", alignItems: "center", gap: "4px", padding: "4px 4px 4px 0" }
+const BASLIK_DUGME = {
+  flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "8px", padding: "5px 0 5px 10px", margin: 0,
+  background: "none", border: "none", fontFamily: "inherit", textAlign: "left", cursor: "pointer",
+}
 const BOLUM_VARSAYILAN = ["calan", "liste", "kari", "kisimlar", "kalan", "son", "ayarlar"]
 // Saklı sıra: bilinmeyenler atılır, eksikler varsayılan yerlerine eklenir
 function bolumSirasiDuzelt(v) {
@@ -660,7 +666,7 @@ export default function KuranDinleKarti({ theme }) {
     </>
   )
   const B_kari = (
-    <>
+    <div style={{ borderRadius: "11px", border: `1px solid ${theme.border}` }}>
       {/* KÂRİ (14 Kasım 2026) — sağda: çekmece (aç/kapat), arama, düzenle. Kayıtlı ve aramadan
           eklenen kâriler TEK listede; düzenleme kipinde sürüklenerek sıralanır, gözle gizlenir,
           eklenenler × ile çıkarılır. Çekmece kapalıyken yalnız seçili kâri görünür. */}
@@ -676,22 +682,29 @@ export default function KuranDinleKarti({ theme }) {
           </button>
         )
         const gizliSayi = sirali.length - gorunen.length
+        const acik = !cekmeceKapali
         return (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px", margin: "2px 0 6px 2px" }}>
-            <span style={{ fontSize: "11px", letterSpacing: "0.5px", color: !cekmeceKapali ? ac : theme.textSecondary, minWidth: 0 }}>
-              KÂRİ
-              <span style={{ letterSpacing: 0, marginLeft: "6px", opacity: 0.85 }}>
-                {kariDuzenle ? `${sirali.length} kâri${gizliSayi ? ` · ${gizliSayi} gizli` : ""}` : cekmeceKapali ? `${gorunen.length} kâri` : ""}
+          <div style={BASLIK_SATIR}>
+            <button onClick={() => { if (!kariDuzenle) kariDuzenYaz({ kapali: !duzen.kapali }) }} aria-expanded={acik}
+              style={{ ...BASLIK_DUGME, cursor: kariDuzenle ? "default" : "pointer", color: theme.text }}>
+              <Mic size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: acik ? ac : undefined }}>
+                Kâri
+                <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {kariDuzenle ? `${sirali.length} kâri${gizliSayi ? ` · ${gizliSayi} gizli` : ""}` : `${kari.ad} · ${gorunen.length} kâri`}
+                </span>
               </span>
-            </span>
+            </button>
             <span style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0 }}>
-              {!kariDuzenle && dugme(cekmeceKapali ? "Kâri listesini aç" : "Kâri listesini kapat (yalnız seçili kalsın)", <CekmeceOku acik={!cekmeceKapali} theme={theme} boyut={16} />, () => kariDuzenYaz({ kapali: !duzen.kapali }), false)}
               {!kariDuzenle && dugme("Başka kâri ara (way2quran)", Search, () => setAramaAcik(v => !v), aramaAcik)}
               {dugme(kariDuzenle ? "Düzenlemeyi bitir" : "Kâri listesini düzenle (sırala, gizle)", kariDuzenle ? Check : Pencil, () => { setKariDuzenle(v => !v); setAramaAcik(false) }, kariDuzenle)}
+              {/* Çekmece oku en sağda (diğer çekmecelerle aynı yerde) */}
+              {!kariDuzenle && dugme(cekmeceKapali ? "Kâri listesini aç" : "Kâri listesini kapat (yalnız seçili kalsın)", <CekmeceOku acik={acik} theme={theme} boyut={16} />, () => kariDuzenYaz({ kapali: !duzen.kapali }), false)}
             </span>
           </div>
         )
       })()}
+      <div style={{ padding: "2px 10px 10px" }}>
       {aramaAcik && !kariDuzenle && (
         <KariArama theme={theme} listede={listedeKimlikler} onKapat={() => setAramaAcik(false)}
           onSec={(e) => { const id = ekKariEkle(e); if (duzen.gizli.includes(id)) kariGizleDegis(id); setKari(id); setAramaAcik(false) }} />
@@ -703,7 +716,7 @@ export default function KuranDinleKarti({ theme }) {
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={kariSuruk}>
         <SortableContext items={kariSira} strategy={rectSortingStrategy}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
             {(kariDuzenle ? sirali : cekmeceKapali ? gorunen.filter(k => k.id === kari.id) : gorunen).map(k => (
               <KariCipi key={k.id} k={k} theme={theme} duzenle={kariDuzenle}
                 sec={k.id === kari.id} gizli={duzen.gizli.includes(k.id)}
@@ -723,10 +736,11 @@ export default function KuranDinleKarti({ theme }) {
           </div>
         </SortableContext>
       </DndContext>
-    </>
+      </div>
+    </div>
   )
   const B_kisimlar = (
-    <>
+    <div style={{ borderRadius: "11px", border: `1px solid ${theme.border}` }}>
       {/* KISIMLAR (15 Kasım 2026) — arama başlığa alındı; Cüz/Sûre/Âyet kutuları da çekmeceyle gizlenir. Başlık satırı: KISIMLAR · seçili biçim; sağda sûre araması ve
           çekmece oku. Çekmece kapalıyken Cüz/Sûre/Âyet kutuları da listeyle birlikte gizlenir. */}
       {(() => {
@@ -745,12 +759,14 @@ export default function KuranDinleKarti({ theme }) {
           </button>
         )
         return (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px", margin: "2px 0 6px 2px" }}>
-            <button onClick={() => setListeAcik(!listeAcik)} aria-expanded={listeAcik}
-              style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: "6px", padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-              <span style={{ fontSize: "11px", letterSpacing: "0.5px", color: listeAcik ? ac : theme.textSecondary, flexShrink: 0 }}>KISIMLAR</span>
-              <span style={{ fontSize: "11px", color: theme.textSecondary, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                <span style={{ color: ac, fontWeight: 600 }}>{turAdi}</span> · {ozetYazi}
+          <div style={BASLIK_SATIR}>
+            <button onClick={() => setListeAcik(!listeAcik)} aria-expanded={listeAcik} style={{ ...BASLIK_DUGME, color: theme.text }}>
+              <BookOpen size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: listeAcik ? ac : undefined }}>
+                Kısımlar
+                <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <span style={{ color: ac, fontWeight: 600 }}>{turAdi}</span> · {ozetYazi}
+                </span>
               </span>
             </button>
             <span style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0 }}>
@@ -760,6 +776,7 @@ export default function KuranDinleKarti({ theme }) {
           </div>
         )
       })()}
+      {(listeAcik || sureAramaAcik) && <div style={{ padding: "2px 10px 10px" }}>
       {listeAcik && (
         <>
           <div role="radiogroup" aria-label="Okuma biçimi" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px", marginBottom: "4px" }}>
@@ -897,8 +914,8 @@ export default function KuranDinleKarti({ theme }) {
           </div>
         </>
       )}
-
-    </>
+      </div>}
+    </div>
   )
   const B_kalan = (
     <>

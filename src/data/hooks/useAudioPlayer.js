@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { disSesEylem } from "../disSes"
 import { simdiCalanBirak } from "../simdiCalan"
+import { sessizlikOlc } from "../ayetSessizlik"
 
 // Kariler (everyayah.com)
 export const KARILAR = [
@@ -179,6 +180,24 @@ let erkenKapanma = ""          // TEŞHİS: kapandıysa neden
    pratikte üst üste binme ya hiç olmaz ya da âyet sonunun nefes payına denk gelir. */
 const ARKA_ONCU_SN = 0.45
 
+/* ── ÂYET ARASI BEKLEME (15 Aralık 2026) ───────────────────────────────────
+   Zamanlama ~0'a indiği hâlde duyulan boşluğun, dosyaların kendi baş/son sessizliği
+   yüzünden âyetten âyete çok değiştiği durumu ile karşılaştık (bkz. data/ayetSessizlik.js).
+   Önden inen iki dosyanın sessizliği biliniyorsa doğal boşluk (çıkanın sonu + gelenin başı)
+   seçilen aralığa çekiliyor: uzunsa gelenin baştaki sessizliği atlanıp erken başlatılıyor,
+   kısaysa (yalnız ekran açıkken) gelen biraz bekletiliyor. Çıkan âyet yine hiç kesilmiyor.
+   Arka planda uzatma yapılmıyor: iki ses arasında sessiz an iOS'ta oturumu kapatabiliyor. */
+export const AYET_ARASI = {
+  kayit: null,                          // kayıttaki gibi (eski davranış)
+  // Kısa hiçbir zaman kayıttan uzun beklemiyor (min 0): ard arda kısa âyetlerde (ör. Nebe 31–36)
+  // kısa boşluğun uzatılıp fazla beklendiği durumu ile karşılaştık; yalnız uzun boşluklar kısalıyor.
+  kisa: { min: 0, max: 0.35 },
+  orta: { min: 0.45, max: 0.9 },
+  uzun: { min: 0.8, max: 1.6 },
+}
+const AYET_ARASI_ANAHTAR = "vukuf-ayet-arasi"
+const BAS_PAYI = 0.12                   // atlanan girişten geriye bırakılan sessizlik (sn)
+
 /* ══ GEÇİCİ: SES GEÇİŞ TEŞHİSİ ═════════════════════════════════════════════
    iPhone'da âyet geçişinin nereye harcandığını CİHAZIN KENDİSİNE ölçtürmek için.
    (Önden bayt indirme masaüstünde işe yaradı, iPhone'da belirgin fark etmedi —
@@ -320,6 +339,17 @@ export default function useAudioPlayer() {
     for (const a of elsRef.current) { if (a) a.playbackRate = hiz }
   }, [hiz])
   const hizAyarla = useCallback((h) => setHiz(h), [])
+
+  // Âyet arası bekleme (yukarıdaki ÂYET ARASI BEKLEME notu)
+  const [ayetArasi, setAyetArasi] = useState(() => {
+    try { const v = localStorage.getItem(AYET_ARASI_ANAHTAR); return v && v in AYET_ARASI ? v : "orta" } catch { return "orta" }
+  })
+  const ayetArasiRef = useRef(ayetArasi)
+  useEffect(() => {
+    ayetArasiRef.current = ayetArasi
+    try { localStorage.setItem(AYET_ARASI_ANAHTAR, ayetArasi) } catch { /* yoksay */ }
+  }, [ayetArasi])
+  const ayetArasiAyarla = useCallback((v) => { if (v in AYET_ARASI) setAyetArasi(v) }, [])
 
   // ── SES SEVİYESİ ────────────────────────────────────────────────
   // 0…1 arası, localStorage'da saklanır, HER İKİ tampona da uygulanır (çift tamponda
@@ -489,6 +519,7 @@ export default function useAudioPlayer() {
         const tur = (b.type && b.type.startsWith("audio/")) ? b.type : "audio/mpeg"
         k.blobUrl = URL.createObjectURL(b.type === tur ? b : new Blob([b], { type: tur }))
         k.durum = "hazir"; k.iptal = null
+        sessizlikOlc(b).then(sn => { if (sn && bellek.get(url) === k) k.sessiz = sn })
         // Boştaki tampon bu âyeti ağ adresiyle bekliyorsa şimdi yerel kaynağa geçsin.
         if (sonrakiOnyukleRef.current) sonrakiOnyukleRef.current()
       })
@@ -522,6 +553,9 @@ export default function useAudioPlayer() {
     }
     for (const [u, k] of bellek) if (!tut.has(u)) { bellekBirak(k); bellek.delete(u) }
     for (const u of ileri) if (!bellek.has(u)) bellekIndir(u)
+    // Ağdan başlatılan çalan âyet de (sıradakilerden sonra) indirilir: ilk geçişte de
+    // sessizliği bilinsin (ÂYET ARASI BEKLEME). Yalnız bu âyet iki kez iner.
+    if (kuyruk[i] && AYET_ARASI[ayetArasiRef.current] && !bellek.has(adres(kuyruk[i]))) bellekIndir(adres(kuyruk[i]))
   }, [sonrakiIndeks, bellekIndir])
 
   // Media Session meta verisi (kilit ekranı başlığı) — oturumu canlı tutar
@@ -568,10 +602,36 @@ export default function useAudioPlayer() {
   }, [bostaEl, sonrakiIndeks, bellekYonet, kaynakAl])
   sonrakiOnyukleRef.current = sonrakiOnyukle
 
+  /* Sıradaki geçişin planı (ÂYET ARASI BEKLEME). null → eski usul.
+     p: gelenin başlayacağı konum (sn) · kalanMs: play() çağrısına kalan süre · uzatma: gelen, çıkan bittikten sonra başlar */
+  const gecisPlani = useCallback((a, arkada = false) => {
+    const ayar = AYET_ARASI[ayetArasiRef.current]
+    if (!ayar || !a || tekAyetRef.current) return null
+    const j = sonrakiIndeks(kuyrukIndisRef.current)
+    const it = j >= 0 ? kuyrukRef.current[j] : null
+    if (!it) return null
+    const bellek = sesBellekRef.current
+    const sN = bellek.get(a.dataset.url)?.sessiz
+    const sS = bellek.get(mp3Url(kariIdRef.current, it.sureNo, it.ayetNo))?.sessiz
+    const d = a.duration
+    if (!sN || !sS || !Number.isFinite(d) || d <= 0) return null
+    const hiz = a.playbackRate || 1
+    const dogal = (sN.son + sS.bas) / hiz
+    const g = Math.min(ayar.max, Math.max(ayar.min, dogal))
+    if (arkada && g > dogal) return null             // arkada uzatma yapılmıyor
+    if (Math.abs(g - dogal) < 0.04) return null      // zaten aralıkta: kayıttaki gibi
+    const p = sS.bas > BAS_PAYI ? sS.bas - BAS_PAYI : 0
+    const kalanMs = (((d - sN.son - a.currentTime) / hiz) + g - (sS.bas - p) / hiz) * 1000 - oncuMs()
+    return { p, kalanMs, uzatma: g > dogal }
+  }, [sonrakiIndeks])
+
   // ── Erken başlatma zamanlayıcısı (yukarıdaki ERKEN BAŞLATMA notu) ──
   const erkenZamanRef = useRef(0)
+  const beklemeZamanRef = useRef(0)       // uzatmada "ended" sonrası bekleme
+  const bekletRef = useRef(null)          // { indeks, an }: gelen bu anda başlasın (uzatma)
   const erkenIptal = useCallback(() => {
     if (erkenZamanRef.current) { clearTimeout(erkenZamanRef.current); erkenZamanRef.current = 0 }
+    if (beklemeZamanRef.current) { clearTimeout(beklemeZamanRef.current); beklemeZamanRef.current = 0 }
   }, [])
   const erkenKur = useCallback(() => {
     erkenIptal()
@@ -592,7 +652,9 @@ export default function useAudioPlayer() {
       if (a !== aktifEl() || indeks !== kuyrukIndisRef.current || a.paused || a.ended) return
       const sure = a.duration
       if (!Number.isFinite(sure) || sure <= 0) return               // süre bilinmiyor → "ended" yolu
-      const kalan = ((sure - a.currentTime) / (a.playbackRate || 1)) * 1000 - oncuMs()
+      const dosyaKalan = ((sure - a.currentTime) / (a.playbackRate || 1)) * 1000
+      const plan = gecisPlani(a)
+      const kalan = plan ? plan.kalanMs : dosyaKalan - oncuMs()
       if (kalan <= 2) {
         // Sıradaki âyet boştaki tamponda hazır DEĞİLSE erken geçme: yoksa çalan
         // elemanın kaynağı değiştirilip âyet ortasında kesilirdi.
@@ -603,12 +665,21 @@ export default function useAudioPlayer() {
         sonrakiAyetCalRef.current(false, true)
         return
       }
+      if (plan && kalan > dosyaKalan - 5) {
+        // Uzatma: gelen, çıkan bittikten sonra başlayacak → "ended" bu ana kadar bekletir
+        bekletRef.current = { indeks, an: simdiMs() + kalan }
+        if (dosyaKalan > 400) erkenZamanRef.current = setTimeout(adim, dosyaKalan - 250)
+        return
+      }
+      bekletRef.current = null
       // Uzaktayken seyrek, yaklaşınca tam hedefe: zamanlayıcı kayması sona doğru küçülür.
       erkenZamanRef.current = setTimeout(adim, kalan > 400 ? kalan - 250 : kalan)
     }
     adim()
-  }, [aktifEl, bostaEl, sonrakiIndeks, erkenIptal])
+  }, [aktifEl, bostaEl, sonrakiIndeks, erkenIptal, gecisPlani])
   const erkenKurRef = useRef(erkenKur)
+  const gecisPlaniRef = useRef(gecisPlani)
+  gecisPlaniRef.current = gecisPlani
   erkenKurRef.current = erkenKur
   const erkenIptalRef = useRef(erkenIptal)
   erkenIptalRef.current = erkenIptal
@@ -631,11 +702,13 @@ export default function useAudioPlayer() {
 
   // Bir âyeti oynat. hazir=true → sıradaki BOŞTA elemana geçerek (önden yüklenmiş) oynat
   // (arka plan güvenli). hazir=false → aktif elemana yükleyip oynat (ilk başlatma / geri).
-  const _ayetOynat = useCallback((sureNo, ayetNo, besmeleIcin = null, hazir = false, erken = false) => {
+  // basKonum: gelenin baştaki sessizliği atlanacaksa başlangıç konumu (ÂYET ARASI BEKLEME)
+  const _ayetOynat = useCallback((sureNo, ayetNo, besmeleIcin = null, hazir = false, erken = false, basKonum = 0) => {
     if (!elsRef.current.length) return
     setHata(null)
     bekleyenRef.current = false     // yeni oynatma: arkada-sessizleşme beklemesi geçersiz
     erkenIptal()
+    bekletRef.current = null
     const url = mp3Url(kariIdRef.current, sureNo, ayetNo)
 
     // Her iki elemanı da DURDUR → aynı anda tek ses çalar (manuel "sonraki"de üst üste
@@ -662,7 +735,7 @@ export default function useAudioPlayer() {
       a.preload = "auto"
       a.dataset.url = url; a.dataset.kaynak = kaynak; sesKaynagiAta(a, kaynak)
     }
-    try { if (a.currentTime !== 0) a.currentTime = 0 } catch {}
+    try { if (Math.abs(a.currentTime - basKonum) > 0.01) a.currentTime = basKonum } catch {}
     a.playbackRate = hizRef.current
     a.volume = sesRef.current
     a.muted = sesRef.current === 0
@@ -692,11 +765,12 @@ export default function useAudioPlayer() {
     }
     const sesIzle = () => {
       if (a.__oynatma !== tPlay) return                    // bu arada başka bir play()
-      if (!a.paused && a.currentTime > 0.001) {
+      if (!a.paused && a.currentTime > basKonum + 0.001) {
         const tSes = simdiMs()
         r.tSes = tSes
         const acik = typeof document === "undefined" || document.visibilityState === "visible"
-        if (yerel && acikBasladi && acik) baslamaEkle(tSes - tPlay)
+        // Atlamalı başlangıçta ölçülmüyor (konum atlaması süreye karışır)
+        if (yerel && acikBasladi && acik && !basKonum) baslamaEkle(tSes - tPlay)
         return
       }
       if (simdiMs() - tPlay > 5000) return
@@ -706,6 +780,8 @@ export default function useAudioPlayer() {
     a.play()
       .then(() => {
         a.playbackRate = hizRef.current
+        // Konum yüklemeden önce kurulamadıysa (iOS) şimdi atlanır; atlanan kısım sessizlik
+        if (basKonum > 0 && a.currentTime < basKonum - 0.05) { try { a.currentTime = basKonum } catch { /* yoksay */ } }
         setDurum("caliyor")
         setAktifAyet({ sureNo, ayetNo, besmeleIcin })
         mediaMeta(sureNo, ayetNo, besmeleIcin)
@@ -744,14 +820,15 @@ export default function useAudioPlayer() {
     // olabilir; ön plana dönünce çalan âyet bir kez "dürtülür" (bkz. senkronla).
     if (!elle && !erken && typeof document !== "undefined" && document.visibilityState !== "visible") arkaBoslukRef.current = true
 
+    const plan = elle ? null : gecisPlani(aktifEl())
     const j = sonrakiIndeks(kuyrukIndisRef.current)
     if (j < 0) { bitir(); return }
     kuyrukIndisRef.current = j
     const { sureNo, ayetNo, besmeleIcin } = kuyrukRef.current[j]
     teshisRef.current = teshisBasla(elle ? "elle" : erken ? "erken" : "ended", aktifEl())   // TEŞHİS
     // Elle geçişte önden yüklenmiş tampon doğru âyet olmayabilir → aktif elemana yükle.
-    _ayetOynat(sureNo, ayetNo, besmeleIcin, !elle, erken && !elle)
-  }, [sonrakiIndeks, _ayetOynat, erkenIptal, aktifEl])
+    _ayetOynat(sureNo, ayetNo, besmeleIcin, !elle, erken && !elle, plan ? plan.p : 0)
+  }, [sonrakiIndeks, _ayetOynat, erkenIptal, aktifEl, gecisPlani])
 
   // Bu callback'lerin son sürümünü "ended"/Media Session handler'larından çağırmak için ref
   const sonrakiAyetCalRef = useRef(sonrakiAyetCal)
@@ -786,7 +863,21 @@ export default function useAudioPlayer() {
           a.__teshis = null
         }
         a.__erkenCikis = 0
-        if (e.target === aktifEl()) { sonrakiAyetCalRef.current(); return }
+        if (e.target === aktifEl()) {
+          // Uzatma: gelen biraz sonra başlayacak (yalnız ekran açıkken)
+          const bk = bekletRef.current
+          bekletRef.current = null
+          const gorunur = typeof document === "undefined" || document.visibilityState === "visible"
+          const bekle = bk && bk.indeks === kuyrukIndisRef.current && gorunur ? bk.an - simdiMs() : 0
+          if (bekle > 15) {
+            beklemeZamanRef.current = setTimeout(() => {
+              beklemeZamanRef.current = 0
+              if (kuyrukIndisRef.current === bk.indeks && durumRef.current === "caliyor") sonrakiAyetCalRef.current()
+            }, Math.min(bekle, 2000))
+            return
+          }
+          sonrakiAyetCalRef.current(); return
+        }
         // Erken geçişte çıkan tampon son milisaniyelerini bitirdi → artık boşta;
         // sıradaki âyet ona yüklenebilir (çalarken dokunulmamıştı).
         if (sonrakiOnyukleRef.current) sonrakiOnyukleRef.current()
@@ -839,7 +930,10 @@ export default function useAudioPlayer() {
         const d = a.duration
         if (!Number.isFinite(d) || d <= 0) return
         const kalan = (d - a.currentTime) / (a.playbackRate || 1)
-        if (kalan > ARKA_ONCU_SN || kalan <= 0.02) return
+        if (kalan <= 0.02) return
+        // Âyet arası kısaltılacaksa plana göre (olay ~4/sn geldiği için 260 ms pay), değilse eski eşik
+        const plan = gecisPlaniRef.current(a, true)
+        if (plan ? plan.kalanMs > 260 : kalan > ARKA_ONCU_SN) return
         const j = sonrakiIndeks(kuyrukIndisRef.current)
         const it = j >= 0 ? kuyrukRef.current[j] : null
         const b = bostaEl()
@@ -1124,6 +1218,7 @@ export default function useAudioPlayer() {
     if (!a || durum === "kapali") return
     // Her iki tamponu da durdur → arkada bir tampon çalıyor kalmasın (çift ses)
     for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; try { el.pause() } catch {} } }
+    erkenIptalRef.current()            // âyet arası beklemesi de iptal
     bekleyenRef.current = false; sessizRef.current = null   // kullanıcı duraklattı: dönüşte kendiliğinden sürme
     setDurum("duraklatildi")
     try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused" } catch {}
@@ -1139,6 +1234,8 @@ export default function useAudioPlayer() {
       _ayetOynat(aktifAyet.sureNo, aktifAyet.ayetNo, aktifAyet.besmeleIcin, false)
       return
     }
+    // Âyet arası beklemesinde duraklatıldıysa çıkan âyet bitmiştir → sıradakine geçilir
+    if (a.ended && !tekAyetRef.current) { gecisKilidiRef.current = 0; sonrakiAyetCalRef.current(); return }
     const b = bostaEl(); if (b && b !== a && !b.paused) { b.__erkenCikis = 0; try { b.pause() } catch {} }   // çift ses guard
     sesCtxUyandir()            // iOS: kazanç zinciri askıdaysa uyandır
     // Arkada sessizleşme yüzünden BİZ duraklattıysak, düştüğü yerden sür
@@ -1154,6 +1251,7 @@ export default function useAudioPlayer() {
 
   const durdur = useCallback(() => {
     erkenIptalRef.current()
+    bekletRef.current = null
     for (const a of elsRef.current) { if (a) { a.__erkenCikis = 0; a.dataset.url = ""; a.dataset.kaynak = "" } }
     simdiCalanBirak(...elsRef.current)   // src = "" sayfa adresini yüklüyordu; Şimdi Çalan kartı kalıyordu
     bellekTemizle()
@@ -1191,6 +1289,7 @@ export default function useAudioPlayer() {
     duraklat, devamEt, durdur,
     oncekiAyet, sonrakiAyet,
     hiz, hizAyarla,
+    ayetArasi, ayetArasiAyarla,
     ses, sesAyarla,
     setKariId, kariDegistir, mp3Url, besmeleUrl, KARILAR,
   }

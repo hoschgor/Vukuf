@@ -79,7 +79,7 @@ const gorunumOku = () => {
     return { ...GORUNUM_VARSAYILAN, ...k }
   } catch { return { ...GORUNUM_VARSAYILAN } }
 }
-import { Headphones, Music2, Moon, Sprout } from "lucide-react"
+import { Headphones, Music2, Moon, Sprout, Hourglass } from "lucide-react"
 import RenkSeciciPencere from "./RenkSeciciPencere"
 import { useOkunanGorunum, okunanGorunumYaz, OKUNAN_ARKALAR, OKUNAN_ALT_BANTLAR, OKUNAN_HARF_RENKLERI, okunanHarfRengi } from "../data/okunanGorunum"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
@@ -139,7 +139,7 @@ export default function PlayerBar({
 }) {
   const {
     durum, aktifAyet, kariId, duraklat, devamEt, durdur, oncekiAyet, sonrakiAyet,
-    hiz = 1, hizAyarla, ses = 1, sesAyarla, hata,
+    hiz = 1, hizAyarla, ses = 1, sesAyarla, hata, ayetArasi = "orta", ayetArasiAyarla,
   } = player
   // Oynatıcıdan kâri değişince çalma kesilmesin (aynı âyetten yeni sesle sürer)
   const setKariId = player.kariDegistir || player.setKariId
@@ -711,6 +711,34 @@ export default function PlayerBar({
               <RotateCcw size={12} />
             </button>
           </div>
+          {/* ÂYET ARASI (15 Aralık 2026) — dosyaların kendi sessizliği yerine dengeli bekleme (data/hooks/useAudioPlayer.js) */}
+          {ayetArasiAyarla && (<>
+            <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "0 2px" }} />
+            <div style={{ ...satirStil, flexWrap: "wrap" }}>
+              <span style={{ ...ikonDugme, cursor: "default" }}><Hourglass size={15} color={theme.accent} /></span>
+              <span style={{ flex: "1 1 auto", fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+                Âyet arası
+                <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
+                  {ayetArasi === "kayit" ? "Kayıttaki boşluk aynen çalar"
+                    : ayetArasi === "kisa" ? "Uzun boşluklar kısalır, kısalara dokunulmaz"
+                      : "Âyetler arasındaki bekleme dengelenir"}
+                </span>
+              </span>
+              <span role="radiogroup" aria-label="Âyet arası bekleme" style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+                {[["kayit", "Kayıttaki"], ["kisa", "Kısa"], ["orta", "Orta"], ["uzun", "Uzun"]].map(([k, ad]) => {
+                  const sec = ayetArasi === k
+                  return (
+                    <button key={k} role="radio" aria-checked={sec} onClick={() => ayetArasiAyarla(k)}
+                      style={{
+                        padding: "4px 8px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11px", cursor: "pointer",
+                        fontWeight: sec ? 700 : 500, border: `1px solid ${sec ? theme.accent : theme.border}`,
+                        background: sec ? `${theme.accent}22` : "transparent", color: sec ? theme.accent : theme.text,
+                      }}>{ad}</button>
+                  )
+                })}
+              </span>
+            </div>
+          </>)}
           <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "0 2px" }} />
           {/* SES — simgeye dokunmak sessize alır / eski seviyeye döndürür */}
           <div style={satirStil}>

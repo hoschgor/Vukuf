@@ -1,0 +1,12 @@
+// بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+// وَبِهِ نَسْتَعِينُ *
+// Cloudflare Workers (yalnız durağan dosyalar): Vite çıktısı dist/ yayınlanıyor; bulunamayan
+// yollar (/kuran, /kitap/:id …) index.html'e düşüyor — tek sayfa uygulama yönlendirmesi.
+{
+  "name": "vukuf",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

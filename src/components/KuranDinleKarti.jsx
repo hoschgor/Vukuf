@@ -42,6 +42,7 @@ import { DinleAmblemi, DINLE_HAP_CSS, useHapIlerleme, hapIlerlemeYaz } from "./M
 import EkstraSesDugmesi from "./EkstraSesDugmesi"
 import CekmeceOku from "./CekmeceOku"
 import DalCerceve from "./DalCerceve"
+import { karis } from "../data/okunanDal"
 
 const KARI_ANAHTAR = "vukuf-kuran-dinle-kari"
 const TUR_ANAHTAR = "vukuf-kuran-dinle-tur"           // { kariId: "cuz" | "sure" | "ayet" }
@@ -176,7 +177,7 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
   const grupBaslik = (y) => <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: theme.textSecondary, padding: "8px 0 4px" }}>{y}</div>
   return (
     <div className="vk-kd-kutu" data-acik={acik ? "1" : "0"} style={kutuStil(acik, theme, { marginTop: "10px" })}>
-      <KutuDal acik={acik} tohum={5} />
+      <KutuDal acik={acik} tohum={5} theme={theme} />
       <button onClick={() => acikYaz(!acik)} aria-expanded={acik}
         style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text }}>
         <History size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
@@ -362,8 +363,18 @@ const BOLUM_SIRASI_ANAHTAR = "vukuf-kuran-dinle-bolum-sirasi"
    Kutu: className="vk-kd-kutu" data-acik; yan düğmeler .vk-kd-yan, ok .vk-kd-ok (BOLUM_CSS). */
 /* AÇIK ÇEKMECE ÇERÇEVESİ (17 Aralık 2026) — açık kutunun kenarı düz çizgi yerine kartınki gibi dal
    (components/DalCerceve.jsx); açık olduğu ve çekmecenin sınırı uzaktan seçilsin diye. */
-const kutuStil = (acik, theme, ek) => ({ position: "relative", borderRadius: "11px", border: `1px solid ${acik ? "transparent" : theme.border}`, ...ek })
-const KutuDal = ({ acik, tohum }) => (acik ? <DalCerceve yaricap={11} tohum={tohum} /> : null)
+// (17 Aralık 2026) İç menü olduğu seçilsin diye: dal kartınkinden açık tonda (vurgu %55 + zemin),
+// kutunun içi hafif gölgeli ve renkli (içe gömülü panel gibi).
+const kutuStil = (acik, theme, ek) => ({
+  position: "relative", borderRadius: "11px", border: `1px solid ${acik ? "transparent" : theme.border}`,
+  ...(acik ? { background: `${theme.accent}0a`, boxShadow: `inset 0 1px 4px ${theme.text}14` } : null),
+  ...ek,
+})
+// Kartın dalından küçük (olcek 0,55): kutular arası dar boşlukta taşmasın, kartla yarışmasın
+function KutuDal({ acik, tohum, theme }) {
+  if (!acik) return null
+  return <DalCerceve yaricap={11} tohum={tohum} olcek={0.55} renk={karis(theme.accent, theme.background, 55)} />
+}
 // Kâri ve Kısımlar kutularının başlık satırı (Dinleme ayarları ile aynı ölçüler)
 const BASLIK_SATIR = { display: "flex", alignItems: "center", gap: "4px", padding: "4px 4px 4px 0" }
 const BASLIK_DUGME = {
@@ -683,7 +694,7 @@ export default function KuranDinleKarti({ theme }) {
   )
   const B_kari = (
     <div className="vk-kd-kutu" data-acik={cekmeceKapali ? "0" : "1"} style={kutuStil(!cekmeceKapali, theme)}>
-      <KutuDal acik={!cekmeceKapali} tohum={1} />
+      <KutuDal acik={!cekmeceKapali} tohum={1} theme={theme} />
       {/* KÂRİ (14 Kasım 2026) — sağda: çekmece (aç/kapat), arama, düzenle. Kayıtlı ve aramadan
           eklenen kâriler TEK listede; düzenleme kipinde sürüklenerek sıralanır, gözle gizlenir,
           eklenenler × ile çıkarılır. Çekmece kapalıyken yalnız seçili kâri görünür. */}
@@ -756,7 +767,7 @@ export default function KuranDinleKarti({ theme }) {
   const kisimDegis = () => { if (kisimAcik) { setListeAcik(false); setSureAramaAcik(false); setSureSorgu("") } else setListeAcik(true) }
   const B_kisimlar = (
     <div className="vk-kd-kutu" data-acik={kisimAcik ? "1" : "0"} style={kutuStil(kisimAcik, theme)}>
-      <KutuDal acik={kisimAcik} tohum={2} />
+      <KutuDal acik={kisimAcik} tohum={2} theme={theme} />
       {/* KISIMLAR (15 Kasım 2026) — arama başlığa alındı; Cüz/Sûre/Âyet kutuları da çekmeceyle gizlenir. Başlık satırı: KISIMLAR · seçili biçim; sağda sûre araması ve
           çekmece oku. Çekmece kapalıyken Cüz/Sûre/Âyet kutuları da listeyle birlikte gizlenir. */}
       {(() => {
@@ -968,7 +979,7 @@ export default function KuranDinleKarti({ theme }) {
     <>
       {/* AYARLAR — başlığa dokununca katlanır (seçim cihazda saklanır) */}
       <div className="vk-kd-kutu" data-acik={ayarlarAcik ? "1" : "0"} style={kutuStil(ayarlarAcik, theme, { marginTop: "10px" })}>
-        <KutuDal acik={ayarlarAcik} tohum={3} />
+        <KutuDal acik={ayarlarAcik} tohum={3} theme={theme} />
         <button onClick={() => ayarlarAcikYaz(!ayarlarAcik)} aria-expanded={ayarlarAcik}
           style={{
             width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0,
@@ -1057,7 +1068,7 @@ export default function KuranDinleKarti({ theme }) {
         const ozetYazi = [sirasi.length ? `${sirasi.length} parça` : "boş", lt.dongu && "Döngü", lt.rastgele && "Rastgele"].filter(Boolean).join(" · ")
         return (
           <div className="vk-kd-kutu" data-acik={listePaneliAcik ? "1" : "0"} style={kutuStil(listePaneliAcik, theme)}>
-            <KutuDal acik={listePaneliAcik} tohum={4} />
+            <KutuDal acik={listePaneliAcik} tohum={4} theme={theme} />
             <div role="button" tabIndex={0} aria-expanded={listePaneliAcik}
               onClick={() => listePaneliAcikYaz(!listePaneliAcik)}
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); listePaneliAcikYaz(!listePaneliAcik) } }}

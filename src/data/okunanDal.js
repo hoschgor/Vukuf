@@ -39,7 +39,8 @@ function hexRgb(h) {
   const t = m[1].length === 3 ? m[1].split("").map(c => c + c).join("") : m[1]
   return [0, 2, 4].map(i => parseInt(t.slice(i, i + 2), 16))
 }
-function karis(a, b, y) {
+// İki rengi karıştır: a'dan %y (onaltılık renkler; değilse a döner)
+export function karis(a, b, y) {
   const x = hexRgb(a), z = hexRgb(b)
   if (!x || !z) return a
   return "#" + x.map((v, i) => Math.round(v * y / 100 + z[i] * (100 - y) / 100).toString(16).padStart(2, "0")).join("")
@@ -172,7 +173,9 @@ function dalIcerik(renk, zemin, yazi, cesit, hareket) {
    Bir kartın kenarını dolaşan dal (DalCerceve): yuvarlak köşeli dikdörtgen boyunca hafif
    dalgalı gövde; yapraklar dışa doğru, köşelerde çiçek ve tomurcuk. Kartın ölçüsüne göre
    çizilir (w × h piksel, 1 birim = 1 px); pay: kenarın dışında yaprak payı. */
-export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0, hareket = false } = {}) {
+// olcek (17 Aralık 2026): dal, yaprak, çiçek ve aralık bu oranla küçülür (çekmece kutularında 0,6)
+export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0, hareket = false, olcek = 1 } = {}) {
+  const k_ = olcek
   const c = { ...cicekRenkleri(renk, zemin, yazi), dal: renk, yaprak: renk, yaprakAcik: karis(renk, zemin, 62) }
   const damarKoyu = karis(renk, zemin, 45)
   const rnd = tohumlu(17 + tohum * 131)
@@ -206,7 +209,7 @@ export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0
      uzayarak tamamlansın diye (DalCerceve) yaprak aralığı sabit; her kenarın dalgası ve yaprakları o
      kenarın üst/sol ucundan ölçülür ve her yaprak kendi tohumundan. Böylece boy değişince yalnız
      alt kenar ve yan kenarların alt ucu değişir; üst kısım birebir aynı kalır. */
-  const A = 1.3, L = 30
+  const A = 1.3 * k_, L = 30 * k_
   // Düz kenarlar: [başlangıç s, uzunluk, ilerleme teğeti, yerel konum → nokta, ilerleme yönü yerelde ters mi]
   const kenarlar = [
     { bas: 0, uz: duzY, t: [1, 0], n: (q) => [x0 + r + q, y0], ters: false },
@@ -223,7 +226,7 @@ export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0
       if (t < 0 || t > k.uz) continue
       const q = k.ters ? k.uz - t : t
       const uc = Math.min(t, k.uz - t)            // köşeye yaklaşırken dalga söner (kenarlar arası kesinti olmasın)
-      d = A * Math.sin((2 * Math.PI * q) / L) * Math.min(1, Math.max(0, uc / 12))
+      d = A * Math.sin((2 * Math.PI * q) / L) * Math.min(1, Math.max(0, uc / (12 * k_)))
       break
     }
     govde += `${s ? "L" : "M"}${f(x + ty * d)} ${f(y - tx * d)}`
@@ -234,17 +237,17 @@ export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0
   // Köşeler: çapraz iki köşede çiçek, ötekilerde tomurcuk (dışa bakar)
   koseOrta.forEach((s, i) => {
     const [x, y, tx, ty] = nokta(s), nx = ty, ny = -tx
-    const bx = x + nx * 1.5, by = y + ny * 1.5
+    const bx = x + nx * 1.5 * k_, by = y + ny * 1.5 * k_
     if ((i + tohum) % 2 === 0) {
-      alt += yaprak(bx, by, derece(nx + tx * 1.4, ny + ty * 1.4), 7.5, c.yaprak, damarKoyu)
-      alt += yaprak(bx, by, derece(nx - tx * 1.4, ny - ty * 1.4), 7.5, c.yaprakAcik, c.dal)
-      ust += cicek(bx + nx * 1.5, by + ny * 1.5, 4 + rnd() * 0.5, c, rnd() * 72)
+      alt += yaprak(bx, by, derece(nx + tx * 1.4, ny + ty * 1.4), 7.5 * k_, c.yaprak, damarKoyu)
+      alt += yaprak(bx, by, derece(nx - tx * 1.4, ny - ty * 1.4), 7.5 * k_, c.yaprakAcik, c.dal)
+      ust += cicek(bx + nx * 1.5 * k_, by + ny * 1.5 * k_, (4 + rnd() * 0.5) * k_, c, rnd() * 72)
     } else {
-      ust += tomurcuk(bx, by, derece(nx, ny) + 90 + (rnd() - 0.5) * 20, 7.5, c)
+      ust += tomurcuk(bx, by, derece(nx, ny) + 90 + (rnd() - 0.5) * 20, 7.5 * k_, c)
     }
   })
   // Kenarlar: dalganın dışa bükülen tepelerinde yaprak (köşe süslerinden uzak)
-  const kosePay = r * 0.9 + 6 - yay / 2
+  const kosePay = r * 0.9 + 6 * k_ - yay / 2
   kenarlar.forEach((k, ki) => {
     const [tx, ty] = k.t, nx = ty, ny = -tx
     for (let j = 0; ; j++) {
@@ -255,26 +258,26 @@ export function dalCerceve(w, h, renk, zemin, yazi, { r = 18, pay = 9, tohum = 0
       const [x, y] = k.n(q)
       const bx = x + nx * A, by = y + ny * A
       const yon = lr() < 0.5 ? 1 : -1, egim = 0.7 + lr() * 0.9
-      const koyu = lr() < 0.5, boy = 6.5 + lr() * 2
+      const koyu = lr() < 0.5, boy = (6.5 + lr() * 2) * k_
       alt += yaprak(bx, by, derece(nx + tx * yon * egim, ny + ty * yon * egim), boy, koyu ? c.yaprak : c.yaprakAcik, koyu ? damarKoyu : c.dal)
       if (lr() < 0.45) alt += yaprak(bx, by, derece(nx - tx * yon * 1.6, ny - ty * yon * 1.6), boy * 0.72, c.yaprakAcik, c.dal)
       else if (lr() < 0.3) {
         const fq = k.ters ? q - L * 0.35 : q + L * 0.35
         if (fq > 0 && fq < k.uz) {
           const [fx, fy] = k.n(fq)
-          alt += filizYon(fx + ty * 0.3, fy - tx * 0.3, ty, -tx, tx * yon, ty * yon, c)
+          alt += filizYon(fx + ty * 0.3, fy - tx * 0.3, ty, -tx, tx * yon, ty * yon, c, k_)
         }
       }
     }
   })
   salRnd = null
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w + 2 * pay} ${h + 2 * pay}'>`
-    + `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='1.1' stroke-linejoin='round' opacity='.85'/>`
+    + `<path d='${govde}' fill='none' stroke='${c.dal}' stroke-width='${f(1.1 * Math.sqrt(k_))}' stroke-linejoin='round' opacity='.85'/>`
     + `<g opacity='.92'>${alt}${ust}</g></svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 // Dışa doğru kıvrılan küçük filiz (n: dış normal, t: ilerleme yönü)
-function filizYon(x, y, nx, ny, tx, ty, c) {
-  const p = (a, b) => `${f(x + nx * a + tx * b)} ${f(y + ny * a + ty * b)}`
+function filizYon(x, y, nx, ny, tx, ty, c, k = 1) {
+  const p = (a, b) => `${f(x + nx * a * k + tx * b * k)} ${f(y + ny * a * k + ty * b * k)}`
   return `<path d='M${p(0, 0)} Q${p(3, 1)} ${p(3.6, 4)} Q${p(3.9, 6)} ${p(2.2, 5.6)} Q${p(1.3, 5)} ${p(2, 4.2)}' fill='none' stroke='${c.dal}' stroke-width='.7' stroke-linecap='round' opacity='.85'/>`
 }

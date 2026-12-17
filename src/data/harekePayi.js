@@ -17,8 +17,11 @@
 import { useSyncExternalStore } from "react"
 import { DAL_BOY } from "./okunanDal"
 
-// Alta en çok inen işaret ve harfler: esre, kesreteyn, elif altı hemze-esre, ي / ج / م kuyrukları
-const ORNEK = "بِسْمِ ٱلرَّحِيمِ فِى جِيٍّ مُّبِينٍ يَوْمِ ٱلدِّينِ إِيَّاكَ وَإِنَّ إِلَىٰ ٱلْكِتَٰبِ"
+// Alta en çok inen işaret ve harfler: esre, esre tenvini, uzun esre, ي / ح / م kuyrukları — verideki yazımla.
+// (17 Aralık 2026) Örnekteki "جِيٍّ" (yâ kuyruğu altında esre tenvini, veride neredeyse yok) ölçüyü tek başına
+// ~%20 derinleştiriyor, dal bütün âyetlerde harekelerden uzak kalıyordu → örnekten çıkarıldı; Arap yazımı
+// (ٱ إ) de veride olmadığı için Diyanet yazımına çevrildi. Klasik'te 46 → 35 px, Nesih'te 32 → 26 px (50 px yazıda).
+const ORNEK = "بِسْمِ الرَّح۪يمِ فِي مُبِينٍ يَوْمِ الدّ۪ينِ اِيَّاكَ وَاِنَّ اِلٰى الْكِتَابِ حِينٍ جِهَادٍ خِلَافٍ بِّ"
 
 let surum = 0
 const dinleyiciler = new Set()

@@ -1962,6 +1962,9 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
     // Kelime/âyet penceresinin İÇİ sayılmaz (saydam perdesi sayılır): pencere z-index 300
     haric: (el) => {
       if (el?.closest?.(".meal-pencere")) return true          // meal penceresinin içi
+      // Dokunarak âyet seçme açık ve oynatıcı açıkken âyete/kelimeye dokunuş çalmaya gider, menüyü açmaz
+      if (dokunCalRef.current && hifzPlayerRef.current && hifzPlayerRef.current.durum !== "kapali"
+        && el?.closest?.("[data-kelime], [data-ayet]")) return true
       for (let n = el; n && n !== document.body; n = n.parentElement) {
         const cs = window.getComputedStyle(n)
         if (cs.position === "fixed" && cs.zIndex === "300") return true
@@ -3362,6 +3365,8 @@ function donuseGit(i) {
      Tekrar ya da hıfz açıkken liste dışındaki âyete dokunmak bir şey yapmaz (liste bozulmasın). */
   const [dokunCalAcik] = useDokunCal()
   const dokunCalRef = useRef(dokunCalAcik); dokunCalRef.current = dokunCalAcik
+  // Etkin: ayar açık ve oynatıcı açık → âyet/kelime dokunuşu bar ve menüyü değiştirmez (kelime meali kapalıyken de)
+  const dokunCalEtkin = dokunCalAcik && !!player && player.durum !== "kapali"
   const tekrarModuRef = useRef(tekrarModu); tekrarModuRef.current = tekrarModu
   const dokunlaCalRef = useRef(() => false)
   dokunlaCalRef.current = (sure, ayetNo) => {
@@ -6312,6 +6317,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             if (popup || aaAcik || temaAcik || ozelTemaPanelAcik || menuAcikRef.current) return
             // Kelime / âyet no / sûre başı-play (etkileşimli öğe) tıklanınca bar durumu DEĞİŞMESİN
             if (e.target?.closest?.('button, [data-kelime="1"], [data-sure], [data-ayet], [data-sure-baslik]')) return
+            if (dokunCalEtkin && e.target?.closest?.("[data-kelime]")) return
             barToggle()
           }}
           onTouchStart={(e) => {
@@ -6372,6 +6378,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             if (e.target?.closest?.('button, [data-kelime="1"], [data-sure], [data-ayet], [data-sure-baslik]')) {
               return
             }
+            if (dokunCalEtkin && e.target?.closest?.("[data-kelime]")) return
             // Tıklama ise bar'ı toggle et
             barToggle()
           }}
@@ -6480,6 +6487,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             yon="rtl"
             theme={theme}
             olcekAnahtar={`${yaziBoyutu}|${satirAraligi}|${harfAraligi}|${aktifArapcaFont.style}`}
+            etkilesimli={dokunCalEtkin ? "[data-kelime]" : ""}
             ustPay={kitapUstPay}
             altPay={kitapAltPay}
             onOrtaDokunus={() => {

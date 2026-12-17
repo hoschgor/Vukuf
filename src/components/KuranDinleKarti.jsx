@@ -41,6 +41,7 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { DinleAmblemi, DINLE_HAP_CSS, useHapIlerleme, hapIlerlemeYaz } from "./MiniKuranDinle"
 import EkstraSesDugmesi from "./EkstraSesDugmesi"
 import CekmeceOku from "./CekmeceOku"
+import DalCerceve from "./DalCerceve"
 
 const KARI_ANAHTAR = "vukuf-kuran-dinle-kari"
 const TUR_ANAHTAR = "vukuf-kuran-dinle-tur"           // { kariId: "cuz" | "sure" | "ayet" }
@@ -174,7 +175,8 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
   )
   const grupBaslik = (y) => <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: theme.textSecondary, padding: "8px 0 4px" }}>{y}</div>
   return (
-    <div className="vk-kd-kutu" data-acik={acik ? "1" : "0"} style={{ marginTop: "10px", borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+    <div className="vk-kd-kutu" data-acik={acik ? "1" : "0"} style={kutuStil(acik, theme, { marginTop: "10px" })}>
+      <KutuDal acik={acik} tohum={5} />
       <button onClick={() => acikYaz(!acik)} aria-expanded={acik}
         style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text }}>
         <History size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
@@ -358,6 +360,10 @@ const BOLUM_SIRASI_ANAHTAR = "vukuf-kuran-dinle-bolum-sirasi"
 /* KAPALI ÇEKMECE (15 Aralık 2026) — kutu kapalıyken yan düğmeler (arama, kalem, ok) gizli; kutuya
    dokununca açılıyor ve düğmeler o zaman görünüyor. Fareli cihazda üstüne gelince yalnız ok beliriyor.
    Kutu: className="vk-kd-kutu" data-acik; yan düğmeler .vk-kd-yan, ok .vk-kd-ok (BOLUM_CSS). */
+/* AÇIK ÇEKMECE ÇERÇEVESİ (17 Aralık 2026) — açık kutunun kenarı düz çizgi yerine kartınki gibi dal
+   (components/DalCerceve.jsx); açık olduğu ve çekmecenin sınırı uzaktan seçilsin diye. */
+const kutuStil = (acik, theme, ek) => ({ position: "relative", borderRadius: "11px", border: `1px solid ${acik ? "transparent" : theme.border}`, ...ek })
+const KutuDal = ({ acik, tohum }) => (acik ? <DalCerceve yaricap={11} tohum={tohum} /> : null)
 // Kâri ve Kısımlar kutularının başlık satırı (Dinleme ayarları ile aynı ölçüler)
 const BASLIK_SATIR = { display: "flex", alignItems: "center", gap: "4px", padding: "4px 4px 4px 0" }
 const BASLIK_DUGME = {
@@ -397,11 +403,11 @@ function SiraliBolum({ id, ipucu, theme, children }) {
         transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
         ...(isDragging ? { zIndex: 5, borderRadius: "14px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}40`, outline: `1.5px dashed ${theme.accent}`, outlineOffset: "3px" } : {}),
       }}>
-      {/* Altı noktalı tutamak: kutunun içinde, üst kenarın hemen altında ortada; birkaç saniye sonra silinir.
+      {/* Altı noktalı tutamak: kutunun içinde, üst kenardan biraz aşağıda ortada; birkaç saniye sonra silinir.
           (17 Aralık 2026) Kutuların dışında, aradaki boşlukta kalınca neye ait olduğunun anlaşılmadığı durumu ile karşılaştık. */}
       {(ipucu || isDragging) && (
         <span aria-hidden="true" className={isDragging ? undefined : "vk-kd-tutamak"}
-          style={{ position: "absolute", top: "2px", left: "50%", transform: "translateX(-50%)", height: "8px", zIndex: 1, display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
+          style={{ position: "absolute", top: "7px", left: "50%", transform: "translateX(-50%)", height: "8px", zIndex: 3, display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
           <GripHorizontal size={16} />
         </span>
       )}
@@ -676,7 +682,8 @@ export default function KuranDinleKarti({ theme }) {
     </>
   )
   const B_kari = (
-    <div className="vk-kd-kutu" data-acik={cekmeceKapali ? "0" : "1"} style={{ borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+    <div className="vk-kd-kutu" data-acik={cekmeceKapali ? "0" : "1"} style={kutuStil(!cekmeceKapali, theme)}>
+      <KutuDal acik={!cekmeceKapali} tohum={1} />
       {/* KÂRİ (14 Kasım 2026) — sağda: çekmece (aç/kapat), arama, düzenle. Kayıtlı ve aramadan
           eklenen kâriler TEK listede; düzenleme kipinde sürüklenerek sıralanır, gözle gizlenir,
           eklenenler × ile çıkarılır. Çekmece kapalıyken yalnız seçili kâri görünür. */}
@@ -748,7 +755,8 @@ export default function KuranDinleKarti({ theme }) {
   const kisimAcik = listeAcik || sureAramaAcik
   const kisimDegis = () => { if (kisimAcik) { setListeAcik(false); setSureAramaAcik(false); setSureSorgu("") } else setListeAcik(true) }
   const B_kisimlar = (
-    <div className="vk-kd-kutu" data-acik={kisimAcik ? "1" : "0"} style={{ borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+    <div className="vk-kd-kutu" data-acik={kisimAcik ? "1" : "0"} style={kutuStil(kisimAcik, theme)}>
+      <KutuDal acik={kisimAcik} tohum={2} />
       {/* KISIMLAR (15 Kasım 2026) — arama başlığa alındı; Cüz/Sûre/Âyet kutuları da çekmeceyle gizlenir. Başlık satırı: KISIMLAR · seçili biçim; sağda sûre araması ve
           çekmece oku. Çekmece kapalıyken Cüz/Sûre/Âyet kutuları da listeyle birlikte gizlenir. */}
       {(() => {
@@ -959,7 +967,8 @@ export default function KuranDinleKarti({ theme }) {
   const B_ayarlar = (
     <>
       {/* AYARLAR — başlığa dokununca katlanır (seçim cihazda saklanır) */}
-      <div className="vk-kd-kutu" data-acik={ayarlarAcik ? "1" : "0"} style={{ marginTop: "10px", borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+      <div className="vk-kd-kutu" data-acik={ayarlarAcik ? "1" : "0"} style={kutuStil(ayarlarAcik, theme, { marginTop: "10px" })}>
+        <KutuDal acik={ayarlarAcik} tohum={3} />
         <button onClick={() => ayarlarAcikYaz(!ayarlarAcik)} aria-expanded={ayarlarAcik}
           style={{
             width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 10px", margin: 0,
@@ -1047,7 +1056,8 @@ export default function KuranDinleKarti({ theme }) {
         // Çekmece: kapalıyken yalnız başlık (Dinleme ayarları gibi) ve kısa özet görünür
         const ozetYazi = [sirasi.length ? `${sirasi.length} parça` : "boş", lt.dongu && "Döngü", lt.rastgele && "Rastgele"].filter(Boolean).join(" · ")
         return (
-          <div className="vk-kd-kutu" data-acik={listePaneliAcik ? "1" : "0"} style={{ borderRadius: "11px", border: `1px solid ${theme.border}` }}>
+          <div className="vk-kd-kutu" data-acik={listePaneliAcik ? "1" : "0"} style={kutuStil(listePaneliAcik, theme)}>
+            <KutuDal acik={listePaneliAcik} tohum={4} />
             <div role="button" tabIndex={0} aria-expanded={listePaneliAcik}
               onClick={() => listePaneliAcikYaz(!listePaneliAcik)}
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); listePaneliAcikYaz(!listePaneliAcik) } }}

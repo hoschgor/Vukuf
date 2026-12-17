@@ -183,7 +183,7 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
         <History size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, color: acik ? theme.accent : undefined }}>
           Son dinlenenler
-          <span style={{ fontWeight: 400, color: theme.textSecondary }}> · {satirlar.length}{sakliler.length ? ` (${sakliler.length} saklı)` : ""}</span>
+          <span className="vk-kd-alt" style={{ fontWeight: 400, color: theme.textSecondary }}><span className="vk-kd-alt-ic"> · {satirlar.length}{sakliler.length ? ` (${sakliler.length} saklı)` : ""}</span></span>
         </span>
         <span className="vk-kd-ok" style={{ display: "flex", flexShrink: 0 }}><CekmeceOku acik={acik} theme={theme} boyut={16} /></span>
       </button>
@@ -398,6 +398,12 @@ const BOLUM_CSS = `.vk-kd-bolum { -webkit-touch-callout: none; -webkit-user-sele
   .vk-kd-kutu[data-acik="0"] .vk-kd-ok { display: flex !important; opacity: 0; transition: opacity .15s }
   .vk-kd-kutu[data-acik="0"]:hover .vk-kd-ok { opacity: 1 }
 }
+.vk-kd-ipucu .vk-kd-alt { animation: vk-kd-alt-gor 4s ease-out forwards }
+.vk-kd-ipucu .vk-kd-alt-ic { position: relative; animation: vk-kd-alt-gir 4s ease-out forwards }
+@keyframes vk-kd-alt-gor { 0%, 70% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes vk-kd-alt-gir { 0%, 70% { left: -10px } 100% { left: 0 } }
+@media (prefers-reduced-motion: reduce) { .vk-kd-ipucu .vk-kd-alt, .vk-kd-ipucu .vk-kd-alt-ic { animation: none } }
+.vk-kd-bolum:has(> .vk-kd-kutu[data-acik="1"]) > .vk-kd-tutamak { top: 23px !important }
 @keyframes vk-kd-tutamak { 0% { opacity: 0 } 10%, 72% { opacity: 1; clip-path: inset(0 0 0 0) } 100% { opacity: 1; clip-path: inset(0 0 0 100%) } }
 .vk-kd-tutamak { animation: vk-kd-tutamak 4s linear forwards }
 @media (prefers-reduced-motion: reduce) { .vk-kd-tutamak { animation: none; opacity: .8 } }`
@@ -414,11 +420,12 @@ function SiraliBolum({ id, ipucu, theme, children }) {
         transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
         ...(isDragging ? { zIndex: 5, borderRadius: "14px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}40`, outline: `1.5px dashed ${theme.accent}`, outlineOffset: "3px" } : {}),
       }}>
-      {/* Altı noktalı tutamak: kutunun içinde, üst kenardan biraz aşağıda ortada; birkaç saniye sonra silinir.
+      {/* Altı noktalı tutamak: kapalı kutunun tam ortasında (açık kutuda başlık hizasında); birkaç saniye sonra
+          silinir, kutuların alt yazıları da (.vk-kd-alt-ic) o sırada yerine kayarak gelir (17 Aralık 2026).
           (17 Aralık 2026) Kutuların dışında, aradaki boşlukta kalınca neye ait olduğunun anlaşılmadığı durumu ile karşılaştık. */}
       {(ipucu || isDragging) && (
         <span aria-hidden="true" className={isDragging ? undefined : "vk-kd-tutamak"}
-          style={{ position: "absolute", top: "7px", left: "50%", transform: "translateX(-50%)", height: "8px", zIndex: 3, display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
+          style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", height: "8px", zIndex: 3, display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
           <GripHorizontal size={16} />
         </span>
       )}
@@ -665,10 +672,10 @@ export default function KuranDinleKarti({ theme }) {
               <div style={{ fontSize: "14px", fontWeight: 600, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {parcaAdi(calan.tur, calan.parca, calan.ayet)}
               </div>
-              <div style={{ fontSize: "11.5px", color: durum === "hata" ? "#c0392b" : theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {durum === "hata" ? "Kayıt açılamadı · amblemle yeniden denenebilir"
+              <div className="vk-kd-alt" style={{ fontSize: "11.5px", color: durum === "hata" ? "#c0392b" : theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span className="vk-kd-alt-ic">{durum === "hata" ? "Kayıt açılamadı · amblemle yeniden denenebilir"
                   : durum === "bitti" ? `${kariBul(calan.kariId)?.ad} · bitti`
-                  : `${kariBul(calan.kariId)?.ad}${calan.tur === "ayet" && calan.ayet > 0 ? ` · ${calan.ayet} / ${AYET_SAYILARI[calan.parca - 1]}` : ""}`}
+                  : `${kariBul(calan.kariId)?.ad}${calan.tur === "ayet" && calan.ayet > 0 ? ` · ${calan.ayet} / ${AYET_SAYILARI[calan.parca - 1]}` : ""}`}</span>
               </div>
             </div>
             <button onClick={() => dinle.atla(-1)} aria-label="Önceki" title="Önceki" style={yuvarlak(false)}><OncekiSimgesi ac={ac} /></button>
@@ -720,10 +727,10 @@ export default function KuranDinleKarti({ theme }) {
               <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: acik ? ac : undefined }}>
                 Kâri
                 {/* Kapalıyken: seçili kâri ve listedeki sırayla diğerleri (en çok iki satır) */}
-                <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, lineHeight: 1.35 }}>
-                  {kariDuzenle ? `${sirali.length} kâri${gizliSayi ? ` · ${gizliSayi} gizli` : ""}`
+                <span className="vk-kd-alt" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, lineHeight: 1.35 }}>
+                  <span className="vk-kd-alt-ic">{kariDuzenle ? `${sirali.length} kâri${gizliSayi ? ` · ${gizliSayi} gizli` : ""}`
                     : acik ? `${kari.ad} · ${gorunen.length} kâri`
-                      : <><span style={{ color: ac, fontWeight: 600 }}>{kari.ad}</span>{digerleri.length ? ` · ${digerleri.map(k => k.ad).join(" · ")}` : ""}</>}
+                      : <><span style={{ color: ac, fontWeight: 600 }}>{kari.ad}</span>{digerleri.length ? ` · ${digerleri.map(k => k.ad).join(" · ")}` : ""}</>}</span>
                 </span>
               </span>
             </button>
@@ -791,8 +798,8 @@ export default function KuranDinleKarti({ theme }) {
               <BookOpen size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: kisimAcik ? ac : undefined }}>
                 Kısımlar
-                <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  <span style={{ color: ac, fontWeight: 600 }}>{turAdi}</span> · {ozetYazi}
+                <span className="vk-kd-alt" style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <span className="vk-kd-alt-ic"><span style={{ color: ac, fontWeight: 600 }}>{turAdi}</span> · {ozetYazi}</span>
                 </span>
               </span>
             </button>
@@ -954,8 +961,8 @@ export default function KuranDinleKarti({ theme }) {
           <History size={16} color={ac} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", color: theme.text, lineHeight: 1.3 }}>
             Kaldığınız yer
-            <span style={{ display: "block", fontSize: "11.5px", color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {kariBul(son.kariId)?.ad} · {gecmisKonumu(son)}
+            <span className="vk-kd-alt" style={{ display: "block", fontSize: "11.5px", color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <span className="vk-kd-alt-ic">{kariBul(son.kariId)?.ad} · {gecmisKonumu(son)}</span>
             </span>
           </span>
           <button onClick={() => (sonSecim ? setSonSecim(null) : saklaIste(son, setSonSecim))} aria-label="Sakla" title="Sakla"
@@ -990,8 +997,8 @@ export default function KuranDinleKarti({ theme }) {
           <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: ayarlarAcik ? ac : undefined }}>
             Dinleme ayarları
             {!ayarlarAcik && (
-              <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {[hapIlerleme && "İlerleme görünümü", dinle?.surekli && "Sürekli çalma", cl.acik && tur !== "ayet" && "Çalma listesi"].filter(Boolean).join(" · ") || "Tümü kapalı"}
+              <span className="vk-kd-alt" style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span className="vk-kd-alt-ic">{[hapIlerleme && "İlerleme görünümü", dinle?.surekli && "Sürekli çalma", cl.acik && tur !== "ayet" && "Çalma listesi"].filter(Boolean).join(" · ") || "Tümü kapalı"}</span>
               </span>
             )}
           </span>
@@ -1079,10 +1086,10 @@ export default function KuranDinleKarti({ theme }) {
               <ListMusic size={16} color={ac} style={{ flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", fontWeight: 600, lineHeight: 1.25, color: listePaneliAcik ? ac : undefined }}>
                 Çalma listesi · {tur === "cuz" ? "Cüz" : "Sûre"}
-                <span style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {listePaneliAcik && suruklemeIpucu
+                <span className="vk-kd-alt" style={{ display: "block", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  <span className="vk-kd-alt-ic">{listePaneliAcik && suruklemeIpucu
                     ? <span className="vk-cl-ipucu" style={{ color: ac }}>sıra için çipler sürüklenebilir</span>
-                    : ozetYazi}
+                    : ozetYazi}</span>
                 </span>
                 <style>{`@keyframes vk-cl-sil { 0%, 82% { clip-path: inset(0 0 0 0) } 100% { clip-path: inset(0 0 0 100%) } }
 .vk-cl-ipucu { display: inline-block; animation: vk-cl-sil 5s linear forwards }
@@ -1178,7 +1185,7 @@ export default function KuranDinleKarti({ theme }) {
         if (a >= 0 && b >= 0) bolumSirasiYaz(arrayMove(bolumSirasi, a, b))
       }}>
         <SortableContext items={gorunenBolumler} strategy={verticalListSortingStrategy}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <div className={tutamakIpucu ? "vk-kd-ipucu" : undefined} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {gorunenBolumler.map(id => (
               <SiraliBolum key={id} id={id} ipucu={tutamakIpucu} theme={theme}>{bolumIcerik[id]}</SiraliBolum>
             ))}

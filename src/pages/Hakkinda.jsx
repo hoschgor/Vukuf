@@ -36,6 +36,7 @@ const KURAN_FONTLARI = {
   IndopakNastaleeq: "'IndopakNastaleeq', serif",
   Vukuf: "'Vukuf', serif",
   VukufInce: "'Vukuf Ince', serif",
+  VukufNesih: "'Vukuf Nesih', 'Vukuf', serif",
 }
 function kuranFontu() {
   try { return KURAN_FONTLARI[localStorage.getItem("vukuf-kuran-arapca-font")] || KURAN_FONTLARI.kfgqpc }
@@ -308,6 +309,11 @@ export default function Hakkinda() {
             {kaynak(Type, "Vukuf yazı tipi",
               "Vukuf yazı tipinin harf çizimleri ve birleşme kuralları, SIL Global'in Scheherazade New yazı tipinden alınmıştır (SIL Open Font License 1.1). Harekelerin Türk mushafı düzenine göre yerleşimi ile yeniden çizilen uzatma işaretleri (medde ve çekerler) Vukuf'a aittir. Vukuf yazı tipi de aynı lisansla, ücretsiz olarak kullanılabilir.",
               { href: "https://software.sil.org/scheherazade/" })}
+            {/* Vukuf Nesih (17 Aralık 2026): OFL 1.1 gereği kaynak ve telif sahibi; "Noto" Google'ın
+                ticari markası olduğu için fontun adı "Vukuf Nesih", kaynak yalnız burada anılır. */}
+            {kaynak(Type, "Vukuf Nesih yazı tipi",
+              "Nesih yazı tipi, The Noto Project Authors'ın Noto Naskh Arabic yazı tipinden türetilmiştir (SIL Open Font License 1.1). Şedde ile esrenin Türk mushafı düzenine göre yerleşimi, uzatma işaretlerinin eşlenmesi ve Allah lafzı bağı Vukuf'a aittir. Vukuf Nesih de aynı lisansla, ücretsiz olarak kullanılabilir.",
+              { href: "https://github.com/notofonts/arabic" })}
           </div>
         </div>
 

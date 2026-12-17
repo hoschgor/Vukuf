@@ -135,6 +135,8 @@ import BarGizlemeSekli, { useGizlemeTipi, useKaydirmaylaBar } from "../component
 const ARAPCA_FONTLAR = [
   { id: "Vukuf",             label: "Klasik",                     style: "'Vukuf', serif",                            google: null },
   { id: "VukufInce",         label: "Klasik (İnce)",              style: "'Vukuf Ince', serif",                       google: null },
+  // Nesih (17 Aralık 2026): yalnız Arapça çizimli; Latin harfler Vukuf'tan (Fraunces) gelir
+  { id: "VukufNesih",        label: "Nesih",                      style: "'Vukuf Nesih', 'Vukuf', serif",             google: null },
   { id: "kfgqpc",            label: "KFGQPC Uthmanic",            style: "'KFGQPC Uthmanic', serif",                  google: null },
   { id: "uc_ondokuz",        label: "Üç Ondokuz",                 style: "'uc_ondokuz', serif",                       google: null },
   { id: "me-quran",          label: "Me Quran",                   style: "'me_quran', serif",                         google: null },

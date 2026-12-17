@@ -61,6 +61,12 @@
   src: url('/fonts/VukufInce.ttf') format('truetype');
   font-display: swap;
 }
+/* Vukuf Nesih — Noto Naskh Arabic tabanlı, Türk mushafı düzenine uyarlanmış (OFL 1.1, fonts/VukufNesih-OFL.txt) */
+@font-face {
+  font-family: 'Vukuf Nesih';
+  src: url('/fonts/VukufNesih.ttf') format('truetype');
+  font-display: swap;
+}
 /* KFGQPC Uthmanic - Yama yaptığımız Mushaf Fontu */
 @font-face {
   font-family: 'KFGQPC Uthmanic';

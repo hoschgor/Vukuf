@@ -47,6 +47,7 @@ const ONCELIK = ["fetha", "kesra", "damme", "tenvin", "uzatma", "sukun", "sedde"
 export const HAREKE_FONT_DOSYA = {
   Vukuf: "/fonts/Vukuf.ttf",
   VukufInce: "/fonts/VukufInce.ttf",
+  VukufNesih: "/fonts/VukufNesih.ttf",
   kfgqpc: "/fonts/KFGQPC Uthmanic.ttf",
   uc_ondokuz: "/fonts/uc_ondokuz.ttf",
   "me-quran": "/fonts/Me_Quran.ttf",
@@ -55,7 +56,7 @@ export const HAREKE_FONT_DOSYA = {
 
 // font-family yazısından (ör. "'KFGQPC Uthmanic', serif") yazı tipi kimliği
 const AILE_KIMLIK = {
-  "vukuf": "Vukuf", "vukuf ince": "VukufInce", "kfgqpc uthmanic": "kfgqpc", "uc_ondokuz": "uc_ondokuz",
+  "vukuf": "Vukuf", "vukuf ince": "VukufInce", "vukuf nesih": "VukufNesih", "kfgqpc uthmanic": "kfgqpc", "uc_ondokuz": "uc_ondokuz",
   "me_quran": "me-quran", "indopaknastaleeq": "IndopakNastaleeq",
 }
 export function harekeFontKimligi(aile) {

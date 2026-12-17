@@ -106,7 +106,7 @@ import { pencereKapatmaDokunusu } from "../data/pencereDokunusu"
 import { useMushaf, sureBaslangicSayfasi, ayetSayfasi } from "../data/hooks/useMushaf"
 import { BESMELE_OKUYANLAR } from "../data/hooks/useAudioPlayer"
 // Oynatıcı artık uygulama kökünde (src/data/oynatici.jsx) — ekrandan çıkınca da sürebilsin
-import { useOynatici, arkaCalmaAcikMi } from "../data/oynatici"
+import { useOynatici, arkaCalmaAcikMi, useDokunCal } from "../data/oynatici"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import usePanelKilidi from "../data/hooks/usePanelKilidi"
 import useZoomOnar from "../data/hooks/useZoomOnar"
@@ -3354,6 +3354,23 @@ function donuseGit(i) {
     setMenuAcik(false); setKayitPaneliAcik(false); setBilgiAcik(false); setSayfaGitAcik(false)
     setAaAcik(false); setTemaAcik(false); setAyarlarAcik(false); setDonguAyarAcik(false)
   }
+  /* DOKUNARAK ÂYET SEÇME (16 Aralık 2026, data/oynatici.jsx) — ayar açık ve oynatıcı açıkken
+     dokunulan âyet çalınır, kelime/âyet pencereleri açılmaz. Âyet çalınan kuyruktaysa ona atlanır
+     (tek âyet / "buradan çal" / tekrar kipi sürer); değilse kipine göre tek âyet ya da oradan sûre.
+     Tekrar ya da hıfz açıkken liste dışındaki âyete dokunmak bir şey yapmaz (liste bozulmasın). */
+  const [dokunCalAcik] = useDokunCal()
+  const dokunCalRef = useRef(dokunCalAcik); dokunCalRef.current = dokunCalAcik
+  const tekrarModuRef = useRef(tekrarModu); tekrarModuRef.current = tekrarModu
+  const dokunlaCalRef = useRef(() => false)
+  dokunlaCalRef.current = (sure, ayetNo) => {
+    const pl = hifzPlayerRef.current
+    if (!dokunCalRef.current || !pl || pl.durum === "kapali" || !sure || !ayetNo) return false
+    if (pl.kuyruktaGit && pl.kuyruktaGit(sure.id, ayetNo)) return true
+    if (tekrarModuRef.current || hifzBaglamaCaliyorRef.current || hifzAcikRef.current) return true
+    if (pl.tekAyetMi && pl.tekAyetMi()) pl.ayetCal(sure.id, ayetNo, sure.ayetSayisi)
+    else pl.sureCal(sure.id, sure.ayetSayisi, ayetNo)
+    return true
+  }
   const kelimeTikla = useCallback((kelime, sure, ayet, e) => {
     // Kelime / kalıp renklendirme kipi: dokunulan kelime renklendirilir, başka hiçbir şey olmaz
     // 15 Kasım 2026 — kalıpta birden çok kelime seçilip onaylanır:
@@ -3369,6 +3386,7 @@ function donuseGit(i) {
     }
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
+    if (dokunlaCalRef.current(sure, ayet?.no)) return
     /* HIFZ MODU: kelime anlamı yerine İPUCU. Perdeli kelimeye dokununca yalnız
        o kelime açılıyor; sınıf DOM'a doğrudan yazılıyor çünkü React durumunda
        tutmak her dokunuşta sayfayı yeniden çizerdi. */
@@ -3842,6 +3860,7 @@ function donuseGit(i) {
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
     if (gorselModuRef.current) { gorselAcRef.current?.(sure, ayetNo); return }
+    if (!paylasModuRef.current && dokunlaCalRef.current(sure, ayetNo)) return
     if (paylasModuRef.current) {
       setPaylasModu(false)
       setPaylasAyet({ tip: "ayet", sureNo: sure.id, ayetNo, sureAdi: sure.isim })

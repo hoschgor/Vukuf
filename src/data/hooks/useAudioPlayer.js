@@ -189,12 +189,15 @@ const ARKA_ONCU_SN = 0.45
    Arka planda uzatma yapılmıyor: iki ses arasında sessiz an iOS'ta oturumu kapatabiliyor. */
 export const AYET_ARASI = {
   kayit: null,                          // kayıttaki gibi (eski davranış)
-  // Kısa hiçbir zaman kayıttan uzun beklemiyor (min 0): ard arda kısa âyetlerde (ör. Nebe 31–36)
-  // kısa boşluğun uzatılıp fazla beklendiği durumu ile karşılaştık; yalnız uzun boşluklar kısalıyor.
-  kisa: { min: 0, max: 0.35 },
-  orta: { min: 0.45, max: 0.9 },
-  uzun: { min: 0.8, max: 1.6 },
+  // Kısa ve Orta hiçbir zaman kayıttan uzun beklemiyor (min 0): ard arda kısa âyetlerde (ör. Nebe
+  // 31–36) kısa boşluğun uzatılıp fazla beklendiği durumu ile karşılaştık; yalnız uzun boşluklar kısalıyor.
+  // Kısa (16 Aralık 2026): âyetler birbirine bağlanıyor; gelenin girişinden az pay bırakılıyor ve
+  // çıkanın sessiz kuyruğu (dosya sonundaki kapanış sesiyle birlikte) sesi bitince kesiliyor.
+  kisa: { min: 0, max: 0.12, pay: 0.04, kes: true },
+  orta: { min: 0, max: 0.35 },
+  uzun: { min: 0.45, max: 0.9 },
 }
+const KES_PAYI = 0.08                   // Kısa: çıkan âyet, sesi bittikten bu kadar sonra durduruluyor (sn)
 const AYET_ARASI_ANAHTAR = "vukuf-ayet-arasi"
 const BAS_PAYI = 0.12                   // atlanan girişten geriye bırakılan sessizlik (sn)
 
@@ -620,9 +623,12 @@ export default function useAudioPlayer() {
     const g = Math.min(ayar.max, Math.max(ayar.min, dogal))
     if (arkada && g > dogal) return null             // arkada uzatma yapılmıyor
     if (Math.abs(g - dogal) < 0.04) return null      // zaten aralıkta: kayıttaki gibi
-    const p = sS.bas > BAS_PAYI ? sS.bas - BAS_PAYI : 0
+    const pay = ayar.pay ?? BAS_PAYI
+    const p = sS.bas > pay ? sS.bas - pay : 0
     const kalanMs = (((d - sN.son - a.currentTime) / hiz) + g - (sS.bas - p) / hiz) * 1000 - oncuMs()
-    return { p, kalanMs, uzatma: g > dogal }
+    // kesSn: çıkanın durdurulacağı konum (yalnız sessiz kuyruğu varsa)
+    const kesSn = ayar.kes && sN.son > KES_PAYI + 0.02 ? d - sN.son + KES_PAYI : null
+    return { p, kalanMs, uzatma: g > dogal, kesSn }
   }, [sonrakiIndeks])
 
   // ── Erken başlatma zamanlayıcısı (yukarıdaki ERKEN BAŞLATMA notu) ──
@@ -826,8 +832,21 @@ export default function useAudioPlayer() {
     kuyrukIndisRef.current = j
     const { sureNo, ayetNo, besmeleIcin } = kuyrukRef.current[j]
     teshisRef.current = teshisBasla(elle ? "elle" : erken ? "erken" : "ended", aktifEl())   // TEŞHİS
+    const cikan = aktifEl()
     // Elle geçişte önden yüklenmiş tampon doğru âyet olmayabilir → aktif elemana yükle.
     _ayetOynat(sureNo, ayetNo, besmeleIcin, !elle, erken && !elle, plan ? plan.p : 0)
+    // Kısa: erken geçişte çalmayı süren çıkan âyetin sessiz kuyruğu kesilir (kapanış sesi duyulmasın)
+    if (erken && plan && plan.kesSn != null && cikan && cikan !== aktifEl()) {
+      const kes = () => {
+        if (cikan === aktifEl() || cikan.paused || cikan.ended) return
+        const kalan = (plan.kesSn - cikan.currentTime) / (cikan.playbackRate || 1)
+        if (kalan > 0.015) { setTimeout(kes, Math.max(10, kalan * 1000)); return }
+        cikan.__erkenCikis = 0             // kendi durdurmamız: "platform durdurdu" sayılmasın
+        try { cikan.pause() } catch { /* yoksay */ }
+        if (sonrakiOnyukleRef.current) sonrakiOnyukleRef.current()   // boşalan tampona sıradaki
+      }
+      kes()
+    }
   }, [sonrakiIndeks, _ayetOynat, erkenIptal, aktifEl, gecisPlani])
 
   // Bu callback'lerin son sürümünü "ended"/Media Session handler'larından çağırmak için ref
@@ -1172,6 +1191,20 @@ export default function useAudioPlayer() {
     _ayetOynat(sureNo, ayetNo, null, false)
   }, [_ayetOynat, kilitAc])
 
+  /* DOKUNARAK ÂYET SEÇME (16 Aralık 2026): âyet çalınan kuyruktaysa ona atlanır; kip (tek âyet,
+     "buradan çal", tekrar listesi) aynen sürer. Kuyrukta yoksa false döner. */
+  const kuyruktaGit = useCallback((sureNo, ayetNo) => {
+    const kuyruk = kuyrukRef.current
+    const i = kuyruk.findIndex(it => it && !it.besmeleIcin && it.sureNo === sureNo && it.ayetNo === ayetNo)
+    if (i < 0) return false
+    kilitAc()
+    kuyrukIndisRef.current = i
+    teshisRef.current = teshisBasla("elle", aktifEl())   // TEŞHİS
+    _ayetOynat(sureNo, ayetNo, null, false)
+    return true
+  }, [_ayetOynat, kilitAc, aktifEl])
+  const tekAyetMi = useCallback(() => tekAyetRef.current, [])
+
   // TEKRAR modları için: hazır bir âyet listesini [{sureNo,ayetNo,besmeleIcin?}] oynat.
   const listeCal = useCallback((liste, dongu = false) => {
     if (!liste || !liste.length) return
@@ -1285,7 +1318,7 @@ export default function useAudioPlayer() {
 
   return {
     durum, aktifAyet, kariId, hata, sesZamani,
-    ayetCal, sureCal, besmeleCal, listeCal,
+    ayetCal, sureCal, besmeleCal, listeCal, kuyruktaGit, tekAyetMi,
     duraklat, devamEt, durdur,
     oncekiAyet, sonrakiAyet,
     hiz, hizAyarla,

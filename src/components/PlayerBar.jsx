@@ -55,7 +55,7 @@ function KuranKucuk({ theme, calar, barKonum, altPay, ustPay, ac: acFn }) {
   )
 }
 import { KARILAR } from "../data/hooks/useAudioPlayer"
-import { useArkaCalma, useOtomatikDurdurma, UYKU_SURELERI } from "../data/oynatici"
+import { useArkaCalma, useOtomatikDurdurma, UYKU_SURELERI, useDokunCal } from "../data/oynatici"
 import { useOdak, surekliAyarla, akiciAyarla, disaridaAyarla } from "../data/odak"
 import OtomatikDurdurmaSecici from "./OtomatikDurdurmaSecici"
 import OdakKonumAyari from "./OdakKonumAyari"
@@ -79,7 +79,7 @@ const gorunumOku = () => {
     return { ...GORUNUM_VARSAYILAN, ...k }
   } catch { return { ...GORUNUM_VARSAYILAN } }
 }
-import { Headphones, Music2, Moon, Sprout, Hourglass } from "lucide-react"
+import { Headphones, Music2, Moon, Sprout, Hourglass, Pointer } from "lucide-react"
 import RenkSeciciPencere from "./RenkSeciciPencere"
 import { useOkunanGorunum, okunanGorunumYaz, OKUNAN_ARKALAR, OKUNAN_ALT_BANTLAR, OKUNAN_HARF_RENKLERI, okunanHarfRengi } from "../data/okunanGorunum"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
@@ -159,6 +159,9 @@ export default function PlayerBar({
   // DEVAMLI OYNATMA (6 Ekim 2026): açıksa Kur'ân ekranından çıkınca ses sürer,
   // öbür ekranlarda mini oynatıcı görünür (components/MiniOynatici.jsx)
   const [arkaCalma, setArkaCalma] = useArkaCalma()
+  // Dokunarak âyet seçme (data/oynatici.jsx) — açarken önce kısa bir uyarı gösterilir
+  const [dokunCal, setDokunCal] = useDokunCal()
+  const [dokunUyari, setDokunUyari] = useState(false)
   // SÜREKLİ ODAK (4 Kasım 2026) — data/odak.js
   const odakDurumu = useOdak()
   // Sessize alınca eski seviyeyi hatırla → tekrar dokununca aynı seviyeye dön
@@ -720,8 +723,9 @@ export default function PlayerBar({
                 Âyet arası
                 <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
                   {ayetArasi === "kayit" ? "Kayıttaki boşluk aynen çalar"
-                    : ayetArasi === "kisa" ? "Uzun boşluklar kısalır, kısalara dokunulmaz"
-                      : "Âyetler arasındaki bekleme dengelenir"}
+                    : ayetArasi === "kisa" ? "Âyetler birbirine bağlanır, boşluk en aza iner"
+                      : ayetArasi === "orta" ? "Uzun boşluklar kısalır, kısalara dokunulmaz"
+                        : "Âyetler arasındaki bekleme dengelenir"}
                 </span>
               </span>
               <span role="radiogroup" aria-label="Âyet arası bekleme" style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
@@ -739,6 +743,51 @@ export default function PlayerBar({
               </span>
             </div>
           </>)}
+          {/* DOKUNARAK ÂYET SEÇME (16 Aralık 2026) — açarken uyarı; kapatma doğrudan */}
+          <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "0 2px" }} />
+          <div role="switch" aria-checked={dokunCal}
+            onClick={() => { if (dokunCal) { setDokunCal(false); setDokunUyari(false) } else setDokunUyari(v => !v) }}
+            title="Oynatıcı açıkken dokunulan âyet doğrudan çalınır"
+            style={{ ...satirStil, cursor: "pointer" }}>
+            <span style={{ ...ikonDugme, cursor: "pointer" }}><Pointer size={15} color={dokunCal ? theme.accent : theme.textSecondary} /></span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.text, lineHeight: 1.25 }}>
+              Dokunarak âyet seçme
+              <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
+                {dokunCal ? "Oynatıcı açıkken dokunulan âyet çalınır" : "Kapalı · kelime ve âyet pencereleri açılır"}
+              </span>
+            </span>
+            <span aria-hidden="true" style={{
+              width: "30px", height: "18px", borderRadius: "999px", flexShrink: 0, position: "relative",
+              background: dokunCal ? theme.accent : `${theme.textSecondary}44`, transition: "background .15s ease",
+            }}>
+              <span style={{
+                position: "absolute", top: "2px", left: dokunCal ? "14px" : "2px",
+                width: "14px", height: "14px", borderRadius: "50%", background: "#fff",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.25)", transition: "left .15s ease",
+              }} />
+            </span>
+          </div>
+          {dokunUyari && !dokunCal && (
+            <div role="alertdialog" aria-label="Dokunarak âyet seçme" style={{
+              margin: "2px 0 6px 33px", padding: "8px 10px", borderRadius: "10px",
+              border: `1px solid ${theme.accent}66`, background: `${theme.accent}10`,
+            }}>
+              <div style={{ fontSize: "11px", color: theme.text, lineHeight: 1.45 }}>
+                Açıldığında, oynatıcı açıkken mushafta dokunulan âyet doğrudan çalınır. Bu sürede kelime anlamı,
+                âyet penceresi gibi kelimedeki diğer dokunma etkileşimleri çalışmaz. Oynatıcı kapalıyken her şey eskisi gibidir.
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px", marginTop: "7px" }}>
+                <button onClick={() => setDokunUyari(false)} style={{
+                  padding: "5px 12px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11.5px", cursor: "pointer",
+                  border: `1px solid ${theme.border}`, background: "transparent", color: theme.text,
+                }}>Vazgeç</button>
+                <button onClick={() => { setDokunCal(true); setDokunUyari(false) }} style={{
+                  padding: "5px 12px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11.5px", fontWeight: 700, cursor: "pointer",
+                  border: `1px solid ${theme.accent}`, background: theme.accent, color: "#fff",
+                }}>Aç</button>
+              </div>
+            </div>
+          )}
           <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "0 2px" }} />
           {/* SES — simgeye dokunmak sessize alır / eski seviyeye döndürür */}
           <div style={satirStil}>

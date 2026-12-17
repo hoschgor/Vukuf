@@ -94,3 +94,25 @@ export function useArkaCalma() {
   }, [])
   return [acik, arkaCalmaAyarla]
 }
+
+/* ── DOKUNARAK ÂYET SEÇME ("vukuf-dokun-cal", varsayılan KAPALI) — 16 Aralık 2026 ──
+   Açıkken ve oynatıcı açıkken (çalıyor ya da duraklatılmış) mushafta dokunulan âyet
+   doğrudan çalınır; kelimedeki diğer dokunma etkileşimleri o sürede çalışmaz.
+   Oynatıcı kapalıysa dokunuşlar eskisi gibi. */
+const DOKUN_ANAHTAR = "vukuf-dokun-cal"
+const dokunAboneler = new Set()
+export function dokunCalAcikMi() {
+  try { return localStorage.getItem(DOKUN_ANAHTAR) === "1" } catch { return false }
+}
+export function dokunCalAyarla(acik) {
+  try { localStorage.setItem(DOKUN_ANAHTAR, acik ? "1" : "0") } catch { /* kota */ }
+  for (const f of dokunAboneler) f(!!acik)
+}
+export function useDokunCal() {
+  const [acik, setAcik] = useState(dokunCalAcikMi)
+  useEffect(() => {
+    dokunAboneler.add(setAcik)
+    return () => { dokunAboneler.delete(setAcik) }
+  }, [])
+  return [acik, dokunCalAyarla]
+}

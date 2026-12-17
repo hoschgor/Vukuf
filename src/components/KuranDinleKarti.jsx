@@ -397,11 +397,12 @@ function SiraliBolum({ id, ipucu, theme, children }) {
         transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
         ...(isDragging ? { zIndex: 5, borderRadius: "14px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}40`, outline: `1.5px dashed ${theme.accent}`, outlineOffset: "3px" } : {}),
       }}>
-      {/* Altı noktalı tutamak: bölümün üstündeki boşlukta, ortada; birkaç saniye sonra silinir */}
+      {/* Altı noktalı tutamak: kutunun içinde, üst kenarın hemen altında ortada; birkaç saniye sonra silinir.
+          (17 Aralık 2026) Kutuların dışında, aradaki boşlukta kalınca neye ait olduğunun anlaşılmadığı durumu ile karşılaştık. */}
       {(ipucu || isDragging) && (
         <span aria-hidden="true" className={isDragging ? undefined : "vk-kd-tutamak"}
-          style={{ position: "absolute", top: "-12px", left: "50%", transform: "translateX(-50%)", height: "12px", display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
-          <GripHorizontal size={18} />
+          style={{ position: "absolute", top: "2px", left: "50%", transform: "translateX(-50%)", height: "8px", zIndex: 1, display: "flex", alignItems: "center", color: theme.accent, pointerEvents: "none" }}>
+          <GripHorizontal size={16} />
         </span>
       )}
       {children}

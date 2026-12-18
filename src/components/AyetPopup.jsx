@@ -1,11 +1,10 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
 import { useRef } from "react"
-import { Play, Pause, X, ScanSearch } from "lucide-react"
+import { Play, Pause, X } from "lucide-react"
 import { useEkranIcinde, BALONCUK_MAX_BOY } from "../data/hooks/useEkranIcinde"
 
-// onIncele (19 Aralık 2026): verilirse ortada "İncele" düğmesi — âyetin kelime / harf sayımı
-export default function AyetPopup({ sure, ayetNo, meal, mealGizli = false, konum, player, theme, onKapat, onIncele = null }) {
+export default function AyetPopup({ sure, ayetNo, meal, mealGizli = false, konum, player, theme, onKapat }) {
   // KONUM ÖLÇÜLEREK (29 Eylül 2026) — yatayda baloncuğun başı ekran dışına
   // taşıyordu (bkz. useEkranIcinde). Kanca `return`'den ÖNCE olmalı.
   const kutuRef = useRef(null)
@@ -166,14 +165,6 @@ export default function AyetPopup({ sure, ayetNo, meal, mealGizli = false, konum
               Âyeti dinle
             </span>
           </div>
-
-          {onIncele && (
-            <button onClick={onIncele} title="Kelime ve harf sayımı" style={{
-              display: "flex", alignItems: "center", gap: "4px", padding: "4px 9px", borderRadius: "999px",
-              border: `1px solid ${theme.accent}40`, background: `${theme.accent}18`, color: theme.accent,
-              fontSize: "11px", cursor: "pointer", fontFamily: "inherit",
-            }}><ScanSearch size={11} /> İncele</button>
-          )}
 
           {/* Bu ayetten sureyi çal */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>

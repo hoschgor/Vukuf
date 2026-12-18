@@ -150,7 +150,7 @@ export default function AltSayfa({
         <div
           style={{
             flex: "1 1 auto", minHeight: 0,
-            overflowY: "auto",
+            overflowY: "auto", overflowX: "hidden",   // kitap sayfası sürüklenirken yatay kaydırma çıkmasın
             overscrollBehavior: "contain",
             WebkitOverflowScrolling: "touch",
             padding: "0 20px calc(18px + env(safe-area-inset-bottom))",

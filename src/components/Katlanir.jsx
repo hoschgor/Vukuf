@@ -22,7 +22,7 @@
      açılıp kapanma onun sürükleme davranışını bozmaz; burada ek iş gerekmiyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-import { useEffect, useRef } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import CekmeceOku from "./CekmeceOku"
 import { SayfaKosesi, Kandil } from "./HoverSus"
@@ -90,14 +90,15 @@ export function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
 // Bölüm sayfasının başı: geri · simge + başlık · süs çizgisi. Kaydırırken üstte kalır.
 // dar: dar panellerde (okuma ekranı Ayarlar'ı) geri düğmesi yalnız ok — başlığa yer kalsın
 // konum = { sira, toplam, git(i) } verilirse süs çizgisinin ortasında sayfa noktaları (dokununca o bölüm)
-export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar = false, konum = null }) {
+// duz: yapışkan değil (komşu önizlemesinde)
+export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar = false, konum = null, duz = false }) {
   const cizgi = (yon) => ({
     flex: 1, height: "1px",
     background: `linear-gradient(to ${yon}, transparent, ${theme.accent}66)`,
   })
   return (
     <div style={{
-      position: "sticky", top: 0, zIndex: 2,
+      position: duz ? "relative" : "sticky", top: 0, zIndex: 2,
       margin: `0 -${kenar}px`, padding: `2px ${kenar}px 8px`,
       background: theme.surface,
     }}>
@@ -158,32 +159,83 @@ export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar =
 }
 
 /* KİTAP SAYFASI (19 Aralık 2026) — açık bölüm sağa/sola sürüklenerek (parmak, kalem ya da
-   fare) bir önceki / sonraki bölüme geçer; sayfa parmağı izler, bırakınca yeterince
-   kaydırıldıysa çevrilir, değilse yerine döner. Dikey kaydırma bozulmasın diye yön ilk
-   10 px'te belirlenir; yazı alanı, kaydırıcı ve yatay kayan şeritlerde başlamaz. Bilgisayarda
-   ← → tuşları da çevirir. geri: girişin soldan gelmesi (önceki bölüme geçildiyse). */
+   fare) bir önceki / sonraki bölüme geçer. Sayfa parmağı izler; yanından geçilecek bölümün
+   başlığı ve özeti aynı hizada görünür (komsu). Bırakınca yeterince kaydırıldıysa sayfa
+   kayarak çekilir ve yeni bölüm girişsiz yerine oturur; değilse geri döner. Dikey kaydırma
+   bozulmasın diye yön ilk 10 px'te belirlenir; yazı alanı, kaydırıcı ve yatay kayan şeritlerde
+   başlamaz. Bilgisayarda ← → tuşları da çevirir. geri: girişin soldan gelmesi.
+   ÇERÇEVE: bölümler arası geçişte panelin yüksekliği eski boyundan yenisine yumuşakça
+   büyüyüp küçülür (son yükseklik panel başına saklanır). */
 const KAYDIRMA_YOK = "input, textarea, select, [role='slider'], [contenteditable='true'], [data-kaydir-yok]"
+const CERCEVE = ".yp-altsayfa, .vukuf-panel, .okuma-panel"
+const ARALIK = 28                       // sayfa ile komşu önizlemesi arasındaki boşluk (px)
+const sonBoy = new WeakMap()            // çerçeve → { h, t }
+let girisAtla = false                   // sürükleyerek çevrilince yeni sayfa girişsiz oturur
 function yatayKayanVar(el, kok) {
   for (let n = el; n && n !== kok; n = n.parentElement) {
     if (n.scrollWidth > n.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true
   }
   return false
 }
-export function KitapSayfasi({ onOnceki, onSonraki, geri = false, className = "", style, children }) {
+function KomsuOnizleme({ bilgi, taraf, ust, theme, dar }) {
+  if (!bilgi) return null
+  return (
+    <div aria-hidden="true" style={{
+      position: "absolute", top: ust, width: "100%", pointerEvents: "none",
+      [taraf === "sag" ? "left" : "right"]: `calc(100% + ${ARALIK}px)`,
+    }}>
+      <KitapBasligi theme={theme} Ikon={bilgi.Ikon} baslik={bilgi.baslik} ust={bilgi.ust} onAc={() => {}} kenar={0} dar={dar} duz />
+      {bilgi.ozet && (
+        <div style={{ textAlign: "center", fontSize: "12px", color: theme.textSecondary, padding: "10px 8px 0", lineHeight: 1.5 }}>{bilgi.ozet}</div>
+      )}
+    </div>
+  )
+}
+export function KitapSayfasi({ onOnceki, onSonraki, komsu, theme, dar = false, geri = false, className = "", style, children }) {
   const ref = useRef(null)
-  const cbRef = useRef({ onOnceki, onSonraki })
-  cbRef.current = { onOnceki, onSonraki }
+  const cbRef = useRef({ onOnceki, onSonraki, komsu })
+  cbRef.current = { onOnceki, onSonraki, komsu }
+  const [golge, setGolge] = useState(null)       // { onceki, sonraki, ust } — sürüklerken
+  const [girissiz] = useState(() => { const g = girisAtla; girisAtla = false; return g })
+
+  // Çerçeve yüksekliği: açılırken önceki sayfanın boyundan yenisine geçiş
+  useLayoutEffect(() => {
+    const el = ref.current, fr = el?.closest(CERCEVE)
+    if (!fr) return
+    const k = sonBoy.get(fr)
+    if (k && k.t && performance.now() - k.t < 900 && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const h1 = fr.offsetHeight
+      if (Math.abs(h1 - k.h) > 2) {
+        const onceki = fr.style.transition
+        fr.style.height = `${k.h}px`
+        void fr.offsetHeight
+        fr.style.transition = `${onceki ? `${onceki}, ` : ""}height .34s cubic-bezier(.2,.75,.25,1)`
+        fr.style.height = `${h1}px`
+        setTimeout(() => { fr.style.height = ""; fr.style.transition = onceki }, 360)
+      }
+    }
+    const kaydet = () => { if (!fr.style.height) sonBoy.set(fr, { h: fr.offsetHeight, t: 0 }) }
+    kaydet()
+    let ro = null
+    try { ro = new ResizeObserver(kaydet); ro.observe(fr) } catch { /* yoksay */ }
+    return () => {
+      try { ro && ro.disconnect() } catch { /* yoksay */ }
+      const v = sonBoy.get(fr)
+      if (v) v.t = performance.now()             // ayrılış anı: yeni sayfa bu boydan başlasın
+    }
+  }, [])
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    let bas = null, yatay = null, dx = 0, surukledi = false
+    let bas = null, yatay = null, dx = 0, surukledi = false, bitiyor = false
     const sifirla = (anim) => {
-      el.style.transition = anim ? "transform .22s ease, opacity .22s ease" : ""
+      el.style.transition = anim ? "transform .24s ease, opacity .24s ease" : ""
       el.style.transform = ""; el.style.opacity = ""
-      if (anim) setTimeout(() => { if (el) el.style.transition = "" }, 240)
+      setTimeout(() => { if (el) el.style.transition = ""; setGolge(null) }, anim ? 260 : 0)
     }
     const asagi = (e) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return
+      if (bitiyor || (e.pointerType === "mouse" && e.button !== 0)) return
       if (e.target.closest?.(KAYDIRMA_YOK) || yatayKayanVar(e.target, el)) return
       bas = { x: e.clientX, y: e.clientY, id: e.pointerId }; yatay = null; dx = 0
     }
@@ -196,13 +248,15 @@ export function KitapSayfasi({ onOnceki, onSonraki, geri = false, className = ""
         if (!yatay) { bas = null; return }
         try { el.setPointerCapture(e.pointerId) } catch { /* yoksay */ }
         el.style.animation = "none"
+        // Önizleme, kaydırılmış sayfada da başlığın göründüğü hizada dursun
+        const sc = (() => { let n = el.parentElement; while (n && !(n.scrollHeight > n.clientHeight && /(auto|scroll)/.test(getComputedStyle(n).overflowY))) n = n.parentElement; return n })()
+        const ust = sc ? Math.max(0, sc.getBoundingClientRect().top - el.getBoundingClientRect().top) : 0
+        const k = cbRef.current.komsu
+        setGolge({ onceki: k ? k(-1) : null, sonraki: k ? k(1) : null, ust })
       }
       dx = ddx
-      // Önceki/sonraki yoksa direnç: sayfa az kayar
       const var_ = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
-      const k = var_ ? 0.55 : 0.18
-      el.style.transform = `translateX(${dx * k}px)`
-      el.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 600))
+      el.style.transform = `translateX(${dx * (var_ ? 1 : 0.18)}px)`
     }
     const yukari = (e) => {
       if (!bas || e.pointerId !== bas.id) return
@@ -212,11 +266,17 @@ export function KitapSayfasi({ onOnceki, onSonraki, geri = false, className = ""
       surukledi = true
       setTimeout(() => { surukledi = false }, 50)
       const f = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
-      if (Math.abs(dx) > 60 && f) { el.style.transform = ""; el.style.opacity = ""; f() }
-      else sifirla(true)
+      if (Math.abs(dx) > 60 && f) {
+        // Sayfa sonuna kadar kayar; komşu önizleme tam yerine geldiğinde bölüm değişir
+        bitiyor = true
+        const yol = (el.offsetWidth + ARALIK) * (dx < 0 ? -1 : 1)
+        el.style.transition = "transform .22s cubic-bezier(.2,.7,.3,1)"
+        el.style.transform = `translateX(${yol}px)`
+        setTimeout(() => { girisAtla = true; f() }, 220)
+      } else sifirla(true)
     }
-    // Sürükleme bitiminde altta kalan düğmenin tıklaması çalışmasın
     const tik = (e) => { if (surukledi) { e.stopPropagation(); e.preventDefault() } }
+    const iptal = () => { if (bas && yatay) sifirla(true); bas = null; yatay = null }
     const tus = (e) => {
       if (e.target.closest?.(KAYDIRMA_YOK)) return
       if (e.key === "ArrowRight" && cbRef.current.onSonraki) cbRef.current.onSonraki()
@@ -225,20 +285,24 @@ export function KitapSayfasi({ onOnceki, onSonraki, geri = false, className = ""
     el.addEventListener("pointerdown", asagi)
     el.addEventListener("pointermove", hareket)
     el.addEventListener("pointerup", yukari)
-    el.addEventListener("pointercancel", () => { bas = null; yatay = null; sifirla(true) })
+    el.addEventListener("pointercancel", iptal)
     el.addEventListener("click", tik, true)
     window.addEventListener("keydown", tus)
     return () => {
       el.removeEventListener("pointerdown", asagi)
       el.removeEventListener("pointermove", hareket)
       el.removeEventListener("pointerup", yukari)
+      el.removeEventListener("pointercancel", iptal)
       el.removeEventListener("click", tik, true)
       window.removeEventListener("keydown", tus)
     }
   }, [])
   return (
-    <div ref={ref} className={`kt-sayfa${geri ? " kt-geri-yon" : ""}${className ? ` ${className}` : ""}`} style={style}>
+    <div ref={ref} className={`kt-sayfa${geri ? " kt-geri-yon" : ""}${className ? ` ${className}` : ""}`}
+      style={{ position: "relative", ...(girissiz ? { animation: "none" } : null), ...style }}>
       <style>{KITAP_STIL}</style>
+      {golge && theme && <KomsuOnizleme bilgi={golge.onceki} taraf="sol" ust={golge.ust} theme={theme} dar={dar} />}
+      {golge && theme && <KomsuOnizleme bilgi={golge.sonraki} taraf="sag" ust={golge.ust} theme={theme} dar={dar} />}
       {children}
     </div>
   )
@@ -247,10 +311,11 @@ export function KitapSayfasi({ onOnceki, onSonraki, geri = false, className = ""
 // stil / className (11 Kasım 2026): yatay Ayarlar'da açılan bölüm öne alınıyor (order), Navbar verir
 export default function Katlanir({ theme, ikon: Ikon, baslik, ozet, acik, onAc, children, stil, className, kitap }) {
   if (kitap) {
+    kitap.kaydet?.({ baslik, ozet, Ikon, ust: kitap.ust })
     if (kitap.gizli) return null
     if (!acik) return <><style>{KITAP_STIL}</style><KitapSatiri theme={theme} Ikon={Ikon} baslik={baslik} ozet={ozet} onAc={onAc} sira={kitap.sira} /></>
     return (
-      <KitapSayfasi style={stil} onOnceki={kitap.onceki} onSonraki={kitap.sonraki} geri={kitap.geri}>
+      <KitapSayfasi style={stil} onOnceki={kitap.onceki} onSonraki={kitap.sonraki} geri={kitap.geri} komsu={kitap.komsu} theme={theme}>
         <KitapBasligi theme={theme} Ikon={Ikon} baslik={baslik} ust={kitap.ust} onAc={onAc} kenar={kitap.kenar} konum={kitap.konum} />
         <div style={{ padding: "10px 2px 14px" }}>{children}</div>
       </KitapSayfasi>

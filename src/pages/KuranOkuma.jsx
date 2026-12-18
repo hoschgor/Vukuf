@@ -1481,6 +1481,15 @@ export default function KuranOkuma({ kitap }) {
   const [paylasGoster, setPaylasGoster] = useState(() => localStorage.getItem("vukuf-btn-paylas") !== "false") // âyet bağlantısı paylaşma (18 Ekim 2026)
   const [hifzGoster, setHifzGoster] = useState(() => localStorage.getItem("vukuf-btn-hifz") !== "false")
   const [incelemeGoster, setIncelemeGoster] = useState(() => localStorage.getItem("vukuf-btn-inceleme") !== "false")   // 19 Aralık 2026
+  // Kelime penceresindeki ses düğmeleri (19 Aralık 2026) — { kelime, ayet }, varsayılan ikisi de açık
+  const [kelimePencereSes, setKelimePencereSes] = useState(() => {
+    try { const v = JSON.parse(localStorage.getItem("vukuf-kelime-pencere-ses") || "null"); return { kelime: v?.kelime !== false, ayet: v?.ayet !== false } } catch { return { kelime: true, ayet: true } }
+  })
+  const kelimePencereSesYaz = (deg) => setKelimePencereSes(p => {
+    const y = { ...p, ...deg }
+    try { localStorage.setItem("vukuf-kelime-pencere-ses", JSON.stringify(y)) } catch { /* yoksay */ }
+    return y
+  })
   const [bilgiAcik, setBilgiAcik] = useState(false)
   // Buton sıralaması: alt bar flex olduğundan sıra CSS `order` ile veriliyor (JSX yeri değişmez).
   const [butonSirasi, setButonSirasi] = useState(() => {
@@ -4785,6 +4794,14 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                 {...{theme, isMobile, barUiOlcegi}} />
             ))}
           </AltCekmece>
+          {/* KELİME PENCERESİ (19 Aralık 2026) — kelimeye dokununca açılan penceredeki ses düğmeleri gizlenebilir */}
+          <AltCekmece id="kuran-kelime-penceresi" baslik="Kelime penceresi" theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
+            <AltBaslik theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>Kelimeye dokununca açılan pencerede</AltBaslik>
+            <AyarToggle etiket="Kelime seslendirme" aktif={kelimePencereSes.kelime}
+              onToggle={() => kelimePencereSesYaz({ kelime: !kelimePencereSes.kelime })} {...{theme, isMobile, barUiOlcegi}} />
+            <AyarToggle etiket="Âyet seslendirme" aktif={kelimePencereSes.ayet}
+              onToggle={() => kelimePencereSesYaz({ ayet: !kelimePencereSes.ayet })} {...{theme, isMobile, barUiOlcegi}} />
+          </AltCekmece>
         </AyarCekmecesi>
 
         {/* GEZİNME — dönüş noktaları (ayar öbür okuma ekranıyla ortak) */}
@@ -5220,7 +5237,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           // tıklamada bir an null gelebilir; geldiğinde bu satır tazelenir.
           // Ayarlar → Meal → Morfoloji bilgisi kapalıysa çekim satırı çıkmaz (15 Kasım 2026)
           sarf={popup.kelime?.id && mealGor.morfoloji ? (sarfSozluk?.[popup.kelime.id] || null) : null}
-          onIncele={popup.kelime?.id ? () => { setInceleme(String(popup.kelime.id)); setPopup(null) } : null}
+          sesDugmeleri={kelimePencereSes}
           onKapat={() => setPopup(null)}
         />
       )}
@@ -5234,7 +5251,6 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           konum={popup.konum}
           player={player}
           theme={theme}
-          onIncele={popup.sure && popup.ayetNo ? () => { setInceleme(`${popup.sure.id}:${popup.ayetNo}:1`); setPopup(null) } : null}
           onKapat={() => setPopup(null)}
         />
       )}

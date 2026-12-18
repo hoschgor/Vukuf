@@ -150,6 +150,8 @@ export default function Navbar() {
     setAcikBolum(id)
     requestAnimationFrame(() => { const e2 = kaydirici(); if (e2) e2.scrollTop = 0 })
   }
+  // Bölümlerin başlık/özet bilgisi (sürüklerken komşu önizlemesi için); her Katlanir çizilirken yazar
+  const bolumBilgiRef = useRef({})
   const kapak = (id) => {
     const i = BOLUM_SIRASI.indexOf(id)
     return {
@@ -161,6 +163,8 @@ export default function Navbar() {
         onceki: i > 0 ? () => bolumGec(BOLUM_SIRASI[i - 1]) : null,
         sonraki: i < BOLUM_SIRASI.length - 1 ? () => bolumGec(BOLUM_SIRASI[i + 1]) : null,
         konum: { sira: i, toplam: BOLUM_SIRASI.length, git: (j) => bolumGec(BOLUM_SIRASI[j]) },
+        kaydet: (b) => { bolumBilgiRef.current[id] = b },
+        komsu: (d) => bolumBilgiRef.current[BOLUM_SIRASI[i + d]] || null,
       },
     }
   }

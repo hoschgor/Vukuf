@@ -185,7 +185,7 @@ const KONULAR = [
     bolum: "kuran", ikon: MousePointerClick, baslik: "Kelime ve âyete dokunma",
     ozet: "Kelime anlamı, âyet meali ve dinleme.",
     metin: [
-      "Kelime meali açıkken Arapça bir kelimeye dokunulduğunda kelimenin anlamı ve okunuşu küçük bir pencerede görünür; kelime buradan tek başına dinlenebilir.",
+      "Kelime meali açıkken Arapça bir kelimeye dokunulduğunda kelimenin anlamı ve okunuşu küçük bir pencerede görünür; kelime ya da âyeti buradan dinlenebilir. Penceredeki Kelime ve Âyet seslendirme düğmeleri Ayarlar → Öge Görüntüleme → Kelime penceresinden gizlenebilir.",
       "Âyet numarasına dokunulduğunda âyetin meali ve dinleme düğmeleri açılır: âyet tek başına ya da o âyetten itibaren sûre dinlenebilir.",
       "Kelime meali ve âyet meali, Ayarlar → Meal bölümünden ayrı ayrı açılıp kapatılabilir. Başlangıçta kelime meali kapalı, âyet meali açıktır. Kelime meali kapalıyken kelimeler düz metin gibidir; dokunulduğunda menü açılır (kitap modunda sayfa kenarına dokunmak sayfayı çevirir). Âyet meali kapalıyken balon yine açılır, yalnız meal metni gösterilmez.",
       "Meal açıkken altında \"Altında / Gizli\" seçimi belirir. Gizli eskisi gibidir: meal dokununca açılan pencerede görünür. Kelime mealinde \"Altında\" seçilirse her Arapça kelimenin hemen altında Türkçe anlamı yazar (birleşik yazılan kelimelerde anlam ilk kelimenin altında bir kez); hıfz açıkken anlamlar gösterilmez. Âyet mealinde \"Altında\" seçilirse âyetler sıra sıra, her âyetin altında meali olacak şekilde gösterilir.",
@@ -200,7 +200,7 @@ const KONULAR = [
     bolum: "kuran", ikon: ScanSearch, baslik: "İnceleme: kelime ve harf sayımı",
     ozet: "Bir kelimenin ya da harfin kaç kez geçtiğini görmek.",
     metin: [
-      "Menüdeki (barda) \"İncele\" düğmesine dokunulduktan sonra bir kelimeye ya da âyet numarasına dokunulur; inceleme paneli o kelimeyle ya da âyetle açılır. Âyet numarasına dokunulunca açılan pencerede (kelime meali açıksa kelime penceresinde de) aynı düğme vardır. Düğme Ayarlar → Menü butonlarından gizlenebilir.",
+      "Menüdeki (barda) \"İncele\" düğmesine dokunulduktan sonra bir kelimeye ya da âyet numarasına dokunulur; inceleme paneli o kelimeyle ya da âyetle açılır. Düğme Ayarlar → Öge Görüntüleme → Menü ögelerinden gizlenebilir.",
       "Panelin üstünde âyetin kelimeleri durur; dokunulan kelime incelenir. Uzun âyetlerde kelimeler tek satırda kaydırılır, yanlardaki oklarla kelime kelime ilerlenebilir; \"Tüm kelimeler\" ile hepsi bir arada görülebilir.",
       "Kelime sayımında kelime harekeli, harekesiz, geniş (ى/ي, ؤ/و, ئ/ي, ة/ه aynı sayılır) ya da başka kelimelerin içinde geçen biçimiyle aranır. Âyet, sayfa, sûre, cüz ve Kur'ân için o yerden önce ve sonra kaç kez geçtiği, bu geçişin kaçıncı olduğu ve en çok geçtiği sûreler gösterilir.",
       "Harf sayımında kelimenin harflerinden ya da bütün harflerden biri seçilir; aynı kapsamlarda bu kelimeden önce, bu kelimede ve sonra kaç kez geçtiği ile âyetin, sayfanın, sûrenin ve cüzün kelime ve harf sayıları görünür. Hemzeli biçimler istenirse ana harfe katılır.",

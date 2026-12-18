@@ -29,6 +29,7 @@ export function AyarKitabi({ children, ust = "Ayarlar", kenar = 12 }) {
   // sayfa açıkken liste korunur (öbür çekmeceler o sırada çizilmiyor)
   const siraRef = useRef([])
   if (!acik) siraRef.current = []
+  const bilgiRef = useRef({})        // id → { baslik, ozet, Ikon } (komşu önizlemesi)
   const isaretRef = useRef(null)
   const yerRef = useRef(0)
   const kaydirici = () => {
@@ -53,7 +54,7 @@ export function AyarKitabi({ children, ust = "Ayarlar", kenar = 12 }) {
     return () => window.removeEventListener("keydown", tus, true)
   })
   return (
-    <AyarKitapBaglami.Provider value={{ acik, ac, ust, kenar, geri, siraRef }}>
+    <AyarKitapBaglami.Provider value={{ acik, ac, ust, kenar, geri, siraRef, bilgiRef }}>
       <span ref={isaretRef} hidden aria-hidden="true" />
       {children}
     </AyarKitapBaglami.Provider>
@@ -79,6 +80,7 @@ export function AyarCekmecesi({ id, baslik, ozet, ikon, theme, olcek = 1, isMobi
   if (kitap) {
     const sira = kitap.siraRef.current
     if (!sira.includes(id)) sira.push(id)
+    kitap.bilgiRef.current[id] = { baslik, ozet, Ikon: ikon, ust: kitap.ust }
     if (kitap.acik && kitap.acik !== id) return null
     if (kitap.acik !== id) {
       return <><style>{KITAP_STIL}</style><KitapSatiri theme={theme} Ikon={ikon} baslik={baslik} ozet={ozet} onAc={() => kitap.ac(id)} /></>
@@ -89,8 +91,9 @@ export function AyarCekmecesi({ id, baslik, ozet, ikon, theme, olcek = 1, isMobi
     const sonraki = () => { const k = komsu(1); if (k) kitap.ac(k) }
     const l = kitap.siraRef.current, i = l.indexOf(id)
     return (
-      <KitapSayfasi className={`yp-tam${className ? ` ${className}` : ""}`} geri={kitap.geri}
-        onOnceki={i > 0 ? onceki : null} onSonraki={i >= 0 && i < l.length - 1 ? sonraki : null}>
+      <KitapSayfasi className={`yp-tam${className ? ` ${className}` : ""}`} geri={kitap.geri} theme={theme} dar
+        onOnceki={i > 0 ? onceki : null} onSonraki={i >= 0 && i < l.length - 1 ? sonraki : null}
+        komsu={(d) => { const k = komsu(d); return k ? kitap.bilgiRef.current[k] || null : null }}>
         <KitapBasligi theme={theme} Ikon={ikon} baslik={baslik} ust={kitap.ust} onAc={() => kitap.ac(null)} kenar={kitap.kenar} dar
           konum={{ sira: i, toplam: l.length, git: (j) => { const k = l[j]; if (k) kitap.ac(k) } }} />
         <div style={{ padding: "10px 2px 4px", display: "flex", flexDirection: "column", gap: "12px" }}>{children}</div>

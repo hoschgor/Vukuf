@@ -2,7 +2,7 @@
    وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useRef } from "react"
 import { useEkranIcinde, BALONCUK_MAX_BOY } from "../data/hooks/useEkranIcinde"
-import { Play, Pause, X, Link2, Type, Brackets, ScanSearch } from "lucide-react"
+import { Play, Pause, X, Link2, Type, Brackets } from "lucide-react"
 import { tecvidAyikla, ozelOkuyusAyikla } from "./MushafKelime"
 // KELİME SESİ ARTIK ORTAK MODÜLDE (29 Eylül 2026) — bkz. data/kelimeSes.js:
 //  • tek çalar: baloncuk kapanınca ses DURUYOR (eskiden arkadan çalmaya devam
@@ -29,8 +29,8 @@ export default function KelimePopup({
   // kaynaktan bağlanıyor (تَقُولُ hem "o (kadın) der" hem "sen dersin" olabilir —
   // tahminle ayrılamaz). Yoksa satır hiç çizilmez.
   sarf = null,
-  // İNCELEME (19 Aralık 2026) — verilirse alt satırda "İncele" düğmesi (kelime / harf sayımı)
-  onIncele = null,
+  // SES DÜĞMELERİ (19 Aralık 2026) — { kelime, ayet }: Ayarlar → Öge Görüntüleme → Kelime penceresi
+  sesDugmeleri = { kelime: true, ayet: true },
 }) {
   // Bu baloncuğun kelimesi — çalan sesin kime ait olduğunu tanımak için
   const sesAnahtar = kelime ? `${sureNo}:${ayetNo}:${kelime.id || kelime.position || ""}` : null
@@ -359,34 +359,31 @@ export default function KelimePopup({
           }
         </div>
 
-        {/* Alt: ses butonları */}
-        <div style={{
+        {/* Alt: ses butonları (ikisi de gizliyse satır hiç çizilmez) */}
+        {(sesDugmeleri.kelime || sesDugmeleri.ayet) && <div style={{
           borderTop: `1px solid ${theme.border}`,
           paddingTop: "10px",
           display: "flex", alignItems: "center",
           justifyContent: "space-between", gap: "8px",
         }}>
           {/* Kelime sesi */}
-          <button onClick={kelimeTikla} style={butonStil(kelimeCaliyor)}
-            title={kelimeCaliyor ? "Durdur" : "Kelimeyi dinle"}>
-            {kelimeCaliyor ? <Pause size={10} /> : <Play size={10} />}
-            Kelime
-          </button>
+          {sesDugmeleri.kelime ? (
+            <button onClick={kelimeTikla} style={butonStil(kelimeCaliyor)}
+              title={kelimeCaliyor ? "Durdur" : "Kelimeyi dinle"}>
+              {kelimeCaliyor ? <Pause size={10} /> : <Play size={10} />}
+              Kelime
+            </button>
+          ) : <span />}
 
           {/* Ayet sesi */}
-          <button onClick={ayetTikla} style={butonStil(ayetCaliniyor)}
-            title={ayetCaliniyor ? "Duraklat" : "Âyeti dinle"}>
-            {ayetCaliniyor ? <Pause size={10} /> : <Play size={10} />}
-            Âyet
-          </button>
-
-          {onIncele && (
-            <button onClick={onIncele} style={butonStil(false)} title="Kelime ve harf sayımı">
-              <ScanSearch size={11} />
-              İncele
+          {sesDugmeleri.ayet && (
+            <button onClick={ayetTikla} style={butonStil(ayetCaliniyor)}
+              title={ayetCaliniyor ? "Duraklat" : "Âyeti dinle"}>
+              {ayetCaliniyor ? <Pause size={10} /> : <Play size={10} />}
+              Âyet
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </>
   )

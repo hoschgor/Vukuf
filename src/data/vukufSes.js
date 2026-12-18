@@ -110,6 +110,13 @@ export const KAYNAK = {
   modelYedek: (id) => `https://huggingface.co/diffusionstudio/piper-voices/resolve/main/${sesBul(id).yol}.onnx`,
   // 18 Aralık 2026 — sabit sürüm adresi yanıt vermezse aynı deponun güncel dalı da denensin amaçladık
   modelGuncel: (id) => `https://huggingface.co/rhasspy/piper-voices/resolve/main/${sesBul(id).yol}.onnx`,
+  /* KERÎM KENDİ SUNUCUMUZDA (19 Aralık 2026) — Cloudflare'de Hugging Face isteklerinin üçü de
+     iPhone'da "Load failed" ile düştü (Vercel'de inen aynı adresler). Model, Cloudflare'in dosya
+     başına 25 MiB sınırı yüzünden 4 eşit parça hâlinde public/ses/kerim/ altında; iner inmez
+     birleştirilip ASIL (Hugging Face) adresinin anahtarıyla saklanıyor — önceden inmiş olanlar
+     geçerli kalıyor. Parçalar yoksa Hugging Face adresleri deneniyor. */
+  kendiParcalar: (id) => [0, 1, 2, 3].map(i => `/ses/kerim/${sesBul(id).yol.split("/").pop()}.onnx.${i}`),
+  kendiAyar: (id) => `/ses/kerim/${sesBul(id).yol.split("/").pop()}.onnx.json`,
   // Antalia: önce kendi sunucumuz, olmazsa Hugging Face demosu (dosya adı → { asıl, yedek })
   antalia: (ad) => `/ses/antalia/${ad}`,
   antaliaYedek: (ad) => `https://huggingface.co/spaces/cloud0day3/antalia-mini/resolve/main/${ad === "frontend-data.json.gz" ? "assets" : "models"}/${ad}`,
@@ -155,8 +162,8 @@ function dosyaListesi(grup = "antalia") {
       for (const [ad, mb] of ANTALIA_DOSYALARI) l.push({ url: KAYNAK.antalia(ad), yedekler: [KAYNAK.antaliaYedek(ad)], ad: `${s.ad} sesi`, mb })
       continue
     }
-    l.push({ url: KAYNAK.model(s.id), yedekler: [KAYNAK.modelGuncel(s.id), KAYNAK.modelYedek(s.id)], ad: `${s.ad} sesi`, mb: TAHMINI_MB.model })
-    l.push({ url: KAYNAK.model(s.id) + ".json", yedekler: [KAYNAK.modelGuncel(s.id) + ".json", KAYNAK.modelYedek(s.id) + ".json"], ad: `${s.ad} ayarları`, mb: TAHMINI_MB.ayar })
+    l.push({ url: KAYNAK.model(s.id), parcalar: KAYNAK.kendiParcalar(s.id), yedekler: [KAYNAK.modelGuncel(s.id), KAYNAK.modelYedek(s.id)], ad: `${s.ad} sesi`, mb: TAHMINI_MB.model })
+    l.push({ url: KAYNAK.model(s.id) + ".json", ilk: KAYNAK.kendiAyar(s.id), yedekler: [KAYNAK.modelGuncel(s.id) + ".json", KAYNAK.modelYedek(s.id) + ".json"], ad: `${s.ad} ayarları`, mb: TAHMINI_MB.ayar })
   }
   return l
 }
@@ -271,18 +278,26 @@ export async function indir(onIlerleme, sinyal, grup = "antalia") {
   }
   for (const d of eksik) {
     // Parçalı dosya (ör. MMS modeli): parçalar sırayla iner, tek dosya olarak saklanır
-    const kaynaklar = d.parcalar ? d.parcalar.map(u => [u]) : [[d.url, ...(d.yedekler || [])]]
+    let kaynaklar = d.parcalar ? d.parcalar.map(u => [u]) : [[...(d.ilk ? [d.ilk] : []), d.url, ...(d.yedekler || [])]]
+    let parcali = !!d.parcalar, ilkYanit = null
+    // Kendi sunucumuzdaki parçalar yoksa (ör. henüz yüklenmedi) tek dosya kaynaklarına geçilir
+    if (parcali && d.yedekler?.length) {
+      try { ilkYanit = await yanitAl(d, kaynaklar[0]) } catch (e) {
+        if (sinyal?.aborted) throw e
+        kaynaklar = [[d.url, ...d.yedekler]]; parcali = false
+      }
+    }
     const parcalar = []
     let gelen = 0, tur = "application/octet-stream"
     for (let pi = 0; pi < kaynaklar.length; pi++) {
-      const y = await yanitAl(d, kaynaklar[pi])
-      if (!d.parcalar) tur = y.headers.get("content-type") || tur
+      const y = (pi === 0 && ilkYanit) || await yanitAl(d, kaynaklar[pi])
+      if (!parcali) tur = y.headers.get("content-type") || tur
       // İlerleme: parçalıda her parça eşit pay; değilse içerik boyuna göre
       const boy = Number(y.headers.get("content-length")) || (d.mb * 1048576) / kaynaklar.length
       const okuyucu = y.body?.getReader()
       let buParca = 0
       const bildir = () => {
-        const oranD = d.parcalar ? (pi + Math.min(1, buParca / boy)) / kaynaklar.length : Math.min(1, gelen / boy)
+        const oranD = parcali ? (pi + Math.min(1, buParca / boy)) / kaynaklar.length : Math.min(1, gelen / boy)
         const anlik = biten + d.mb * oranD
         onIlerleme?.({ oran: Math.min(1, anlik / toplam), ad: d.ad, indirilenMb: anlik, toplamMb: toplam })
       }

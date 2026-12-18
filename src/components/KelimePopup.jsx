@@ -2,7 +2,7 @@
    وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useRef } from "react"
 import { useEkranIcinde, BALONCUK_MAX_BOY } from "../data/hooks/useEkranIcinde"
-import { Play, Pause, X, Link2, Type, Brackets } from "lucide-react"
+import { Play, Pause, X, Link2, Type, Brackets, ScanSearch } from "lucide-react"
 import { tecvidAyikla, ozelOkuyusAyikla } from "./MushafKelime"
 // KELİME SESİ ARTIK ORTAK MODÜLDE (29 Eylül 2026) — bkz. data/kelimeSes.js:
 //  • tek çalar: baloncuk kapanınca ses DURUYOR (eskiden arkadan çalmaya devam
@@ -29,6 +29,8 @@ export default function KelimePopup({
   // kaynaktan bağlanıyor (تَقُولُ hem "o (kadın) der" hem "sen dersin" olabilir —
   // tahminle ayrılamaz). Yoksa satır hiç çizilmez.
   sarf = null,
+  // İNCELEME (19 Aralık 2026) — verilirse alt satırda "İncele" düğmesi (kelime / harf sayımı)
+  onIncele = null,
 }) {
   // Bu baloncuğun kelimesi — çalan sesin kime ait olduğunu tanımak için
   const sesAnahtar = kelime ? `${sureNo}:${ayetNo}:${kelime.id || kelime.position || ""}` : null
@@ -377,6 +379,13 @@ export default function KelimePopup({
             {ayetCaliniyor ? <Pause size={10} /> : <Play size={10} />}
             Âyet
           </button>
+
+          {onIncele && (
+            <button onClick={onIncele} style={butonStil(false)} title="Kelime ve harf sayımı">
+              <ScanSearch size={11} />
+              İncele
+            </button>
+          )}
         </div>
       </div>
     </>

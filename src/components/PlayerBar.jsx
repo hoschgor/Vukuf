@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import { SusDagitici } from "./HoverSus"
 import { useRef, useEffect, useState } from "react"
 import {
   SkipBack, SkipForward, Glasses, Gauge, RotateCcw, ChevronRight, ChevronLeft, Crosshair,
@@ -446,6 +447,7 @@ export default function PlayerBar({
       maxWidth: "100%",
       boxSizing: "border-box",
     }}>
+      <SusDagitici renk={theme.accent} pay={3} />
       {gorunum.zemin < 1 && (
         <style>{`
           .vk-pb-saydam .vk-pb-grup { isolation: isolate; }

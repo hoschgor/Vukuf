@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import { SusDagitici } from "../components/HoverSus"
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo, lazy, Suspense } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { useApp, ozelMi } from "../AppContext"
@@ -5046,6 +5047,9 @@ const Bar = (
     opacity: barGorunur ? 1 : 0,
     pointerEvents: barGorunur ? "auto" : "none",
   }}>
+
+    {/* Fareyle düğmelere gelince süs (yalnız fareli cihaz) */}
+    <SusDagitici renk={theme.accent} pay={3} />
 
     {/* GERİ — yazısız. "Geri" kelimesi kalktı: simge zaten kitaplığa dönmeyi
         anlatıyor ve o yazı tek satırlık barda ~34px yer kaplıyordu. */}

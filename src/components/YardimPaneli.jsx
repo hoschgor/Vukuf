@@ -32,6 +32,7 @@ import {
   MessageSquareText, Brain, ImagePlay, MonitorPlay, List, Eye, Highlighter, Type, Shuffle,
   History, HardDrive, Smartphone, Hash, ChevronDown, X, MousePointerClick, Library, Star,
   RotateCcw, Info, LayoutGrid, BookA, SlidersHorizontal, Share2, Timer, Compass,
+  ScanSearch,
 } from "lucide-react"
 import AltSayfa from "./AltSayfa"
 import { Secim } from "./AyarOgeleri"
@@ -194,6 +195,18 @@ const KONULAR = [
     ],
     nerede: "Kur'ân-ı Kerîm → Ayarlar → Meal",
     anahtar: "kelime anlam meal çeviri tercüme dinle ses âyet numarası kelime meali âyet meali kapat aç ayar altında gizli satır arası renklendir renkli kelime morfoloji sarf çekim fiil âyet rengi",
+  },
+  {
+    bolum: "kuran", ikon: ScanSearch, baslik: "İnceleme: kelime ve harf sayımı",
+    ozet: "Bir kelimenin ya da harfin kaç kez geçtiğini görmek.",
+    metin: [
+      "Âyet numarasına dokunulunca açılan pencerede (kelime meali açıksa kelime penceresinde de) \"İncele\" düğmesi vardır. İnceleme panelinin üstünde âyetin kelimeleri durur; dokunulan kelime incelenir.",
+      "Kelime sayımında kelime harekeli, harekesiz, geniş (ى/ي, ؤ/و, ئ/ي, ة/ه aynı sayılır) ya da başka kelimelerin içinde geçen biçimiyle aranır. Âyet, sayfa, sûre, cüz ve Kur'ân için o yerden önce ve sonra kaç kez geçtiği, bu geçişin kaçıncı olduğu ve en çok geçtiği sûreler gösterilir.",
+      "Harf sayımında kelimenin harflerinden ya da bütün harflerden biri seçilir; aynı kapsamlarda bu kelimeden önce, bu kelimede ve sonra kaç kez geçtiği ile âyetin, sayfanın, sûrenin ve cüzün kelime ve harf sayıları görünür. Hemzeli biçimler istenirse ana harfe katılır.",
+      "İnceleme modu açıkken mushafta bir kelimeye dokunmak paneli doğrudan o kelimeyle açar. Sayım Diyanet mushaf yazımına göredir; küçük elif ve vakıf işaretleri harf sayılmaz.",
+    ],
+    nerede: "Kur'ân-ı Kerîm → âyet numarası → İncele",
+    anahtar: "inceleme sayım say kelime harf kaç kez geçiyor istatistik hesap sûre cüz sayfa harekeli harekesiz",
   },
   {
     bolum: "kuran", ikon: Bookmark, baslik: "Kayıtlar (ayraç)",

@@ -26,6 +26,7 @@
    çubuğu ve alttaki Google araması menünün önünü kapatmasın. Menü, seçili yerin
    üstüne değil öbür yarıya açılır. */
 
+import { SusDagitici } from "./HoverSus"
 import { Children, Fragment, cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { hexHsl, hsl } from "./rafGorselleri"
 import IosSwitch from "./IosSwitch"
@@ -718,7 +719,9 @@ export function OrtaMenuCercevesi({ menu, theme, olcek = 1, etiket = "Okuma men�
       >
         {olcu && <TezhipCerceve en={olcu.en} boy={olcu.boy} theme={theme} g={g} />}
 
-        <div style={{ position: "relative", overflowY: "auto", overscrollBehavior: "contain", padding: "2px", minHeight: 0 }}>
+        {/* Süsler taşabilsin diye iç dolgu 8 px, dış kenar boşluğu -6 px (yerleşim değişmez) */}
+        <div style={{ position: "relative", overflowY: "auto", overscrollBehavior: "contain", padding: "8px", margin: "-6px", minHeight: 0 }}>
+          <SusDagitici renk={ac} pay={0} />
           {korunan && (
             <div style={{
               display: "flex", alignItems: "center", gap: "8px", margin: "0 8px 10px",

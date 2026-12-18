@@ -284,3 +284,80 @@ export function TezhipKose({ renk }) {
   useEffect(stilEkle, [])
   return fare ? <TezhipIc renk={renk} /> : null
 }
+
+/* ── SÜS DAĞITICI ─────────────────────────────────────────────────────────────
+   Bir kapsayıcıdaki bütün düğmelere süs: her düğmeye ayrı bileşen koymak yerine kapsayıcının
+   içine bir kez konur; fare hangi düğmeye gelirse süs o an o düğmeye eklenir (bir kez).
+   Kareye yakın düğmede hizb yıldızı, yazılı (geniş) düğmede tezhip çerçeve. Zaten süsü olan,
+   devre dışı, çok geniş ya da data-sus="yok" taşıyan düğmeler atlanır.
+   React düğmenin yazısını yenilerken eklenen süsü silebilir; o zaman yeniden eklenir. */
+const YILDIZ_HTML = `<rect x="-21" y="-21" width="42" height="42"/><rect x="-21" y="-21" width="42" height="42" transform="rotate(45)"/>${[[0, -30], [0, 30], [-30, 0], [30, 0], [-21, -21], [21, -21], [-21, 21], [21, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")}`
+const TEZHIP_HTML = `<span class="a"><i></i></span><span class="b"><i></i></span><span class="c"><i></i></span><span class="d"><i></i></span>`
+function susEkle(btn, renk, pay) {
+  let el = btn.querySelector(":scope > [data-vh-el]")
+  if (el) return el
+  if (getComputedStyle(btn).position === "static") btn.style.position = "relative"
+  const w = btn.offsetWidth, h = btn.offsetHeight
+  if (w / Math.max(1, h) < 1.45) {
+    el = document.createElementNS(NS, "svg")
+    el.setAttribute("class", "vh vh-yildiz"); el.setAttribute("viewBox", "-32 -32 64 64"); el.setAttribute("aria-hidden", "true")
+    el.style.inset = `-${pay}px`
+    el.innerHTML = YILDIZ_HTML
+  } else {
+    el = document.createElement("span")
+    el.className = "vh vh-tezhip"; el.setAttribute("aria-hidden", "true")
+    el.innerHTML = TEZHIP_HTML
+  }
+  el.setAttribute("data-vh-el", "")
+  el.style.setProperty("--vh-a", renk)
+  btn.appendChild(el)
+  return el
+}
+function DagiticiIc({ renk, pay, enGenis }) {
+  const ref = useRef(null)
+  const renkRef = useRef(renk)
+  renkRef.current = renk
+  useEffect(() => {
+    const kap = ref.current?.parentElement
+    if (!kap) return
+    let acik = null, kare = 0
+    const kapat = () => { cancelAnimationFrame(kare); if (acik) { acik.removeAttribute("data-acik"); acik = null } }
+    const uygun = (b) => b && kap.contains(b) && !b.disabled && b.dataset.sus !== "yok"
+      && !b.querySelector(":scope > .vh:not([data-vh-el]), :scope > .vh-filiz-kap") && b.offsetWidth <= enGenis
+    const ustune = (e) => {
+      if (e.pointerType && e.pointerType !== "mouse") return
+      const b = e.target.closest?.("button, [role='button']")
+      if (!uygun(b)) { if (!b) kapat(); return }
+      const yeniMi = !b.querySelector(":scope > [data-vh-el]")
+      const el = susEkle(b, renkRef.current, pay)
+      if (el === acik) return
+      kapat()
+      acik = el
+      if (yeniMi) kare = requestAnimationFrame(() => { kare = requestAnimationFrame(() => el.setAttribute("data-acik", "1")) })
+      else el.setAttribute("data-acik", "1")
+    }
+    const disari = (e) => {
+      if (!acik) return
+      const b = acik.parentElement
+      if (b && e.relatedTarget && b.contains(e.relatedTarget)) return
+      if (b && e.target && !b.contains(e.target)) return
+      kapat()
+    }
+    kap.addEventListener("pointerover", ustune)
+    kap.addEventListener("pointerout", disari)
+    kap.addEventListener("pointerleave", kapat)
+    return () => {
+      kapat()
+      kap.removeEventListener("pointerover", ustune)
+      kap.removeEventListener("pointerout", disari)
+      kap.removeEventListener("pointerleave", kapat)
+    }
+  }, [pay, enGenis])
+  return <span ref={ref} hidden aria-hidden="true" />
+}
+/** Kapsayıcının içine konur; içindeki düğmelere fareyle gelince süs ekler. */
+export function SusDagitici({ renk, pay = 4, enGenis = 280 }) {
+  const fare = useFare()
+  useEffect(stilEkle, [])
+  return fare ? <DagiticiIc renk={renk} pay={pay} enGenis={enGenis} /> : null
+}

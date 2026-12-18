@@ -1,6 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, } from "react"
+import { SusDagitici } from "../components/HoverSus"
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import { useApp, ozelMi } from "../AppContext"
@@ -26,6 +27,8 @@ import KayitPaneli from "../components/KayitPaneli"
 import { YerineKoySorusu } from "../components/KayitOgeleri"
 import SayfaFarkiBildirimi, { sayfaFarkiOlustur } from "../components/SayfaFarkiBildirimi"
 import KelimePopup from "../components/KelimePopup"
+// İnceleme (kelime / harf sayımı) yalnız açılınca yüklenir
+const IncelemePaneli = lazy(() => import("../components/IncelemePaneli"))
 import YuklemeEkrani from "../components/YuklemeEkrani"
 import IosSwitch from "../components/IosSwitch"
 import HarekeRenkAyarlari from "../components/HarekeRenkAyarlari"
@@ -1006,6 +1009,11 @@ export default function KuranOkuma({ kitap }) {
   // Menü/panel açıkken arka sayfa HİÇ kaymasın; onun yerine panel kısa bir sarsıntı yapsın
   usePanelKilidi()
   const [popup, setPopup] = useState(null)
+  const [inceleme, setInceleme] = useState(null)   // incelenen kelimenin kimliği ("s:a:k")
+  // İNCELEME MODU (19 Aralık 2026): açıkken kelimeye dokunmak doğrudan İnceleme panelini açar
+  const [incelemeModu, setIncelemeModu] = useState(() => { try { return localStorage.getItem("vukuf-inceleme-modu") === "1" } catch { return false } })
+  const incelemeModuRef = useRef(incelemeModu); incelemeModuRef.current = incelemeModu
+  const incelemeModuYaz = (v) => { setIncelemeModu(v); try { localStorage.setItem("vukuf-inceleme-modu", v ? "1" : "0") } catch { /* yoksay */ } }
 
   // ── Sayfa navigasyonu
   const [mevcutSayfa, setMevcutSayfa] = useState(() =>
@@ -1965,6 +1973,8 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
       // Dokunarak âyet seçme açık ve oynatıcı açıkken âyete/kelimeye dokunuş çalmaya gider, menüyü açmaz
       if (dokunCalRef.current && hifzPlayerRef.current && hifzPlayerRef.current.durum !== "kapali"
         && el?.closest?.("[data-kelime], [data-ayet]")) return true
+      // İnceleme modunda kelimeye dokunuş paneli açar, menüyü açmaz
+      if (incelemeModuRef.current && el?.closest?.("[data-kelime]")) return true
       for (let n = el; n && n !== document.body; n = n.parentElement) {
         const cs = window.getComputedStyle(n)
         if (cs.position === "fixed" && cs.zIndex === "300") return true
@@ -3393,6 +3403,7 @@ function donuseGit(i) {
     }
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
+    if (incelemeModuRef.current && kelime.id) { setInceleme(String(kelime.id)); return }
     if (dokunlaCalRef.current(sure, ayet?.no)) return
     /* HIFZ MODU: kelime anlamı yerine İPUCU. Perdeli kelimeye dokununca yalnız
        o kelime açılıyor; sınıf DOM'a doğrudan yazılıyor çünkü React durumunda
@@ -4858,6 +4869,8 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       pointerEvents: barGorunur ? "auto" : "none",
     }}
   >
+      {/* Fareyle düğmelere gelince süs (yalnız fareli cihaz) */}
+      <SusDagitici renk={theme.accent} pay={3} />
       {/* GERİ — KİTAPLIĞA. Burada `navigate(-1)` (tarayıcı geçmişi) vardı; simge
           artık "kitaplığa dön" dediği için hedef de kitaplık yapıldı. Geçmişe
           dönmek, aramadan ya da tefeülden gelindiğinde başka bir yere götürüyor
@@ -5144,6 +5157,13 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       {SayfaGitPopup}
 
 
+      {inceleme && (
+        <Suspense fallback={null}>
+          <IncelemePaneli theme={theme} kelimeId={inceleme} arapcaFont={aktifArapcaFont.style} kapat={() => setInceleme(null)}
+            modu={incelemeModu} onModu={incelemeModuYaz} />
+        </Suspense>
+      )}
+
       {/* Popup'lar — kayarken (parmak düğmesi açık) açıldıysa öğesiyle birlikte kayar (16 Kasım 2026) */}
       <OtoPopupTakip etkin={otomatikKaydirma && otoEtkAcik && !!popup && !!otoHedefRef.current}
         anahtar={popup ? `${popup.tip}-${popup.konum?.ax}-${popup.konum?.ay}` : ""}
@@ -5165,6 +5185,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           // tıklamada bir an null gelebilir; geldiğinde bu satır tazelenir.
           // Ayarlar → Meal → Morfoloji bilgisi kapalıysa çekim satırı çıkmaz (15 Kasım 2026)
           sarf={popup.kelime?.id && mealGor.morfoloji ? (sarfSozluk?.[popup.kelime.id] || null) : null}
+          onIncele={popup.kelime?.id ? () => { setInceleme(String(popup.kelime.id)); setPopup(null) } : null}
           onKapat={() => setPopup(null)}
         />
       )}
@@ -5178,6 +5199,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           konum={popup.konum}
           player={player}
           theme={theme}
+          onIncele={popup.sure && popup.ayetNo ? () => { setInceleme(`${popup.sure.id}:${popup.ayetNo}:1`); setPopup(null) } : null}
           onKapat={() => setPopup(null)}
         />
       )}
@@ -6453,7 +6475,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         sureTikla(sure, e)
                       }}
                       kayitKonumModu={kayitKonumModu}
-                      kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec}
+                      kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec || incelemeModu}
                       seciliKelime={kelimeRenkSec ? null : seciliKelime}
                       mealAltinda={mealAltinda}
                       kelimeVeriSurum={kelimeVeriSurum}
@@ -6535,7 +6557,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         onAyetTikla={ayetTikla}
                         onSureTikla={(sure, e) => { if (kayitKonumModu) return; sureTikla(sure, e) }}
                         kayitKonumModu={kayitKonumModu}
-                        kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec}
+                        kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec || incelemeModu}
                         seciliKelime={kelimeRenkSec ? null : seciliKelime}
                       mealAltinda={mealAltinda}
                       kelimeVeriSurum={kelimeVeriSurum}

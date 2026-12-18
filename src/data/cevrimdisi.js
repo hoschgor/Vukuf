@@ -66,7 +66,9 @@ export function swGuncelle(kayit) {
 }
 
 /* Bekleyen (henüz etkin olmayan) sürümün damgası ve sürüm notları — "Yeni sürüm hazır"
- *  çubuğunda gösteriliyor. sw.js'deki NOTLAR dizisinden gelir; eski işçide yoksa boş. */
+ *  çubuğunda gösteriliyor. sw.js'deki NOTLAR / GECMIS dizilerinden gelir; eski işçide yoksa boş.
+ *  gecmis: [{ surum, notlar }] yeniden eskiye (20 Aralık 2026 — birkaç sürüm atlayan kullanıcı
+ *  aradaki notların hepsini görsün diye; bkz. birikenNotlar). */
 export function bekleyenSurum(kayit, zamanAsimi = 1500) {
   return new Promise((coz) => {
     const isci = kayit && kayit.waiting
@@ -77,11 +79,33 @@ export function bekleyenSurum(kayit, zamanAsimi = 1500) {
       if (bitti) return
       bitti = true
       const d = e.data || {}
-      coz({ surum: d.surum || null, notlar: Array.isArray(d.notlar) ? d.notlar.filter(Boolean).slice(0, 6) : [] })
+      coz({
+        surum: d.surum || null,
+        notlar: Array.isArray(d.notlar) ? d.notlar.filter(Boolean).slice(0, 6) : [],
+        gecmis: Array.isArray(d.gecmis) ? d.gecmis.filter(k => k && k.surum && Array.isArray(k.notlar)) : null,
+      })
     }
     setTimeout(() => { if (!bitti) { bitti = true; coz(null) } }, zamanAsimi)
     try { isci.postMessage({ tip: "SURUM" }, [kanal.port2]) } catch { if (!bitti) { bitti = true; coz(null) } }
   })
+}
+
+/* Sürüm damgası "GG-AA-YYYY-N" → sıralanabilir sayı (tanınmazsa null) */
+export function surumSirasi(s) {
+  const m = /^(\d{2})-(\d{2})-(\d{4})-(\d+)$/.exec(String(s || ""))
+  return m ? ((+m[3]) * 10000 + (+m[2]) * 100 + (+m[1])) * 1000 + (+m[4]) : null
+}
+
+/* Çalışan sürümden (mevcut) bekleyen sürüme kadar yayınlanan bütün sürümlerin notları,
+ *  yeniden eskiye: [{ surum, notlar }]. Çalışan sürüm bilinmiyorsa ya da geçmiş yoksa
+ *  yalnız bekleyen sürümün notları. */
+export function birikenNotlar(bekleyen, mevcut) {
+  if (!bekleyen) return []
+  const tek = bekleyen.notlar && bekleyen.notlar.length ? [{ surum: bekleyen.surum, notlar: bekleyen.notlar }] : []
+  const alt = surumSirasi(mevcut), ust = surumSirasi(bekleyen.surum)
+  if (!bekleyen.gecmis || alt == null || ust == null) return tek
+  const l = bekleyen.gecmis.filter(k => { const s = surumSirasi(k.surum); return s != null && s > alt && s <= ust && k.notlar.length })
+  return l.length ? l : tek
 }
 
 /* Çalışan servis işçisinin sürüm damgası. Panelde gösteriliyor ki "hangi kod

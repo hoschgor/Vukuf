@@ -8,7 +8,7 @@ import MushafYukleniyorRozeti from "./components/MushafYukleniyorRozeti"
 import GirisCercevesi from "./components/GirisCercevesi"
 import Kutuphane from "./pages/Kutuphane"
 import { useApp } from "./AppContext"
-import { swKaydet, swGuncelle, bekleyenSurum } from "./data/cevrimdisi"
+import { swKaydet, swGuncelle, bekleyenSurum, swSurum, birikenNotlar } from "./data/cevrimdisi"
 // Uygulama geneli oynatıcı (6 Ekim 2026): ses Kur'ân ekranından çıkınca da sürebilsin
 import { OynaticiSaglayici } from "./data/oynatici"
 import MiniOynatici from "./components/MiniOynatici"
@@ -178,13 +178,16 @@ export default function App() {
   // Güncelle'ye basılınca yeni işçi etkinleşip sayfa yenilenene kadar birkaç saniye geçebiliyor;
   // bu sırada düğme dönen işaretle "Güncelleniyor…" gösteriyor (donmuş gibi görünmesin)
   const [guncelleniyor, setGuncelleniyor] = useState(false)
-  // Bekleyen sürümün damgası ve kısa sürüm notları (sw.js NOTLAR)
+  // Bekleyen sürümün damgası ve sürüm notları (sw.js NOTLAR / GECMIS). Çalışan sürüm de
+  // sorulur: aradaki sürümler atlandıysa onların notları da gösterilir (gruplar)
   const [yeniSurum, setYeniSurum] = useState(null)
   const [notlarAcik, setNotlarAcik] = useState(false)
   useEffect(() => {
     if (!guncellemeKaydi) { setYeniSurum(null); return }
     let iptal = false
-    bekleyenSurum(guncellemeKaydi).then(s => { if (!iptal) setYeniSurum(s) })
+    Promise.all([bekleyenSurum(guncellemeKaydi), swSurum()]).then(([s, mevcut]) => {
+      if (!iptal) setYeniSurum(s ? { ...s, gruplar: birikenNotlar(s, mevcut) } : null)
+    })
     return () => { iptal = true }
   }, [guncellemeKaydi])
   useEffect(() => {
@@ -269,7 +272,11 @@ export default function App() {
           ki metnin üstünü kapatmasın. Kapatılabiliyor: kullanıcı şimdi
           istemiyorsa bir dahaki açılışta yine karşısına çıkar. */}
       {guncellemeKaydi && (() => {
-        const notlar = yeniSurum?.notlar || []
+        const gruplar = yeniSurum?.gruplar || []
+        const notlar = gruplar.flatMap(g => g.notlar)
+        // "19-12-2026-3" → "19 Aralık 2026 · 3. yayın"
+        const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+        const surumAdi = (s) => { const m = /^(\d{2})-(\d{2})-(\d{4})-(\d+)$/.exec(s || ""); return m ? `${+m[1]} ${AYLAR[+m[2] - 1]} ${m[3]} · ${m[4]}. yayın` : s }
         return (
         <div role="status" aria-live="polite" style={{
           position: "fixed", left: "12px", right: "12px",
@@ -288,7 +295,9 @@ export default function App() {
             <span style={{ flex: 1, minWidth: 0, fontSize: "13px", color: theme.text, lineHeight: 1.3 }}>
               {guncelleniyor ? "Yeni sürüme geçiliyor…" : "Yeni sürüm hazır."}
               {yeniSurum?.surum && (
-                <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary }}>{yeniSurum.surum}</span>
+                <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary }}>
+                  {surumAdi(yeniSurum.surum)}{gruplar.length > 1 ? ` · ${gruplar.length} sürümün yenilikleri` : ""}
+                </span>
               )}
             </span>
             {notlar.length > 0 && !guncelleniyor && (
@@ -330,11 +339,21 @@ export default function App() {
               >Sonra</button>
             )}
           </div>
-          {/* Sürüm notları: yayında sw.js'ye yazılan kısa maddeler */}
+          {/* Sürüm notları: yayında sw.js'ye yazılan kısa maddeler; birden çok sürüm atlandıysa
+              her sürüm kendi tarihi altında (yeniden eskiye), uzunsa kendi içinde kayar */}
           {notlarAcik && notlar.length > 0 && !guncelleniyor && (
-            <ul style={{ margin: "8px 0 0", padding: "8px 0 0 18px", borderTop: `1px solid ${theme.border}`, fontSize: "12px", color: theme.text, lineHeight: 1.5 }}>
-              {notlar.map((n, i) => <li key={i}>{n}</li>)}
-            </ul>
+            <div style={{ margin: "8px 0 0", paddingTop: "8px", borderTop: `1px solid ${theme.border}`, maxHeight: "40vh", overflowY: "auto", overscrollBehavior: "contain" }}>
+              {gruplar.map((g, gi) => (
+                <div key={g.surum} style={{ marginTop: gi ? "8px" : 0 }}>
+                  {gruplar.length > 1 && (
+                    <div style={{ fontSize: "10.5px", color: theme.accent, letterSpacing: ".3px", marginBottom: "2px" }}>{surumAdi(g.surum)}</div>
+                  )}
+                  <ul style={{ margin: 0, padding: "0 0 0 18px", fontSize: "12px", color: theme.text, lineHeight: 1.5 }}>
+                    {g.notlar.map((n, i) => <li key={i}>{n}</li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
           {/* Güncellenirken alt kenarda akan ince şerit */}
           {guncelleniyor && (

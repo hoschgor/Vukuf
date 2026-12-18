@@ -37,9 +37,11 @@
      de çalışır ama eski varlıklar önbellekte birikir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const SURUM = "19-12-2026-6"
+const SURUM = "19-12-2026-7"
 // Sürüm notları: araclar/surum.py yazar; sayfadaki "Yeni sürüm hazır" çubuğu bekleyen işçiden SURUM mesajıyla alır
-const NOTLAR = ["Bölümler arası yumuşak geçiş ve önizleme eklendi.", "Kelime penceresi ses düğmeleri gizlenebilir hale getirildi."]
+const NOTLAR = ["Minik bir düzeltme yapıldı."]
+// Son sürümlerin notları (yeniden eskiye) — birkaç sürüm atlayan kullanıcı aradakilerin hepsini görür
+const GECMIS = [{"surum": "19-12-2026-7", "notlar": ["Minik bir düzeltme yapıldı."]}, {"surum": "19-12-2026-6", "notlar": ["Bölümler arası yumuşak geçiş ve önizleme eklendi.", "Kelime penceresi ses düğmeleri gizlenebilir hâle getirildi."]}]
 
 const KABUK = `vukuf-kabuk-${SURUM}`
 const VARLIK = `vukuf-varlik-${SURUM}`
@@ -384,7 +386,7 @@ self.addEventListener("message", (olay) => {
   }
   if (veri.tip === "SURUM") {
     // MessageChannel ile geldi: doğrudan cevapla.
-    if (olay.ports && olay.ports[0]) olay.ports[0].postMessage({ surum: SURUM, notlar: NOTLAR })
+    if (olay.ports && olay.ports[0]) olay.ports[0].postMessage({ surum: SURUM, notlar: NOTLAR, gecmis: GECMIS })
     return
   }
   /* TOPLU İNDİRME — GÜVENLİ SÜRÜM (18 Kasım 2026): kitap indirirken uygulamanın çöküp yeniden

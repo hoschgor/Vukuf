@@ -1022,7 +1022,7 @@ export default function VeriAyarlari({ theme }) {
         ozet={durum ? `${durum.hazir}/${sayilan.length} kitap · sesler` : "kitaplar · sesler"}
         {...kapak("ogeler")}
       >
-        {/* İndirilen her şey tek yerde (19 Aralık 2026): okuma sesleri, kitaplar, kâri sesleri — iç akordiyon;
+        {/* İndirilen her şey tek yerde (19 Aralık 2026): okuma sesleri, kâri sesleri, kitaplar — iç akordiyon;
             soldaki ince çizgi iç bölüm olduğunu belli etsin */}
         <div style={{ marginLeft: "6px", paddingLeft: "10px", borderLeft: `1px solid ${theme.accent}40` }}>
         <Katlanir
@@ -1031,6 +1031,162 @@ export default function VeriAyarlari({ theme }) {
           {...altKapak("vukuf")}
         >
           <IndirilebilirOgeler theme={theme} onDegis={() => setTazele(t => t + 1)} />
+        </Katlanir>
+
+        {/* ── SESLER ────────────────────────────────────────────────────────
+            Kâri sesleri DIŞ KAYNAKTAN geliyor ve kâriden kâriye bitrate değişiyor
+            (her kâride 64 kbps yok). Bu yüzden hiçbir boyut varsayılmıyor:
+            seçilen kâriden 20 âyet ÖRNEKLENİP bayt/kelime oranı çıkarılıyor ve
+            her cüz/sûre kendi KELİME sayısıyla çarpılıyor. Âyet uzunlukları çok
+            değişken olduğu için "âyet başına ortalama" kötü bir ölçü olurdu. */}
+        <Katlanir
+          theme={theme} ikon={Music} baslik="Kâri sesleri"
+          ozet={sesVarlar && sesVarlar.size ? `${sesVarlar.size} âyet indirildi` : null}
+          {...altKapak("sesler")}
+        >
+          {!mushaf ? (
+            <div style={{ fontSize: "12px", color: theme.textSecondary, padding: "6px 2px" }}>
+              Mushaf verisi yükleniyor…
+            </div>
+          ) : (
+            <>
+              {/* Kâri */}
+              <select
+                value={kari}
+                onChange={e => setKari(e.target.value)}
+                style={{
+                  width: "100%", padding: "10px 11px", borderRadius: "10px",
+                  border: `1px solid ${theme.border}`, background: theme.background,
+                  color: theme.text, fontSize: "13px", fontFamily: "inherit",
+                }}
+              >
+                {KARILAR.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+              </select>
+
+              {/* Ölçüm */}
+              {!olcum ? (
+                <button
+                  onClick={boyutOlc} disabled={olcuyor}
+                  style={{
+                    width: "100%", marginTop: "8px", padding: "10px 12px",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
+                    borderRadius: "10px", border: `1px solid ${theme.accent}`,
+                    background: "transparent", color: theme.accent,
+                    fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
+                    cursor: olcuyor ? "default" : "pointer", opacity: olcuyor ? 0.6 : 1,
+                  }}
+                >
+                  {olcuyor ? <Loader size={15} className="veri-spin" /> : <Wifi size={15} />}
+                  {olcuyor ? "Ölçülüyor…" : "Bu kârinin boyutunu ölç"}
+                </button>
+              ) : olcum.hata ? (
+                <div style={{ marginTop: "8px", fontSize: "12px", color: "#c0392b" }}>{olcum.hata}</div>
+              ) : (
+                <div style={{
+                  marginTop: "8px", padding: "9px 11px", borderRadius: "10px",
+                  border: `1px solid ${theme.border}`, background: theme.background,
+                  fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6,
+                }}>
+                  {olcum.orneklem} âyet örneklendi · tüm Kur'ân{" "}
+                  <b style={{ color: theme.text }}>
+                    ≈{boyutMetni(tahminiBoyut(olcum, sureler.reduce((t, x) => t + x.kelime, 0)))}
+                  </b>
+                  <button onClick={boyutOlc}
+                    style={{ marginLeft: "8px", background: "none", border: "none", color: theme.accent, fontSize: "11px", fontFamily: "inherit", cursor: "pointer", padding: 0 }}>
+                    yeniden ölç
+                  </button>
+                </div>
+              )}
+
+              {/* Cüz / Sûre sekmeleri */}
+              <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
+                {[["cuz", `Cüz (${cuzler.length})`], ["sure", `Sûre (${sureler.length})`]].map(([id, et]) => (
+                  <button key={id} onClick={() => setSesSekme(id)}
+                    style={{
+                      flex: 1, padding: "8px", borderRadius: "9px", fontSize: "12px",
+                      fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
+                      border: `1px solid ${sesSekme === id ? theme.accent : theme.border}`,
+                      background: sesSekme === id ? `${theme.accent}15` : "transparent",
+                      color: sesSekme === id ? theme.accent : theme.textSecondary,
+                    }}>{et}</button>
+                ))}
+              </div>
+
+              {sesSekme === "sure" && (
+                <div style={{
+                  display: "flex", alignItems: "center", gap: "8px", marginTop: "8px",
+                  padding: "8px 11px", borderRadius: "10px",
+                  border: `1px solid ${theme.border}`, background: theme.background,
+                }}>
+                  <Search size={14} color={theme.accent} style={{ flexShrink: 0 }} />
+                  <input value={sesArama} onChange={e => setSesArama(e.target.value)}
+                    placeholder="Sûre adı ya da numarası…"
+                    style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: theme.text, fontSize: "13px", fontFamily: "inherit" }} />
+                  {sesArama && (
+                    <button onClick={() => setSesArama("")} aria-label="Temizle"
+                      style={{ background: "none", border: "none", color: theme.textSecondary, cursor: "pointer", display: "flex", padding: "2px" }}>
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* İç liste — kaydırma zinciri açık (kitap listesindeki notun aynısı). */}
+              <div style={{
+                marginTop: "8px", maxHeight: "min(320px, 38vh)", overflowY: "auto",
+                border: `1px solid ${theme.border}`, borderRadius: "10px",
+              }}>
+                {sesSatirlari.length === 0 && (
+                  <div style={{ padding: "14px", fontSize: "12px", color: theme.textSecondary, textAlign: "center" }}>Eşleşme yok.</div>
+                )}
+                {sesSatirlari.map((r, i) => {
+                  const tamHazir = r.hazir >= r.toplam
+                  const kismi = r.hazir > 0 && !tamHazir
+                  return (
+                    <div key={r.ad} style={{
+                      display: "flex", alignItems: "center", gap: "10px", padding: "9px 11px",
+                      borderTop: i === 0 ? "none" : `1px solid ${theme.border}`,
+                    }}>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: "block", fontSize: "13px", color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.ad}</span>
+                        <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {r.alt}
+                          {olcum && !olcum.hata ? ` · ≈${boyutMetni(tahminiBoyut(olcum, r.kelime))}` : ""}
+                          {kismi ? ` · ${r.hazir}/${r.toplam}` : ""}
+                        </span>
+                      </span>
+                      {tamHazir ? (
+                        <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: theme.accent }}>
+                          <Check size={13} /> hazır
+                        </span>
+                      ) : (
+                        <button onClick={() => indirBasla(r.adresler, r.ad)} disabled={!cevrimdisi?.destek || Boolean(indirme)}
+                          style={{
+                            flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
+                            padding: "6px 10px", borderRadius: "8px", background: "transparent",
+                            border: `1px solid ${theme.accent}`, color: theme.accent,
+                            fontSize: "11px", fontWeight: 600, fontFamily: "inherit",
+                            cursor: indirme ? "default" : "pointer", opacity: indirme ? 0.5 : 1,
+                          }}><Download size={12} /> indir</button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+
+              {sesVarlar && sesVarlar.size > 0 && (
+                <div style={{ marginTop: "10px" }}>
+                  <OnayliDugme theme={theme} tehlike ikon={Trash2}
+                    metin={`İndirilen sesleri sil (${sesVarlar.size} dosya)`}
+                    onayMetni="Sesler silinecek! Tekrar dokunun"
+                    onOnay={sesleriSil} />
+                  <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "6px", lineHeight: 1.5 }}>
+                    Sesler ayrı bir önbellekte durur; silmek metinlere dokunmaz.
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </Katlanir>
 
         {/* ── KİTAPLARI İNDİR ───────────────────────────────────────────────
@@ -1244,162 +1400,6 @@ export default function VeriAyarlari({ theme }) {
                     })}
                   </div>
                 </>
-              )}
-            </>
-          )}
-        </Katlanir>
-
-        {/* ── SESLER ────────────────────────────────────────────────────────
-            Kâri sesleri DIŞ KAYNAKTAN geliyor ve kâriden kâriye bitrate değişiyor
-            (her kâride 64 kbps yok). Bu yüzden hiçbir boyut varsayılmıyor:
-            seçilen kâriden 20 âyet ÖRNEKLENİP bayt/kelime oranı çıkarılıyor ve
-            her cüz/sûre kendi KELİME sayısıyla çarpılıyor. Âyet uzunlukları çok
-            değişken olduğu için "âyet başına ortalama" kötü bir ölçü olurdu. */}
-        <Katlanir
-          theme={theme} ikon={Music} baslik="Kâri sesleri"
-          ozet={sesVarlar && sesVarlar.size ? `${sesVarlar.size} âyet indirildi` : null}
-          {...altKapak("sesler")}
-        >
-          {!mushaf ? (
-            <div style={{ fontSize: "12px", color: theme.textSecondary, padding: "6px 2px" }}>
-              Mushaf verisi yükleniyor…
-            </div>
-          ) : (
-            <>
-              {/* Kâri */}
-              <select
-                value={kari}
-                onChange={e => setKari(e.target.value)}
-                style={{
-                  width: "100%", padding: "10px 11px", borderRadius: "10px",
-                  border: `1px solid ${theme.border}`, background: theme.background,
-                  color: theme.text, fontSize: "13px", fontFamily: "inherit",
-                }}
-              >
-                {KARILAR.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
-              </select>
-
-              {/* Ölçüm */}
-              {!olcum ? (
-                <button
-                  onClick={boyutOlc} disabled={olcuyor}
-                  style={{
-                    width: "100%", marginTop: "8px", padding: "10px 12px",
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
-                    borderRadius: "10px", border: `1px solid ${theme.accent}`,
-                    background: "transparent", color: theme.accent,
-                    fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
-                    cursor: olcuyor ? "default" : "pointer", opacity: olcuyor ? 0.6 : 1,
-                  }}
-                >
-                  {olcuyor ? <Loader size={15} className="veri-spin" /> : <Wifi size={15} />}
-                  {olcuyor ? "Ölçülüyor…" : "Bu kârinin boyutunu ölç"}
-                </button>
-              ) : olcum.hata ? (
-                <div style={{ marginTop: "8px", fontSize: "12px", color: "#c0392b" }}>{olcum.hata}</div>
-              ) : (
-                <div style={{
-                  marginTop: "8px", padding: "9px 11px", borderRadius: "10px",
-                  border: `1px solid ${theme.border}`, background: theme.background,
-                  fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6,
-                }}>
-                  {olcum.orneklem} âyet örneklendi · tüm Kur'ân{" "}
-                  <b style={{ color: theme.text }}>
-                    ≈{boyutMetni(tahminiBoyut(olcum, sureler.reduce((t, x) => t + x.kelime, 0)))}
-                  </b>
-                  <button onClick={boyutOlc}
-                    style={{ marginLeft: "8px", background: "none", border: "none", color: theme.accent, fontSize: "11px", fontFamily: "inherit", cursor: "pointer", padding: 0 }}>
-                    yeniden ölç
-                  </button>
-                </div>
-              )}
-
-              {/* Cüz / Sûre sekmeleri */}
-              <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
-                {[["cuz", `Cüz (${cuzler.length})`], ["sure", `Sûre (${sureler.length})`]].map(([id, et]) => (
-                  <button key={id} onClick={() => setSesSekme(id)}
-                    style={{
-                      flex: 1, padding: "8px", borderRadius: "9px", fontSize: "12px",
-                      fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-                      border: `1px solid ${sesSekme === id ? theme.accent : theme.border}`,
-                      background: sesSekme === id ? `${theme.accent}15` : "transparent",
-                      color: sesSekme === id ? theme.accent : theme.textSecondary,
-                    }}>{et}</button>
-                ))}
-              </div>
-
-              {sesSekme === "sure" && (
-                <div style={{
-                  display: "flex", alignItems: "center", gap: "8px", marginTop: "8px",
-                  padding: "8px 11px", borderRadius: "10px",
-                  border: `1px solid ${theme.border}`, background: theme.background,
-                }}>
-                  <Search size={14} color={theme.accent} style={{ flexShrink: 0 }} />
-                  <input value={sesArama} onChange={e => setSesArama(e.target.value)}
-                    placeholder="Sûre adı ya da numarası…"
-                    style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: theme.text, fontSize: "13px", fontFamily: "inherit" }} />
-                  {sesArama && (
-                    <button onClick={() => setSesArama("")} aria-label="Temizle"
-                      style={{ background: "none", border: "none", color: theme.textSecondary, cursor: "pointer", display: "flex", padding: "2px" }}>
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* İç liste — kaydırma zinciri açık (kitap listesindeki notun aynısı). */}
-              <div style={{
-                marginTop: "8px", maxHeight: "min(320px, 38vh)", overflowY: "auto",
-                border: `1px solid ${theme.border}`, borderRadius: "10px",
-              }}>
-                {sesSatirlari.length === 0 && (
-                  <div style={{ padding: "14px", fontSize: "12px", color: theme.textSecondary, textAlign: "center" }}>Eşleşme yok.</div>
-                )}
-                {sesSatirlari.map((r, i) => {
-                  const tamHazir = r.hazir >= r.toplam
-                  const kismi = r.hazir > 0 && !tamHazir
-                  return (
-                    <div key={r.ad} style={{
-                      display: "flex", alignItems: "center", gap: "10px", padding: "9px 11px",
-                      borderTop: i === 0 ? "none" : `1px solid ${theme.border}`,
-                    }}>
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: "13px", color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.ad}</span>
-                        <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {r.alt}
-                          {olcum && !olcum.hata ? ` · ≈${boyutMetni(tahminiBoyut(olcum, r.kelime))}` : ""}
-                          {kismi ? ` · ${r.hazir}/${r.toplam}` : ""}
-                        </span>
-                      </span>
-                      {tamHazir ? (
-                        <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: theme.accent }}>
-                          <Check size={13} /> hazır
-                        </span>
-                      ) : (
-                        <button onClick={() => indirBasla(r.adresler, r.ad)} disabled={!cevrimdisi?.destek || Boolean(indirme)}
-                          style={{
-                            flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
-                            padding: "6px 10px", borderRadius: "8px", background: "transparent",
-                            border: `1px solid ${theme.accent}`, color: theme.accent,
-                            fontSize: "11px", fontWeight: 600, fontFamily: "inherit",
-                            cursor: indirme ? "default" : "pointer", opacity: indirme ? 0.5 : 1,
-                          }}><Download size={12} /> indir</button>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-
-              {sesVarlar && sesVarlar.size > 0 && (
-                <div style={{ marginTop: "10px" }}>
-                  <OnayliDugme theme={theme} tehlike ikon={Trash2}
-                    metin={`İndirilen sesleri sil (${sesVarlar.size} dosya)`}
-                    onayMetni="Sesler silinecek! Tekrar dokunun"
-                    onOnay={sesleriSil} />
-                  <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "6px", lineHeight: 1.5 }}>
-                    Sesler ayrı bir önbellekte durur; silmek metinlere dokunmaz.
-                  </div>
-                </div>
               )}
             </>
           )}

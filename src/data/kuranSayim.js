@@ -98,9 +98,11 @@ export function kelimeSay(d, i, mod) {
   const kap = KAPSAMLAR.map((k) => ({ ...k, ar: kapsamAraligi(d, k.id, i), once: 0, sonra: 0 }))
   const sureSay = new Map()
   let toplam = 0, sira = 0, sureSira = 0, kendi = false
+  const yerler = []                                   // eşleşen kelimelerin dizinleri (aralık hesabı için)
   for (let j = 0; j < d.n; j++) {
     if (!eslesir(dizi[j])) continue
     toplam++
+    yerler.push(j)
     sureSay.set(d.sure[j], (sureSay.get(d.sure[j]) || 0) + 1)
     if (j === i) { kendi = true; sira = toplam; sureSira = sureSay.get(d.sure[j]); continue }
     for (const k of kap) {
@@ -112,8 +114,39 @@ export function kelimeSay(d, i, mod) {
   return {
     hedef, toplam, sira: kendi ? sira : null, sureSira: kendi ? sureSira : null,
     kapsamlar: kap.map((k) => ({ id: k.id, ad: k.ad, once: k.once, sonra: k.sonra, toplam: k.once + k.sonra + (kendi ? 1 : 0) })),
-    sureler, sureSayisi: sureSay.size,
+    sureler, sureSayisi: sureSay.size, yerler,
   }
+}
+
+/* ARALIK (20 Aralık 2026) — a. ve b. kelime arasında (ikisi de dahil) kaç âyet, kelime ve harf
+   var. Önek dizileri ilk kullanımda bir kez kurulur; sonra her aralık sabit sürede. */
+const onekler = (d) => {
+  if (!d.onek) {
+    const hd = harfDizisi(d)
+    const harf = new Int32Array(d.n + 1), ayet = new Int32Array(d.n)
+    let a = 0
+    for (let j = 0; j < d.n; j++) {
+      harf[j + 1] = harf[j] + hd[j].length
+      if (j && (d.ayet[j] !== d.ayet[j - 1] || d.sure[j] !== d.sure[j - 1])) a++
+      ayet[j] = a
+    }
+    d.onek = { harf, ayet }
+  }
+  return d.onek
+}
+export function aralikSay(d, a, b) {
+  if (a > b) [a, b] = [b, a]
+  const o = onekler(d)
+  return {
+    kelime: b - a + 1,
+    harf: o.harf[b + 1] - o.harf[a],
+    ayet: o.ayet[b] - o.ayet[a] + 1,
+    sure: d.sure[b] - d.sure[a] + 1,
+  }
+}
+/** Kelimenin yeri: { sureAd, sure, ayet, kelime (âyetteki sırası) } */
+export function kelimeYeri(d, i) {
+  return { sureAd: d.sureAd[d.sure[i]], sure: d.sure[i], ayet: d.ayet[i], kelime: i - d.kapsam.ayet.bas[i] + 1 }
 }
 
 // Her kelimenin yalnız harfleri (harf sayımı için; bir kez)
@@ -165,4 +198,59 @@ export function ayetKelimeleri(d, i) {
   const l = []
   for (let j = b; j < s; j++) l.push({ i: j, metin: d.metin[j] })
   return l
+}
+
+/* ── KONUM VE ÖLÇÜ (20 Aralık 2026) ──────────────────────────────────────────
+   Bir kelimenin Kur'ân'ın başından (ve sûresinin başından) kaçıncı âyet, kelime ve harf
+   olduğu; iki uç arasında fark, arada kalan ve uçlar dahil sayılar. Uç bir kelime ya da
+   bütün bir âyet olabilir: { bas, son } kelime dizinleri. */
+/** i. kelimenin konumu. harf: kelimenin ilk harfinin sırası (harfSon: son harfinin) */
+export function konum(d, i) {
+  const o = onekler(d), sb = d.kapsam.sure.bas[i]
+  return {
+    ayet: o.ayet[i] + 1, kelime: i + 1, harf: o.harf[i] + 1, harfSon: o.harf[i + 1],
+    sureAyet: d.ayet[i], sureKelime: i - sb + 1, sureHarf: o.harf[i] - o.harf[sb] + 1,
+    ayetKelime: i - d.kapsam.ayet.bas[i] + 1,
+  }
+}
+/** Sûre listesi: [{ no, ad, ayetSayisi }] */
+export function sureListesi(d) {
+  if (!d.sureler) {
+    const l = []
+    for (let j = 0; j < d.n; j++) {
+      const s = d.sure[j]
+      if (!l[s - 1]) l[s - 1] = { no: s, ad: d.sureAd[s], ayetSayisi: 0 }
+      if (d.ayet[j] > l[s - 1].ayetSayisi) l[s - 1].ayetSayisi = d.ayet[j]
+    }
+    d.sureler = l.filter(Boolean)
+  }
+  return d.sureler
+}
+/** sûre:âyet → { bas, son } (âyetin ilk ve son kelimesi) ya da null */
+export function ayetAraligi(d, sure, ayet) {
+  if (!d.ayetHarita) {
+    const m = new Map()
+    for (let j = 0; j < d.n; j++) { const k = d.sure[j] * 1000 + d.ayet[j]; if (!m.has(k)) m.set(k, j) }
+    d.ayetHarita = m
+  }
+  const b = d.ayetHarita.get(sure * 1000 + ayet)
+  return b == null ? null : { bas: b, son: d.kapsam.ayet.son[b] - 1 }
+}
+/** İki uç arasında ölçü. A ve B { bas, son }; B önce geliyorsa yer değiştirilir (cevrildi). */
+export function olc(d, A, B) {
+  let cevrildi = false
+  if (B.bas < A.bas) { [A, B] = [B, A]; cevrildi = true }
+  const o = onekler(d)
+  const ka = konum(d, A.bas), kb = konum(d, B.bas)
+  const icBas = A.son + 1, icSon = B.bas - 1           // arada kalan kelimeler
+  const arada = icSon >= icBas
+    ? { ayet: Math.max(0, o.ayet[B.bas] - o.ayet[A.son] - 1), kelime: icSon - icBas + 1, harf: o.harf[B.bas] - o.harf[icBas] }
+    : { ayet: 0, kelime: 0, harf: 0 }
+  const son = Math.max(A.son, B.son)
+  return {
+    cevrildi, A, B,
+    fark: { ayet: kb.ayet - ka.ayet, kelime: kb.kelime - ka.kelime, harf: kb.harf - ka.harf },
+    arada,
+    dahil: aralikSay(d, A.bas, son),
+  }
 }

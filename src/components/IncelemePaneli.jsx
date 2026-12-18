@@ -7,11 +7,12 @@
    harf sayıları. Âyetin kelimeleri üstte: panel kapanmadan başka kelimeye geçilebilir.
    Hesap yalnız panel açıkken ve seçim değişince yapılıyor; sonuçlar bellekte tutulmuyor. */
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Hash, Type, Info, ChevronLeft, ChevronRight } from "lucide-react"
+import { Hash, Type, Info, ChevronLeft, ChevronRight, Ruler } from "lucide-react"
 import AltSayfa from "./AltSayfa"
 import IosSwitch from "./IosSwitch"
 import {
   dizinYukle, kelimeSay, harfSay, kapsamOzeti, ayetKelimeleri, kelimeHarfleri, bicimle, HARFLER,
+  konum, sureListesi, ayetAraligi, olc,
 } from "../data/kuranSayim"
 
 const BICIMLER = [
@@ -30,7 +31,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   const [d, setD] = useState(null)
   const [hata, setHata] = useState(false)
   const [secili, setSecili] = useState(null)          // kelime dizini (mushaf sırası)
-  const [sekme, setSekme] = useState(() => (oku("vukuf-inceleme-sekme", "kelime") === "harf" ? "harf" : "kelime"))
+  const [sekme, setSekme] = useState(() => { const v = oku("vukuf-inceleme-sekme", "kelime"); return ["kelime", "harf", "olcu"].includes(v) ? v : "kelime" })
   const [bicim, setBicim] = useState(() => { const b = oku("vukuf-inceleme-bicim", "harekesiz"); return BICIMLER.some(x => x.id === b) ? b : "harekesiz" })
   const [harf, setHarf] = useState(null)
   const [birlestir, setBirlestir] = useState(() => oku("vukuf-inceleme-birlestir", "1") === "1")
@@ -47,7 +48,8 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   // Kelime değişince harf, yeni kelimenin ilk harfi olsun (seçili harf o kelimede de varsa kalır)
   useEffect(() => { if (harfleri.length && (!harf || !harfleri.includes(harf)) && !tumHarfler) setHarf(harfleri[0]) }, [harfleri]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const kSonuc = useMemo(() => (d && secili != null && sekme === "kelime" ? kelimeSay(d, secili, bicim) : null), [d, secili, bicim, sekme])
+  const kSonuc = useMemo(() => (d && secili != null && (sekme === "kelime" || sekme === "olcu") ? kelimeSay(d, secili, bicim) : null), [d, secili, bicim, sekme])
+  const kKonum = useMemo(() => (d && secili != null ? konum(d, secili) : null), [d, secili])
   const hSonuc = useMemo(() => (d && secili != null && sekme === "harf" && harf ? harfSay(d, secili, harf, birlestir) : null), [d, secili, harf, birlestir, sekme])
   const ozet = useMemo(() => (d && secili != null && sekme === "harf" ? kapsamOzeti(d, secili) : null), [d, secili, sekme])
 
@@ -80,7 +82,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
         {/* Sekmeler */}
         <div style={{ display: "flex", gap: "6px", padding: "3px", borderRadius: "12px", border: `1px solid ${theme.border}`, marginBottom: "12px" }}>
-          {[["kelime", "Kelime sayımı", Type], ["harf", "Harf sayımı", Hash]].map(([id, ad, Ikon]) => (
+          {[["kelime", "Kelime", Type], ["harf", "Harf", Hash], ["olcu", "Ölçü", Ruler]].map(([id, ad, Ikon]) => (
             <button key={id} onClick={() => sekmeSec(id)} aria-pressed={sekme === id}
               style={{
                 flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "8px", borderRadius: "9px",
@@ -109,6 +111,11 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
                   Bu geçiş Kur'ân'da {sayi(kSonuc.sira)}., sûrede {sayi(kSonuc.sureSira)}. sırada
                 </div>
               )}
+              {kKonum && (
+                <div style={{ fontSize: "12px", color: theme.textSecondary, marginTop: "2px" }}>
+                  Kur'ân'ın başından {sayi(kKonum.ayet)}. âyet · {sayi(kKonum.kelime)}. kelime · {sayi(kKonum.harf)}. harf
+                </div>
+              )}
             </div>
           </div>
 
@@ -125,6 +132,16 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
               </div>
             </div>
           )}
+        </>)}
+
+        {sekme === "olcu" && kSonuc && (<>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
+            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
+          </div>
+          <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 10px", lineHeight: 1.5 }}>
+            İlk, önceki, sonraki ve son geçiş bu biçime göre bulunur ({sayi(kSonuc.toplam)} geçiş).
+          </div>
+          <OlcuBolumu d={d} secili={secili} yerler={kSonuc.yerler} theme={theme} />
         </>)}
 
         {sekme === "harf" && (<>
@@ -269,6 +286,157 @@ function KelimeSeridi({ kelimeler, secili, onSec, theme, arapcaFont }) {
           background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit", fontSize: "11.5px", color: ac,
         }}>{tumu ? "Tek satır" : "Tüm kelimeler"}</button>
       </div>
+    </div>
+  )
+}
+
+/* KONUM · ÖLÇÜ (20 Aralık 2026) — iki uç seçilir (A, B); her uç bu kelime, kelimenin ilk /
+   önceki / sonraki / son geçişi ya da elle seçilen bir sûre:âyet[:kelime] olabilir. Her ucun
+   Kur'ân'ın ve sûresinin başından kaçıncı âyet, kelime ve harf olduğu; iki uç arasındaki fark,
+   arada kalan ve uçlar dahil âyet / kelime / harf sayıları gösterilir. Kelime yazılmazsa uç
+   âyetin tamamıdır. Hazır kalıplar sık kullanılan seçimleri tek dokunuşla kurar. */
+const UC_TURLERI = [
+  { id: "bu", ad: "Bu kelime" }, { id: "ilk", ad: "İlk geçiş" }, { id: "onceki", ad: "Önceki geçiş" },
+  { id: "sonraki", ad: "Sonraki geçiş" }, { id: "son", ad: "Son geçiş" }, { id: "elle", ad: "Elle seç" },
+]
+const KALIPLAR = [
+  { ad: "İlk → Bu", A: "ilk", B: "bu" }, { ad: "Bu → Son", A: "bu", B: "son" }, { ad: "İlk → Son", A: "ilk", B: "son" },
+  { ad: "Önceki → Bu", A: "onceki", B: "bu" }, { ad: "Bu → Sonraki", A: "bu", B: "sonraki" },
+]
+function OlcuBolumu({ d, secili, yerler, theme }) {
+  const ac = theme.accent
+  const sureler = useMemo(() => sureListesi(d), [d])
+  const ilkDurum = () => {
+    try { const v = JSON.parse(localStorage.getItem("vukuf-inceleme-olcu") || "null"); if (v && v.A && v.B) return v } catch { /* yoksay */ }
+    return { A: { tur: "ilk" }, B: { tur: "bu" }, kapsam: "kuran" }
+  }
+  const [durum, setDurum] = useState(ilkDurum)
+  const degis = (y) => setDurum(p => {
+    const n = { ...p, ...y }
+    try { localStorage.setItem("vukuf-inceleme-olcu", JSON.stringify(n)) } catch { /* yoksay */ }
+    return n
+  })
+  // Elle seçimin başlangıç değeri: incelenen kelimenin âyeti
+  const elleVarsayilan = { sure: d.sure[secili], ayet: d.ayet[secili], kelime: "" }
+
+  const liste = useMemo(() => (durum.kapsam === "sure" ? yerler.filter(j => d.sure[j] === d.sure[secili]) : yerler), [yerler, durum.kapsam, d, secili])
+  const coz = (uc) => {
+    const i = liste.indexOf(secili)
+    const tek = (j) => (j == null ? null : { bas: j, son: j })
+    switch (uc.tur) {
+      case "bu": return tek(secili)
+      case "ilk": return tek(liste[0])
+      case "son": return tek(liste[liste.length - 1])
+      case "onceki": return tek(i > 0 ? liste[i - 1] : null)
+      case "sonraki": return tek(i >= 0 && i < liste.length - 1 ? liste[i + 1] : null)
+      case "elle": {
+        const ar = ayetAraligi(d, +uc.sure || elleVarsayilan.sure, +uc.ayet || 1)
+        if (!ar) return null
+        const k = parseInt(uc.kelime, 10)
+        if (k > 0) { const j = Math.min(ar.son, ar.bas + k - 1); return { bas: j, son: j } }
+        return { ...ar, butun: true }
+      }
+      default: return null
+    }
+  }
+  const A = coz(durum.A), B = coz(durum.B)
+  const sonuc = A && B ? olc(d, A, B) : null
+  const aradaGecis = A && B && A.bas === A.son && B.bas === B.son && liste.includes(A.bas) && liste.includes(B.bas)
+    ? Math.max(0, Math.abs(liste.indexOf(B.bas) - liste.indexOf(A.bas)) - 1) : null
+
+  const sayi = (n) => (n ?? 0).toLocaleString("tr-TR")
+  const cip = (aktif) => ({
+    padding: "5px 10px", borderRadius: "999px", fontSize: "11.5px", fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
+    border: `1px solid ${aktif ? `${ac}88` : theme.border}`, background: aktif ? `${ac}1c` : "transparent", color: aktif ? ac : theme.textSecondary,
+  })
+  const girdi = { padding: "6px 8px", borderRadius: "8px", border: `1px solid ${theme.border}`, background: theme.background, color: theme.text, fontFamily: "inherit", fontSize: "13px" }
+
+  // Bileşen değil işlev: her çizimde yeniden kurulursa elle girişte imleç kaçıyor
+  const ucKarti = (harf, uc, cozulen) => {
+    const ayarla = (y) => degis({ [harf]: { ...durum[harf], ...y } })
+    const k = cozulen ? konum(d, cozulen.bas) : null
+    const sure = cozulen ? sureler[d.sure[cozulen.bas] - 1] : null
+    return (
+      <div style={{ border: `1px solid ${theme.border}`, borderRadius: "12px", padding: "10px 12px", background: theme.background }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+          <span style={{ width: "22px", height: "22px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", background: `${ac}22`, color: ac, fontSize: "12px", fontWeight: 600 }}>{harf}</span>
+          <span style={{ fontSize: "12px", color: theme.textSecondary }}>{harf === "A" ? "Birinci uç" : "İkinci uç"}</span>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
+          {UC_TURLERI.map(t => (
+            <button key={t.id} style={cip(uc.tur === t.id)}
+              onClick={() => ayarla(t.id === "elle" && uc.tur !== "elle" ? { tur: "elle", ...elleVarsayilan } : { tur: t.id })}>{t.ad}</button>
+          ))}
+        </div>
+        {uc.tur === "elle" && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px", alignItems: "center" }}>
+            <select value={uc.sure || elleVarsayilan.sure} onChange={(e) => ayarla({ sure: +e.target.value, ayet: 1 })} style={{ ...girdi, flex: "1 1 140px", minWidth: 0 }}>
+              {sureler.map(x => <option key={x.no} value={x.no}>{x.no}. {x.ad}</option>)}
+            </select>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", color: theme.textSecondary }}>
+              âyet
+              <input type="number" inputMode="numeric" min={1} max={sureler[(uc.sure || elleVarsayilan.sure) - 1]?.ayetSayisi || 1}
+                value={uc.ayet ?? ""} onChange={(e) => ayarla({ ayet: e.target.value })} style={{ ...girdi, width: "62px" }} />
+            </label>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px", color: theme.textSecondary }}>
+              kelime
+              <input type="number" inputMode="numeric" min={1} placeholder="tümü"
+                value={uc.kelime ?? ""} onChange={(e) => ayarla({ kelime: e.target.value })} style={{ ...girdi, width: "62px" }} />
+            </label>
+          </div>
+        )}
+        <div style={{ marginTop: "8px", fontSize: "12px", lineHeight: 1.6, color: theme.textSecondary }}>
+          {!cozulen ? (
+            <span>{uc.tur === "elle" ? "Bu sûrede böyle bir âyet yok." : uc.tur === "onceki" ? "Öncesinde geçmiyor." : uc.tur === "sonraki" ? "Sonrasında geçmiyor." : "Bulunamadı."}</span>
+          ) : (<>
+            <div style={{ color: theme.text }}>
+              {sure?.ad} {d.sure[cozulen.bas]}:{d.ayet[cozulen.bas]}{cozulen.butun ? " · âyetin tamamı" : ` · ${k.ayetKelime}. kelime`}
+              {cozulen.bas === secili && !cozulen.butun ? <span style={{ color: ac }}> (incelenen)</span> : null}
+            </div>
+            <div>Kur'ân'ın başından: {sayi(k.ayet)}. âyet · {sayi(k.kelime)}. kelime · {sayi(k.harf)}. harf</div>
+            <div>Sûrenin başından: {sayi(k.sureAyet)}. âyet · {sayi(k.sureKelime)}. kelime · {sayi(k.sureHarf)}. harf</div>
+            {cozulen.butun && <div style={{ fontSize: "11px", opacity: 0.85 }}>Kelime ve harf sırası âyetin ilk kelimesine göredir.</div>}
+          </>)}
+        </div>
+      </div>
+    )
+  }
+
+  const satir = (ad, k) => [ad, sayi(sonuc.fark[k]), sayi(sonuc.arada[k]), sayi(sonuc.dahil[k])]
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
+          {KALIPLAR.map(k => (
+            <button key={k.ad} style={cip(durum.A.tur === k.A && durum.B.tur === k.B)}
+              onClick={() => degis({ A: { tur: k.A }, B: { tur: k.B } })}>{k.ad}</button>
+          ))}
+        </div>
+        <span style={{ display: "inline-flex", gap: "4px" }} title="İlk, önceki, sonraki ve son geçişin arandığı yer">
+          <button onClick={() => degis({ kapsam: "kuran" })} style={cip(durum.kapsam !== "sure")}>Kur'ân</button>
+          <button onClick={() => degis({ kapsam: "sure" })} style={cip(durum.kapsam === "sure")}>Sûre</button>
+        </span>
+      </div>
+
+      {ucKarti("A", durum.A, A)}
+      {ucKarti("B", durum.B, B)}
+
+      {sonuc && (
+        <div>
+          <div style={{ fontSize: "12px", color: theme.textSecondary, margin: "0 2px 6px" }}>
+            A ile B arasında{sonuc.cevrildi ? " (B önce geldiği için sıra çevrildi)" : ""}
+          </div>
+          <Tablo theme={theme} hucre={{ padding: "7px 6px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}
+            basliklar={["", "Fark", "Arada", "Uçlar dahil"]}
+            satirlar={[satir("Âyet", "ayet"), satir("Kelime", "kelime"), satir("Harf", "harf")]} />
+          <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.55, margin: "6px 2px 0" }}>
+            Fark: iki ucun sıra numaraları arasındaki fark. Arada: uçlar sayılmadan aradaki âyet, kelime ve harf. Uçlar dahil: iki ucu da içine alan bütün aralık.
+            {sonuc.dahil.sure > 1 ? ` Aralık ${sayi(sonuc.dahil.sure)} sûreye yayılıyor.` : ""}
+            {aradaGecis != null ? ` Kelime arada ${sayi(aradaGecis)} kez daha geçiyor.` : ""}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

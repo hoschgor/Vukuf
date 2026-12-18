@@ -37,11 +37,11 @@
      de çalışır ama eski varlıklar önbellekte birikir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const SURUM = "19-12-2026-8"
+const SURUM = "19-12-2026-9"
 // Sürüm notları: araclar/surum.py yazar; sayfadaki "Yeni sürüm hazır" çubuğu bekleyen işçiden SURUM mesajıyla alır
-const NOTLAR = ["Ayarlar'a Sürüm notları bölümü eklendi.", "İndirilebilir öğelerin sırası düzenlendi."]
+const NOTLAR = ["İnceleme'ye Ölçü sekmesi eklendi: İki yer arasındaki âyet, kelime ve harf sayısı ile Kur'ân'ın başından itibaren konum görülebilir."]
 // Son sürümlerin notları (yeniden eskiye) — birkaç sürüm atlayan kullanıcı aradakilerin hepsini görür
-const GECMIS = [{"surum": "19-12-2026-8", "notlar": ["Ayarlar'a Sürüm notları bölümü eklendi.", "İndirilebilir öğelerin sırası düzenlendi."]}, {"surum": "19-12-2026-7", "notlar": ["Minik bir düzeltme yapıldı."]}, {"surum": "19-12-2026-6", "notlar": ["Bölümler arası yumuşak geçiş ve önizleme eklendi.", "Kelime penceresi ses düğmeleri gizlenebilir hâle getirildi."]}]
+const GECMIS = [{"surum": "19-12-2026-9", "notlar": ["İnceleme'ye Ölçü sekmesi eklendi: İki yer arasındaki âyet, kelime ve harf sayısı ile Kur'ân'ın başından itibaren konum görülebilir."]}, {"surum": "19-12-2026-8", "notlar": ["Ayarlar'a Sürüm notları bölümü eklendi.", "İndirilebilir öğelerin sırası düzenlendi."]}, {"surum": "19-12-2026-7", "notlar": ["Minik bir düzeltme yapıldı."]}, {"surum": "19-12-2026-6", "notlar": ["Bölümler arası yumuşak geçiş ve önizleme eklendi.", "Kelime penceresi ses düğmeleri gizlenebilir hâle getirildi."]}]
 
 const KABUK = `vukuf-kabuk-${SURUM}`
 const VARLIK = `vukuf-varlik-${SURUM}`

@@ -43,7 +43,7 @@ import SayfaKitabi, { SayfaSigdir, useKitapModu, useGuvenliUst, KITAP_MODU_ESER,
 import { EserCercevesi } from "../components/SayfaSusleri"
 import { pencereKapatmaDokunusu } from "../data/pencereDokunusu"
 import { useOrtaMenu, useOrtaBilgi, OrtaMenuCercevesi, OrtaIpucu, BilgiSeridi, BarKonumSecici, barKonumOku, barKonumYaz, ORTA_OLCEK, barEtiketle, OpaklikAyarlari, useOrtaOpaklik, yariSaydam } from "../components/OrtaMenu"
-import { AyarCekmecesi, AltCekmece, AltBaslik } from "../components/AyarCekmecesi"
+import { AyarCekmecesi, AltCekmece, AltBaslik, AyarKitabi, AYAR_IKON } from "../components/AyarCekmecesi"
 import DonusDugmesi, { KopruDugmesi, hapKonumlariniSifirla } from "../components/DonusDugmesi"
 import { History as GecmisIkon } from "lucide-react"
 import { otoKurulduMu, otoKurulduYaz, OTO_ILK_IPUCU, useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim, OTO_EN_COK } from "../data/hooks/useOtoKaydirma"
@@ -4317,12 +4317,14 @@ const AyarlarPanel = ayarlarAcik && (
     {/* YATAY TELEFON: yp-iki → iki sütun */}
     <div className="okuma-panel yp-panel yp-genis yp-sag yp-iki" style={{ ...panelStil("right", 640), width: olcekliEn(280), maxHeight: "80vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px" }}>
 
+      {/* KİTAP DÜZENİ (19 Aralık 2026) — çekmeceler fihrist gibi; girilen bölüm tek başına açılır */}
+      <AyarKitabi>
       {/* ── ÇEKMECELER (10 Kasım 2026) — Kur'ân ekranıyla aynı düzen: Okuma Düzeni ·
             Menü ve Bar · Öge Görüntüleme · Gezinme. Başlıkta kısa özet; açık/kapalı
             durumu cihazda saklanıyor. Yatay telefonda (yp-iki) iki sütun. */}
 
       {/* OKUMA DÜZENİ — kitap modu (+ otomatik kaydırma açıksa hızı) */}
-      <AyarCekmecesi id="eser-okuma-duzeni" baslik="Okuma Düzeni" ozet={kitapModu ? "Kitap modu" : "Kaydırmalı"} theme={theme}>
+      <AyarCekmecesi id="eser-okuma-duzeni" baslik="Okuma Düzeni" ikon={AYAR_IKON.duzen} ozet={kitapModu ? "Kitap modu" : "Kaydırmalı"} theme={theme}>
         <div onClick={() => {
           // Kaydırmalıdan kitaba geçerken ekranın ÜSTÜNDEKİ satırın sayfası esas alınır
           // (mevcutSayfa ekranın ortasındaki sayfayı tutuyor; okunan yer üstteki satırdır)
@@ -4385,7 +4387,7 @@ const AyarlarPanel = ayarlarAcik && (
       </AyarCekmecesi>
 
       {/* MENÜ VE BAR — konum (+ bilgi şeridi), opaklık, boyutlar, otomatik gizleme */}
-      <AyarCekmecesi id="eser-menu-bar" baslik="Menü ve Bar"
+      <AyarCekmecesi id="eser-menu-bar" baslik="Menü ve Bar" ikon={AYAR_IKON.bar}
         ozet={barKonum === "orta" ? "Menü" : barKonum === "alt" ? "Altta" : "Üstte"} theme={theme}>
         <div>
           <AltBaslik theme={theme}>Bar konumu</AltBaslik>
@@ -4454,7 +4456,7 @@ const AyarlarPanel = ayarlarAcik && (
       </AyarCekmecesi>
 
       {/* ÖGE GÖRÜNTÜLEME — menü ögeleri ve sade mod ögeleri (iki iç çekmece korunuyor) */}
-      <AyarCekmecesi id="eser-oge" baslik="Öge Görüntüleme" ozet={sadeMode ? "Sade mod açık" : ""} theme={theme}>
+      <AyarCekmecesi id="eser-oge" baslik="Öge Görüntüleme" ikon={AYAR_IKON.oge} ozet={sadeMode ? "Sade mod açık" : ""} theme={theme}>
         <AltCekmece baslik="Menü ögeleri" acik={gorunumAcik} onDegis={() => setGorunumAcik(v => !v)} theme={theme}>
           <button
             onClick={() => setSiraAcik(true)}
@@ -4495,10 +4497,11 @@ const AyarlarPanel = ayarlarAcik && (
       </AyarCekmecesi>
 
       {/* GEZİNME — dönüş noktaları (ayar öbür okuma ekranıyla ortak) */}
-      <AyarCekmecesi id="eser-gezinme" baslik="Gezinme" ozet={donusAcik ? "Açık" : "Kapalı"} theme={theme}>
+      <AyarCekmecesi id="eser-gezinme" baslik="Gezinme" ikon={AYAR_IKON.gezinme} ozet={donusAcik ? "Açık" : "Kapalı"} theme={theme}>
         {/* Geri dön ve köprü düğmeleri (ana menü Ayarlar'ıyla ortak) */}
         <GezinmeDugmeAyari theme={theme} />
       </AyarCekmecesi>
+      </AyarKitabi>
     </div>
     </>
 )

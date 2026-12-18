@@ -40,7 +40,7 @@ import { useEkranUyanik } from "../data/ekranUyanik"
 import { useBarOlcegi } from "../data/arayuzOlcegi"
 import KaydirmaMenusu from "../components/KaydirmaMenusu"
 import { useOrtaMenu, useOrtaBilgi, OrtaMenuCercevesi, OrtaIpucu, BilgiSeridi, BarKonumSecici, barKonumOku, barKonumYaz, ORTA_OLCEK, barEtiketle, OpaklikAyarlari, useOrtaOpaklik, yariSaydam } from "../components/OrtaMenu"
-import { AyarCekmecesi, AltCekmece, AltBaslik } from "../components/AyarCekmecesi"
+import { AyarCekmecesi, AltCekmece, AltBaslik, AyarKitabi, AYAR_IKON } from "../components/AyarCekmecesi"
 import PanelAyirac, { PanelAcilir, panelBolumeHizala } from "../components/PanelAyirac"
 import GeriIkonu from "../components/GeriIkonu"
 import TemaSecici from "../components/TemaSecici"
@@ -4551,12 +4551,14 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         maxHeight: "80vh",
         overflowY: "auto",
       }}>
+        {/* KİTAP DÜZENİ (19 Aralık 2026) — çekmeceler fihrist gibi; girilen bölüm tek başına açılır */}
+        <AyarKitabi>
         {/* ── ÇEKMECELER (10 Kasım 2026) — ayarlar Okuma Düzeni, Meal, Menü ve Bar, Öge Görüntüleme, Gezinme çekmecelerinde. Her çekmecenin başlığında kısa bir özet var (mevcut
               durum açmadan görülsün); açık/kapalı durumu cihazda saklanıyor.
               Yatay telefonda (yp-iki) çekmeceler iki sütuna diziliyor. */}
 
         {/* OKUMA DÜZENİ — kitap modu */}
-        <AyarCekmecesi id="kuran-okuma-duzeni" baslik="Okuma Düzeni"
+        <AyarCekmecesi id="kuran-okuma-duzeni" baslik="Okuma Düzeni" ikon={AYAR_IKON.duzen}
           ozet={kitapModu ? "Kitap modu" : "Kaydırmalı"}
           theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
           <div onClick={() => setKitapModu(v => !v)} role="button" aria-pressed={kitapModu} style={{
@@ -4577,7 +4579,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </AyarCekmecesi>
 
         {/* MEAL — kelime ve âyet meali ayrı ayrı */}
-        <AyarCekmecesi id="kuran-meal" baslik="Meal"
+        <AyarCekmecesi id="kuran-meal" baslik="Meal" ikon={AYAR_IKON.meal}
           ozet={`Kelime ${kelimeMeali ? (mealGor.kelime === "altinda" ? "altında" : "açık") : "kapalı"} · Âyet ${ayetMeali ? (mealGor.ayet === "altinda" ? "altında" : "açık") : "kapalı"}`}
           theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
           <div>
@@ -4660,7 +4662,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </AyarCekmecesi>
 
         {/* MENÜ VE BAR — konum (+ bilgi şeridi), opaklık, boyutlar, otomatik gizleme */}
-        <AyarCekmecesi id="kuran-menu-bar" baslik="Menü ve Bar"
+        <AyarCekmecesi id="kuran-menu-bar" baslik="Menü ve Bar" ikon={AYAR_IKON.bar}
           ozet={barKonum === "orta" ? "Menü" : barKonum === "alt" ? "Altta" : "Üstte"}
           theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
           <div>
@@ -4725,7 +4727,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </AyarCekmecesi>
 
         {/* ÖGE GÖRÜNTÜLEME — menü ögeleri ve sade mod ögeleri (iki iç çekmece korunuyor) */}
-        <AyarCekmecesi id="kuran-oge" baslik="Öge Görüntüleme" ozet={sadeMode ? "Sade mod açık" : ""}
+        <AyarCekmecesi id="kuran-oge" baslik="Öge Görüntüleme" ikon={AYAR_IKON.oge} ozet={sadeMode ? "Sade mod açık" : ""}
           theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
           <AltCekmece baslik="Menü ögeleri" acik={gorunumAcik} onDegis={() => setGorunumAcik(v => !v)}
             theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
@@ -4786,11 +4788,13 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </AyarCekmecesi>
 
         {/* GEZİNME — dönüş noktaları (ayar öbür okuma ekranıyla ortak) */}
-        <AyarCekmecesi id="kuran-gezinme" baslik="Gezinme" ozet={donusAcik ? "Açık" : "Kapalı"}
+        <AyarCekmecesi id="kuran-gezinme" baslik="Gezinme" ikon={AYAR_IKON.gezinme} ozet={donusAcik ? "Açık" : "Kapalı"}
           theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
           {/* Geri dön ve köprü düğmeleri (ana menü Ayarlar'ıyla ortak) */}
           <GezinmeDugmeAyari theme={theme} yazi={ayarYazi} altYazi={ayarAlt} />
         </AyarCekmecesi>
+
+        </AyarKitabi>
 
         {/* Kârî seçimi 4 Kasım 2026'da buradan kaldırıldı (oynatıcıda zaten var)
             — oynatıcının ayar düğmesinde (PlayerBar) duruyor. */}

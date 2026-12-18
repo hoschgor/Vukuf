@@ -8,13 +8,62 @@
 //   • AltCekmece: çekmece içindeki ikinci kat (Menü ögeleri, Sade mod ögeleri, Opaklık…);
 //     çerçevesiz, yalnız başlık + ok. Durumu çağıran yönetir (mevcut state'ler korunuyor).
 //   • AltBaslik: çekmece içinde küçük ara başlık (Bar konumu, Boyut ayarları…).
-import { useState } from "react"
-import { ChevronRight } from "lucide-react"
+//   • AyarKitabi (19 Aralık 2026): içine konan çekmeceler KİTAP gibi davranır — fihrist
+//     satırları; birine girilince öbürleri gizlenir, başlık geri düğmesiyle üste yapışır
+//     (ana menü Ayarlar'ıyla aynı, Katlanir kitap kipi). Alt çekmeceler akordiyon kalır.
+import { createContext, useContext, useEffect, useRef, useState } from "react"
+import { BookOpenText, Languages, PanelBottom, Eye, CornerUpLeft } from "lucide-react"
 import CekmeceOku from "./CekmeceOku"
+import { KITAP_STIL, KitapSatiri, KitapBasligi, KitapSayfasi } from "./Katlanir"
+
+// Okuma ekranlarının Ayarlar bölümlerinin simgeleri (fihrist satırlarında)
+export const AYAR_IKON = { duzen: BookOpenText, meal: Languages, bar: PanelBottom, oge: Eye, gezinme: CornerUpLeft }
+
+const AyarKitapBaglami = createContext(null)
+
+/** Çekmeceleri kitap düzeninde gösterir. ust: geri düğmesinin adı; kenar: panelin iç dolgusu (px) */
+export function AyarKitabi({ children, ust = "Ayarlar", kenar = 12 }) {
+  const [acik, setAcik] = useState(null)
+  const [geri, setGeri] = useState(false)
+  // Bölümlerin sırası: fihrist çizilirken her çekmece kendini yazar (sayfalar arası geçiş için);
+  // sayfa açıkken liste korunur (öbür çekmeceler o sırada çizilmiyor)
+  const siraRef = useRef([])
+  if (!acik) siraRef.current = []
+  const isaretRef = useRef(null)
+  const yerRef = useRef(0)
+  const kaydirici = () => {
+    let el = isaretRef.current?.parentElement
+    while (el && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement
+    return el
+  }
+  // Girerken fihristin kaydırma yeri saklanır, sayfa baştan açılır; dönünce aynı yere inilir
+  const ac = (id) => {
+    const el = kaydirici()
+    if (id && !acik) yerRef.current = el ? el.scrollTop : 0
+    setGeri(!!(id && acik) && siraRef.current.indexOf(id) < siraRef.current.indexOf(acik))
+    setAcik(id)
+    const y = id ? 0 : yerRef.current
+    requestAnimationFrame(() => { const e2 = kaydirici(); if (e2) e2.scrollTop = y })
+  }
+  // Sayfadayken Esc önce fihriste döndürür
+  useEffect(() => {
+    if (!acik) return
+    const tus = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); ac(null) } }
+    window.addEventListener("keydown", tus, true)
+    return () => window.removeEventListener("keydown", tus, true)
+  })
+  return (
+    <AyarKitapBaglami.Provider value={{ acik, ac, ust, kenar, geri, siraRef }}>
+      <span ref={isaretRef} hidden aria-hidden="true" />
+      {children}
+    </AyarKitapBaglami.Provider>
+  )
+}
 
 const anahtar = (id) => `vukuf-ayar-cekmece-${id}`
 
-export function AyarCekmecesi({ id, baslik, ozet, theme, olcek = 1, isMobile = false, varsayilanAcik = false, className, children }) {
+export function AyarCekmecesi({ id, baslik, ozet, ikon, theme, olcek = 1, isMobile = false, varsayilanAcik = false, className, children }) {
+  const kitap = useContext(AyarKitapBaglami)
   const [acik, setAcik] = useState(() => {
     try {
       const v = localStorage.getItem(anahtar(id))
@@ -27,6 +76,27 @@ export function AyarCekmecesi({ id, baslik, ozet, theme, olcek = 1, isMobile = f
     return y
   })
   const bas = Math.round((isMobile ? 11 : 12) * olcek)
+  if (kitap) {
+    const sira = kitap.siraRef.current
+    if (!sira.includes(id)) sira.push(id)
+    if (kitap.acik && kitap.acik !== id) return null
+    if (kitap.acik !== id) {
+      return <><style>{KITAP_STIL}</style><KitapSatiri theme={theme} Ikon={ikon} baslik={baslik} ozet={ozet} onAc={() => kitap.ac(id)} /></>
+    }
+    // Komşular: sıra listesi bu çizimde öbür çekmeceler de yazıldıktan sonra tamamlanır → tıklama anında okunur
+    const komsu = (d) => { const l = kitap.siraRef.current, i = l.indexOf(id); return l[i + d] || null }
+    const onceki = () => { const k = komsu(-1); if (k) kitap.ac(k) }
+    const sonraki = () => { const k = komsu(1); if (k) kitap.ac(k) }
+    const l = kitap.siraRef.current, i = l.indexOf(id)
+    return (
+      <KitapSayfasi className={`yp-tam${className ? ` ${className}` : ""}`} geri={kitap.geri}
+        onOnceki={i > 0 ? onceki : null} onSonraki={i >= 0 && i < l.length - 1 ? sonraki : null}>
+        <KitapBasligi theme={theme} Ikon={ikon} baslik={baslik} ust={kitap.ust} onAc={() => kitap.ac(null)} kenar={kitap.kenar} dar
+          konum={{ sira: i, toplam: l.length, git: (j) => { const k = l[j]; if (k) kitap.ac(k) } }} />
+        <div style={{ padding: "10px 2px 4px", display: "flex", flexDirection: "column", gap: "12px" }}>{children}</div>
+      </KitapSayfasi>
+    )
+  }
   return (
     <div className={className} style={{
       border: `1px solid ${acik ? `${theme.accent}44` : theme.border}`,

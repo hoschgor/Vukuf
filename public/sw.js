@@ -37,9 +37,9 @@
      de çalışır ama eski varlıklar önbellekte birikir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const SURUM = "19-12-2026-4"
+const SURUM = "19-12-2026-5"
 // Sürüm notları: araclar/surum.py yazar; sayfadaki "Yeni sürüm hazır" çubuğu bekleyen işçiden SURUM mesajıyla alır
-const NOTLAR = ["İnceleme: kelime ve harf sayımı (menüde).", "Web sürümü için fare süsleri düzenlemesi yapıldı."]
+const NOTLAR = ["Animasyo ayarları yapıldı.", "İnceleme modu menü içine alındı."]
 
 const KABUK = `vukuf-kabuk-${SURUM}`
 const VARLIK = `vukuf-varlik-${SURUM}`

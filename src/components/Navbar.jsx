@@ -142,11 +142,28 @@ export default function Navbar() {
       requestAnimationFrame(() => { const e2 = kaydirici(); if (e2) e2.scrollTop = 0 })
     }
   }
-  const kapak = (id) => ({
-    acik: acikBolum === id,
-    onAc: () => bolumAc(id),
-    kitap: { gizli: !!acikBolum && acikBolum !== id, ust: "Ayarlar", sira: BOLUM_SIRASI.indexOf(id), kenar: yatayAyar ? 0 : 20 },
-  })
+  // Sayfalar arası geçiş (sürükleme, noktalar, ← →): sayfa baştan açılır, yön girişe yansır
+  const [geriYon, setGeriYon] = useState(false)
+  const bolumGec = (id) => {
+    if (!id || id === acikBolum) return
+    setGeriYon(BOLUM_SIRASI.indexOf(id) < BOLUM_SIRASI.indexOf(acikBolum))
+    setAcikBolum(id)
+    requestAnimationFrame(() => { const e2 = kaydirici(); if (e2) e2.scrollTop = 0 })
+  }
+  const kapak = (id) => {
+    const i = BOLUM_SIRASI.indexOf(id)
+    return {
+      acik: acikBolum === id,
+      onAc: () => { setGeriYon(false); bolumAc(id) },
+      kitap: {
+        gizli: !!acikBolum && acikBolum !== id, ust: "Ayarlar", sira: i, kenar: yatayAyar ? 0 : 20,
+        geri: geriYon,
+        onceki: i > 0 ? () => bolumGec(BOLUM_SIRASI[i - 1]) : null,
+        sonraki: i < BOLUM_SIRASI.length - 1 ? () => bolumGec(BOLUM_SIRASI[i + 1]) : null,
+        konum: { sira: i, toplam: BOLUM_SIRASI.length, git: (j) => bolumGec(BOLUM_SIRASI[j]) },
+      },
+    }
+  }
   // Bölüm içindeyken Esc önce fihriste döndürsün (paneli kapatmasın). Pencerenin yakalama
   // aşamasında dinleniyor: AltSayfa'nın Esc dinleyicisinden önce çalışıp onu durduruyor.
   useEffect(() => {

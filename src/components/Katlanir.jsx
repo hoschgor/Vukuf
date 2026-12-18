@@ -22,6 +22,7 @@
      açılıp kapanma onun sürükleme davranışını bozmaz; burada ek iş gerekmiyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { useEffect, useRef } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import CekmeceOku from "./CekmeceOku"
 import { SayfaKosesi, Kandil } from "./HoverSus"
@@ -30,12 +31,16 @@ import { SayfaKosesi, Kandil } from "./HoverSus"
    alt alta açılması karışık duruyordu. `kitap` verilince bölümler bir fihrist gibi
    listeleniyor; birine girilince öbürleri gizleniyor, bölüm yeni bir sayfa gibi açılıyor
    ve başlığı (geri düğmesiyle) üste yapışıyor. İçerideki alt çekmeceler (ör. Veriler)
-   eskisi gibi akordiyon kalıyor. kitap = { gizli, ust, sira, kenar } — ust: geri düğmesinin adı; kenar: yapışkan
+   eskisi gibi akordiyon kalıyor. kitap = { gizli, ust, sira, kenar, onceki, sonraki, geri, konum } — ust: geri düğmesinin adı; kenar: yapışkan
    başlığın panel kenarına uzanması (px). */
-const KITAP_STIL = `
+export const KITAP_STIL = `
 @keyframes kt-sayfa { from { opacity: 0; transform: perspective(1100px) rotateY(-9deg) translateX(22px) } to { opacity: 1; transform: none } }
 @keyframes kt-fihrist { from { opacity: 0; transform: translateX(-12px) } to { opacity: 1; transform: none } }
-.kt-sayfa { animation: kt-sayfa .26s cubic-bezier(.2,.7,.3,1); transform-origin: left center }
+@keyframes kt-sayfa-geri { from { opacity: 0; transform: perspective(1100px) rotateY(9deg) translateX(-22px) } to { opacity: 1; transform: none } }
+.kt-sayfa { animation: kt-sayfa .26s cubic-bezier(.2,.7,.3,1); transform-origin: left center; touch-action: pan-y }
+.kt-sayfa.kt-geri-yon { animation-name: kt-sayfa-geri; transform-origin: right center }
+.kt-nokta { width: 6px; height: 6px; padding: 0; border: none; border-radius: 50%; cursor: pointer; transition: transform .2s ease, background .2s ease }
+.kt-nokta:hover { transform: scale(1.4) }
 .kt-satir { animation: kt-fihrist .2s ease both }
 .kt-satir:hover { background: var(--kt-uzeri) }
 .kt-satir:active { transform: scale(.985) }
@@ -43,7 +48,7 @@ const KITAP_STIL = `
 @media (prefers-reduced-motion: reduce) { .kt-sayfa, .kt-satir { animation: none } }
 `
 
-function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
+export function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
   return (
     <button
       className="kt-satir"
@@ -83,7 +88,9 @@ function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
 }
 
 // Bölüm sayfasının başı: geri · simge + başlık · süs çizgisi. Kaydırırken üstte kalır.
-function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20 }) {
+// dar: dar panellerde (okuma ekranı Ayarlar'ı) geri düğmesi yalnız ok — başlığa yer kalsın
+// konum = { sira, toplam, git(i) } verilirse süs çizgisinin ortasında sayfa noktaları (dokununca o bölüm)
+export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar = false, konum = null }) {
   const cizgi = (yon) => ({
     flex: 1, height: "1px",
     background: `linear-gradient(to ${yon}, transparent, ${theme.accent}66)`,
@@ -103,14 +110,14 @@ function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20 }) {
           style={{
             "--kt-uzeri": `${theme.accent}14`,
             display: "inline-flex", alignItems: "center", gap: "2px",
-            padding: "6px 10px 6px 4px", margin: 0, border: "none", borderRadius: "999px",
+            padding: dar ? "6px" : "6px 10px 6px 4px", margin: 0, border: "none", borderRadius: "999px",
             background: "none", color: theme.textSecondary, cursor: "pointer",
             fontFamily: "inherit", fontSize: "12.5px", flexShrink: 0,
             transition: "background .15s ease",
           }}
         >
           <ChevronLeft size={18} />
-          {ust}
+          {!dar && ust}
           <Kandil renk={theme.accent} />
         </button>
         <button
@@ -126,15 +133,113 @@ function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20 }) {
           <span style={{ fontSize: "16px", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{baslik}</span>
         </button>
         {/* Başlık ortada kalsın diye geri düğmesi kadar boşluk (görünmez) */}
-        <span aria-hidden="true" style={{ visibility: "hidden", display: "inline-flex", alignItems: "center", gap: "2px", padding: "6px 10px 6px 4px", fontSize: "12.5px", flexShrink: 0 }}>
-          <ChevronLeft size={18} />{ust}
+        <span aria-hidden="true" style={{ visibility: "hidden", display: "inline-flex", alignItems: "center", gap: "2px", padding: dar ? "6px" : "6px 10px 6px 4px", fontSize: "12.5px", flexShrink: 0 }}>
+          <ChevronLeft size={18} />{!dar && ust}
         </span>
       </div>
-      <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "0 18px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "0 18px" }}>
         <span style={cizgi("right")} />
-        <span style={{ width: "6px", height: "6px", transform: "rotate(45deg)", background: theme.accent, opacity: 0.75, flexShrink: 0 }} />
+        {konum && konum.toplam > 1 ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }} aria-label={`${konum.toplam} bölümden ${konum.sira + 1}.`}>
+            {Array.from({ length: konum.toplam }, (_, i) => (
+              <button key={i} className="kt-nokta" onClick={() => konum.git(i)} aria-label={`${i + 1}. bölüm`} aria-current={i === konum.sira}
+                style={i === konum.sira
+                  ? { background: theme.accent, transform: "rotate(45deg)" }
+                  : { background: `${theme.accent}55` }} />
+            ))}
+          </span>
+        ) : (
+          <span style={{ width: "6px", height: "6px", transform: "rotate(45deg)", background: theme.accent, opacity: 0.75, flexShrink: 0 }} />
+        )}
         <span style={cizgi("left")} />
       </div>
+    </div>
+  )
+}
+
+/* KİTAP SAYFASI (19 Aralık 2026) — açık bölüm sağa/sola sürüklenerek (parmak, kalem ya da
+   fare) bir önceki / sonraki bölüme geçer; sayfa parmağı izler, bırakınca yeterince
+   kaydırıldıysa çevrilir, değilse yerine döner. Dikey kaydırma bozulmasın diye yön ilk
+   10 px'te belirlenir; yazı alanı, kaydırıcı ve yatay kayan şeritlerde başlamaz. Bilgisayarda
+   ← → tuşları da çevirir. geri: girişin soldan gelmesi (önceki bölüme geçildiyse). */
+const KAYDIRMA_YOK = "input, textarea, select, [role='slider'], [contenteditable='true'], [data-kaydir-yok]"
+function yatayKayanVar(el, kok) {
+  for (let n = el; n && n !== kok; n = n.parentElement) {
+    if (n.scrollWidth > n.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true
+  }
+  return false
+}
+export function KitapSayfasi({ onOnceki, onSonraki, geri = false, className = "", style, children }) {
+  const ref = useRef(null)
+  const cbRef = useRef({ onOnceki, onSonraki })
+  cbRef.current = { onOnceki, onSonraki }
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let bas = null, yatay = null, dx = 0, surukledi = false
+    const sifirla = (anim) => {
+      el.style.transition = anim ? "transform .22s ease, opacity .22s ease" : ""
+      el.style.transform = ""; el.style.opacity = ""
+      if (anim) setTimeout(() => { if (el) el.style.transition = "" }, 240)
+    }
+    const asagi = (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return
+      if (e.target.closest?.(KAYDIRMA_YOK) || yatayKayanVar(e.target, el)) return
+      bas = { x: e.clientX, y: e.clientY, id: e.pointerId }; yatay = null; dx = 0
+    }
+    const hareket = (e) => {
+      if (!bas || e.pointerId !== bas.id) return
+      const ddx = e.clientX - bas.x, ddy = e.clientY - bas.y
+      if (yatay === null) {
+        if (Math.abs(ddx) < 10 && Math.abs(ddy) < 10) return
+        yatay = Math.abs(ddx) > Math.abs(ddy) * 1.4
+        if (!yatay) { bas = null; return }
+        try { el.setPointerCapture(e.pointerId) } catch { /* yoksay */ }
+        el.style.animation = "none"
+      }
+      dx = ddx
+      // Önceki/sonraki yoksa direnç: sayfa az kayar
+      const var_ = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
+      const k = var_ ? 0.55 : 0.18
+      el.style.transform = `translateX(${dx * k}px)`
+      el.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 600))
+    }
+    const yukari = (e) => {
+      if (!bas || e.pointerId !== bas.id) return
+      const y = yatay
+      bas = null; yatay = null
+      if (!y) return
+      surukledi = true
+      setTimeout(() => { surukledi = false }, 50)
+      const f = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
+      if (Math.abs(dx) > 60 && f) { el.style.transform = ""; el.style.opacity = ""; f() }
+      else sifirla(true)
+    }
+    // Sürükleme bitiminde altta kalan düğmenin tıklaması çalışmasın
+    const tik = (e) => { if (surukledi) { e.stopPropagation(); e.preventDefault() } }
+    const tus = (e) => {
+      if (e.target.closest?.(KAYDIRMA_YOK)) return
+      if (e.key === "ArrowRight" && cbRef.current.onSonraki) cbRef.current.onSonraki()
+      else if (e.key === "ArrowLeft" && cbRef.current.onOnceki) cbRef.current.onOnceki()
+    }
+    el.addEventListener("pointerdown", asagi)
+    el.addEventListener("pointermove", hareket)
+    el.addEventListener("pointerup", yukari)
+    el.addEventListener("pointercancel", () => { bas = null; yatay = null; sifirla(true) })
+    el.addEventListener("click", tik, true)
+    window.addEventListener("keydown", tus)
+    return () => {
+      el.removeEventListener("pointerdown", asagi)
+      el.removeEventListener("pointermove", hareket)
+      el.removeEventListener("pointerup", yukari)
+      el.removeEventListener("click", tik, true)
+      window.removeEventListener("keydown", tus)
+    }
+  }, [])
+  return (
+    <div ref={ref} className={`kt-sayfa${geri ? " kt-geri-yon" : ""}${className ? ` ${className}` : ""}`} style={style}>
+      <style>{KITAP_STIL}</style>
+      {children}
     </div>
   )
 }
@@ -145,11 +250,10 @@ export default function Katlanir({ theme, ikon: Ikon, baslik, ozet, acik, onAc, 
     if (kitap.gizli) return null
     if (!acik) return <><style>{KITAP_STIL}</style><KitapSatiri theme={theme} Ikon={Ikon} baslik={baslik} ozet={ozet} onAc={onAc} sira={kitap.sira} /></>
     return (
-      <div className="kt-sayfa" style={stil}>
-        <style>{KITAP_STIL}</style>
-        <KitapBasligi theme={theme} Ikon={Ikon} baslik={baslik} ust={kitap.ust} onAc={onAc} kenar={kitap.kenar} />
+      <KitapSayfasi style={stil} onOnceki={kitap.onceki} onSonraki={kitap.sonraki} geri={kitap.geri}>
+        <KitapBasligi theme={theme} Ikon={Ikon} baslik={baslik} ust={kitap.ust} onAc={onAc} kenar={kitap.kenar} konum={kitap.konum} />
         <div style={{ padding: "10px 2px 14px" }}>{children}</div>
-      </div>
+      </KitapSayfasi>
     )
   }
   return (

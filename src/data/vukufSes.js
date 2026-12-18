@@ -108,6 +108,8 @@ export const KAYNAK = {
   // ulaşılamazsa piper-tts-web'in kullandığı yansıdan denenir.
   model: (id) => `https://huggingface.co/rhasspy/piper-voices/resolve/6fb8245d6d27fef8988272e0c8e9f5018da1bbbf/${sesBul(id).yol}.onnx`,
   modelYedek: (id) => `https://huggingface.co/diffusionstudio/piper-voices/resolve/main/${sesBul(id).yol}.onnx`,
+  // 18 Aralık 2026 — sabit sürüm adresi yanıt vermezse aynı deponun güncel dalı da denensin amaçladık
+  modelGuncel: (id) => `https://huggingface.co/rhasspy/piper-voices/resolve/main/${sesBul(id).yol}.onnx`,
   // Antalia: önce kendi sunucumuz, olmazsa Hugging Face demosu (dosya adı → { asıl, yedek })
   antalia: (ad) => `/ses/antalia/${ad}`,
   antaliaYedek: (ad) => `https://huggingface.co/spaces/cloud0day3/antalia-mini/resolve/main/${ad === "frontend-data.json.gz" ? "assets" : "models"}/${ad}`,
@@ -153,8 +155,8 @@ function dosyaListesi(grup = "antalia") {
       for (const [ad, mb] of ANTALIA_DOSYALARI) l.push({ url: KAYNAK.antalia(ad), yedekler: [KAYNAK.antaliaYedek(ad)], ad: `${s.ad} sesi`, mb })
       continue
     }
-    l.push({ url: KAYNAK.model(s.id), yedekler: [KAYNAK.modelYedek(s.id)], ad: `${s.ad} sesi`, mb: TAHMINI_MB.model })
-    l.push({ url: KAYNAK.model(s.id) + ".json", yedekler: [KAYNAK.modelYedek(s.id) + ".json"], ad: `${s.ad} ayarları`, mb: TAHMINI_MB.ayar })
+    l.push({ url: KAYNAK.model(s.id), yedekler: [KAYNAK.modelGuncel(s.id), KAYNAK.modelYedek(s.id)], ad: `${s.ad} sesi`, mb: TAHMINI_MB.model })
+    l.push({ url: KAYNAK.model(s.id) + ".json", yedekler: [KAYNAK.modelGuncel(s.id) + ".json", KAYNAK.modelYedek(s.id) + ".json"], ad: `${s.ad} ayarları`, mb: TAHMINI_MB.ayar })
   }
   return l
 }
@@ -244,6 +246,8 @@ export async function indir(onIlerleme, sinyal, grup = "antalia") {
   // Bir adres listesinden (asıl → yedek) ilk başarılı yanıt. Hata AYRINTISIYLA (hangi dosya, hangi adım).
   const yanitAl = async (d, adresler) => {
     let sonHata = null
+    const denemeler = []                     // her adresin sonucu — ayrıntıda hepsi görünsün
+    const kok = (a) => { try { const u = new URL(a, location.href); return u.host + u.pathname.split("/").slice(1, 3).map(x => "/" + x).join("") } catch { return a } }
     for (const adres of adresler) {
       try {
         const yy = await fetch(adres, { mode: "cors", credentials: "omit", signal: sinyal })
@@ -252,14 +256,17 @@ export async function indir(onIlerleme, sinyal, grup = "antalia") {
         if (yy.ok && !htmlMi) return yy
         sonHata = new Error(htmlMi ? `${d.ad}: sunucuda bulunamadı` : `${d.ad}: sunucu ${yy.status} döndürdü`)
         sonHata.adim = "sunucu"; sonHata.url = adres
+        denemeler.push(`${kok(adres)}: ${htmlMi ? "bulunamadı" : yy.status}`)
         console.error("[Vukuf sesi]", adres, yy.status)
       } catch (e) {
         if (sinyal?.aborted) throw e
         sonHata = new Error(`${d.ad}: bağlantı kurulamadı (${e?.message || "ağ hatası"})`)
         sonHata.adim = "baglanti"; sonHata.url = adres
+        denemeler.push(`${kok(adres)}: ${e?.message || "ağ hatası"}`)
         console.error("[Vukuf sesi]", adres, e)
       }
     }
+    if (sonHata && denemeler.length > 1) sonHata.message += ` — denenenler: ${denemeler.join(" · ")}`
     throw sonHata || new Error(`${d.ad} indirilemedi`)
   }
   for (const d of eksik) {
@@ -279,17 +286,27 @@ export async function indir(onIlerleme, sinyal, grup = "antalia") {
         const anlik = biten + d.mb * oranD
         onIlerleme?.({ oran: Math.min(1, anlik / toplam), ad: d.ad, indirilenMb: anlik, toplamMb: toplam })
       }
-      if (okuyucu) {
-        for (;;) {
-          const { done, value } = await okuyucu.read()
-          if (done) break
-          parcalar.push(value); gelen += value.length; buParca += value.length
+      // 18 Aralık 2026 — büyük dosya inerken bağlantı koparsa ham "network error" görünüyordu;
+      // hangi dosyada, ne kadar inmişken kesildiği yazılsın amaçladık
+      try {
+        if (okuyucu) {
+          for (;;) {
+            const { done, value } = await okuyucu.read()
+            if (done) break
+            parcalar.push(value); gelen += value.length; buParca += value.length
+            bildir()
+          }
+        } else {
+          const ab = new Uint8Array(await y.arrayBuffer())
+          parcalar.push(ab); gelen += ab.length; buParca += ab.length
           bildir()
         }
-      } else {
-        const ab = new Uint8Array(await y.arrayBuffer())
-        parcalar.push(ab); gelen += ab.length; buParca += ab.length
-        bildir()
+      } catch (e) {
+        if (sinyal?.aborted) throw e
+        const h = new Error(`${d.ad}: indirme yarıda kesildi (${(gelen / 1048576).toFixed(1)} MB inmişti; ${e?.message || "ağ hatası"})`)
+        h.adim = "akis"; h.url = y.url || d.url
+        console.error("[Vukuf sesi]", d.url, e)
+        throw h
       }
     }
     try {

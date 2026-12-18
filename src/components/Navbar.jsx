@@ -1,8 +1,8 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
-import { useRef, useState, lazy, Suspense } from "react"
+import { useRef, useState, useEffect, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft } from "lucide-react"
+import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft, Link2 } from "lucide-react"
 import { useApp, ozelMi } from "../AppContext"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import IosSwitch from "./IosSwitch"
@@ -10,6 +10,7 @@ import AltSayfa from "./AltSayfa"
 import Katlanir from "./Katlanir"
 // Yardım ve Veriler yalnız açılınca gerekiyor: uygulama açılışındaki ana paketten çıkarıldı
 const YardimPaneli = lazy(() => import("./YardimPaneli"))
+const BaglantiAc = lazy(() => import("./BaglantiAc"))
 const VeriAyarlari = lazy(() => import("./VeriAyarlari"))
 import DugmeBoyutuAyari from "./DugmeBoyutuAyari"
 import { useHapOlcegi, useOlcekAyari } from "../data/arayuzOlcegi"
@@ -110,9 +111,9 @@ export default function Navbar() {
   const [ayarlarAcik, setAyarlarAcik] = useState(false)
   // YARDIM (8 Ekim 2026) — ayarların yanındaki (?) düğmesi; kullanım rehberi (YardimPaneli.jsx)
   const [yardimAcik, setYardimAcik] = useState(false)
-  // Ayarlar paneli de akordiyon: aynı anda tek bölüm açık, panel kısa kalıyor.
-  // TEMA varsayılan olarak açık — en sık dokunulan yer orası.
-  const [acikBolum, setAcikBolum] = useState("tema")
+  // Ayarlar paneli KİTAP gibi (18 Aralık 2026): bölümler fihrist hâlinde listeleniyor, girilen
+  // bölüm tek başına sayfa olarak açılıyor (Katlanir `kitap`). Açılışta fihrist görünsün diye boş.
+  const [acikBolum, setAcikBolum] = useState(null)
   /* YATAY AYARLAR (11 Kasım 2026) — yatay ekranda cami ve tema bilgisi solda, öbür öğeler sağda; seçilen ayar öne gelip açılır. Mobil yatayda küçültülerek sığdırılır. Yatay ve yeterince genişse (≥700 px): solda cami önizlemesi
      sabit (yapışkan), sağda bölümler; açılan bölüm sağ sütunun başına geçer (CSS order) ve
      sütun başa kayar. Telefon yatayda cami ekran boyuna göre küçülür. Dikeyde hiçbir şey değişmez. */
@@ -120,19 +121,41 @@ export default function Navbar() {
   const [donusAcik] = useDonusAyari()
   const hapGor = useHapGorunum()
   const sagRef = useRef(null)
-  const basaKay = () => {
+  // Fihristteki kaydırma yeri: bölüme girerken saklanıyor, geri dönünce aynı yere iniliyor
+  const fihristYeriRef = useRef(0)
+  const kaydirici = () => {
     let el = sagRef.current && sagRef.current.parentElement
     while (el && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement
-    if (el) { try { el.scrollTo({ top: 0, behavior: "smooth" }) } catch { el.scrollTop = 0 } }
+    return el
+  }
+  const BOLUM_SIRASI = ["tema", "gorunum", "kitaplik", "okumaModu", "gezinmeDugmeleri", "dugmeBoyutu", "gecmis", "veriler"]
+  const bolumAc = (id) => {
+    if (acikBolum === id) {
+      setAcikBolum(null)
+      const y = fihristYeriRef.current
+      requestAnimationFrame(() => { const el = kaydirici(); if (el) el.scrollTop = y })
+    } else {
+      const el = kaydirici()
+      fihristYeriRef.current = el ? el.scrollTop : 0
+      setAcikBolum(id)
+      requestAnimationFrame(() => { const e2 = kaydirici(); if (e2) e2.scrollTop = 0 })
+    }
   }
   const kapak = (id) => ({
     acik: acikBolum === id,
-    onAc: () => {
-      setAcikBolum(x => (x === id ? null : id))
-      if (yatayAyar && acikBolum !== id) requestAnimationFrame(basaKay)
-    },
-    ...(yatayAyar ? { stil: { order: acikBolum === id ? -1 : 0 }, className: acikBolum === id ? "ayr-one" : undefined } : null),
+    onAc: () => bolumAc(id),
+    kitap: { gizli: !!acikBolum && acikBolum !== id, ust: "Ayarlar", sira: BOLUM_SIRASI.indexOf(id), kenar: yatayAyar ? 0 : 20 },
   })
+  // Bölüm içindeyken Esc önce fihriste döndürsün (paneli kapatmasın). Pencerenin yakalama
+  // aşamasında dinleniyor: AltSayfa'nın Esc dinleyicisinden önce çalışıp onu durduruyor.
+  useEffect(() => {
+    if (!ayarlarAcik || !acikBolum) return
+    const tus = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); bolumAc(acikBolum) } }
+    window.addEventListener("keydown", tus, true)
+    return () => window.removeEventListener("keydown", tus, true)
+  })
+  // Panel kapanınca bir dahaki açılışta fihrist görünsün
+  useEffect(() => { if (!ayarlarAcik) setAcikBolum(null) }, [ayarlarAcik])
 
   const [dinamik, setDinamik] = useState(() => {
     try { return localStorage.getItem("vukuf-dinamik-mod") === "1" } catch { return false }
@@ -178,6 +201,13 @@ export default function Navbar() {
   ]
   // Android'e theme_color'lı manifest (index.html notu)
   const iosMu = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  /* BAĞLANTI (13 Aralık 2026): iPhone ana ekran uygulaması paylaşılan bağlantıyı kendisi açamıyor
+     (Safari'ye gidiyor). Yalnız orada sağ üstte küçük bir 🔗 düğmesi: yapıştırılan bağlantı
+     uygulamanın içinde açılır (components/BaglantiAc.jsx). Tarayıcıda ve öbür cihazlarda yok. */
+  const iosUygulama = iosMu && (() => {
+    try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true } catch { return false }
+  })()
+  const [baglantiAcik, setBaglantiAcik] = useState(false)
   const [uygSimge, setUygSimge] = useState(() => {
     try { return localStorage.getItem("vukuf-uygulama-simgesi") === "acik" ? "acik" : "koyu" } catch { return "koyu" }
   })
@@ -332,8 +362,22 @@ export default function Navbar() {
           VUKUF
         </Link>
 
-        {/* SAĞ GRUP: Yardım (?) + Ayarlar */}
+        {/* SAĞ GRUP: (Bağlantı) + Yardım (?) + Ayarlar */}
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "2px" }}>
+        {iosUygulama && (
+          <button
+            onClick={() => { setBaglantiAcik(true); setMenuAcik(false); setAyarlarAcik(false); setYardimAcik(false) }}
+            title="Bağlantıyı uygulamada aç"
+            aria-label="Bağlantı"
+            style={{
+              color: baglantiAcik ? theme.accent : theme.textSecondary,
+              padding: `${Math.round(6 * dO)}px`, borderRadius: "8px", display: "flex", alignItems: "center",
+              background: baglantiAcik ? `${theme.accent}15` : "transparent",
+            }}
+          >
+            <Link2 size={Math.round(18 * dO)} />
+          </button>
+        )}
         <button
           onClick={() => { setYardimAcik(true); setMenuAcik(false); setAyarlarAcik(false) }}
           title="Yardım — nasıl kullanılır"
@@ -368,6 +412,8 @@ export default function Navbar() {
         </div>
       </nav>
 
+      {baglantiAcik && <Suspense fallback={null}><BaglantiAc kapat={() => setBaglantiAcik(false)} theme={theme} /></Suspense>}
+
       {/* ═══ YARDIM PANELİ ════════════════════════════════════════════════ */}
       {yardimAcik && <Suspense fallback={null}><YardimPaneli kapat={() => setYardimAcik(false)} theme={theme} /></Suspense>}
 
@@ -376,7 +422,7 @@ export default function Navbar() {
         <AltSayfa
           kapat={() => setAyarlarAcik(false)}
           theme={theme}
-          baslik="AYARLAR"
+          baslik={acikBolum ? null : "AYARLAR"}
           maxYukseklik={yatayAyar ? "92vh" : "86vh"}
           maxGenislik={yatayAyar ? "960px" : undefined}
         >

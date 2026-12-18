@@ -2,6 +2,7 @@
    وَبِهِ نَسْتَعِينُ * */
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from "react"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
+import { HizbYildizi } from "../components/HoverSus"
 import { useApp } from "../AppContext"
 import { Link, useNavigate } from "react-router-dom"
 import { kategoriler, kitaplar, kitapFontGetir } from "../data/kitaplar"
@@ -3247,6 +3248,7 @@ export default function Kutuphane() {
           <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <button onClick={handleGenelAramaClick} style={btnStil(genelAramaAcik)}>
               <Search size={15} />
+              <HizbYildizi renk={theme.accent} pay={6} />
             </button>
             {/* Tüm rafları aç / kapat — arama düğmesinin yanında, sade simge */}
             {gorunenIdler.length > 1 && (
@@ -3255,6 +3257,7 @@ export default function Kutuphane() {
                 aria-label={hepsiAcik ? "Tüm rafları kapat" : "Tüm rafları aç"}
                 style={{ ...btnStil(false), background: "transparent", color: theme.textSecondary }}>
                 {hepsiAcik ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
+                <HizbYildizi renk={theme.accent} pay={6} />
               </button>
             )}
 
@@ -3270,6 +3273,7 @@ export default function Kutuphane() {
                 color: duzenlemeMode ? theme.accent : theme.textSecondary,
               }}>
               {duzenlemeMode ? <Check size={17} /> : <Pencil size={16} />}
+              <HizbYildizi renk={theme.accent} pay={6} />
             </button>
           </div>
         </div>

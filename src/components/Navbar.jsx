@@ -8,6 +8,7 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import IosSwitch from "./IosSwitch"
 import AltSayfa from "./AltSayfa"
 import Katlanir from "./Katlanir"
+import { HizbYildizi, KalemCizgisi } from "./HoverSus"
 // Yardım ve Veriler yalnız açılınca gerekiyor: uygulama açılışındaki ana paketten çıkarıldı
 const YardimPaneli = lazy(() => import("./YardimPaneli"))
 const BaglantiAc = lazy(() => import("./BaglantiAc"))
@@ -354,6 +355,7 @@ export default function Navbar() {
           style={{ color: theme.textSecondary, padding: `${Math.round(6 * dO)}px`, borderRadius: "8px", display: "flex", alignItems: "center" }}
         >
           {menuAcik ? <X size={Math.round(20 * dO)} /> : <Menu size={Math.round(20 * dO)} />}
+          <HizbYildizi renk={theme.accent} pay={3} />
         </button>
         </div>
 
@@ -376,6 +378,7 @@ export default function Navbar() {
             }}
           >
             <Link2 size={Math.round(18 * dO)} />
+            <HizbYildizi renk={theme.accent} pay={3} />
           </button>
         )}
         <button
@@ -392,6 +395,7 @@ export default function Navbar() {
           }}
         >
           <HelpCircle size={Math.round(18 * dO)} />
+          <HizbYildizi renk={theme.accent} pay={3} />
         </button>
         {/* TEK AYARLAR DÜĞMESİ — eski Sparkles + Palette ikilisinin yerine */}
         <button
@@ -408,6 +412,7 @@ export default function Navbar() {
           }}
         >
           <Settings size={Math.round(18 * dO)} />
+          <HizbYildizi renk={theme.accent} pay={3} />
         </button>
         </div>
       </nav>
@@ -899,7 +904,7 @@ export default function Navbar() {
                   >
                     {isActive && <DalCentik renk={theme.accent} en={10} sol={2} ust={4} alt={4} />}
                     <Icon size={18} />
-                    {label}
+                    <span>{label}<KalemCizgisi renk={theme.accent} kademe={2} stil={{ left: "-4%", right: "-4%", bottom: "-6px" }} /></span>
                   </Link>
                 )
               })}
@@ -937,7 +942,7 @@ export default function Navbar() {
                     }}
                   >
                     <Icon size={18} />
-                    {label}
+                    <span>{label}<KalemCizgisi renk={theme.accent} kademe={2} stil={{ left: "-4%", right: "-4%", bottom: "-6px" }} /></span>
                   </Link>
                 )
               })}

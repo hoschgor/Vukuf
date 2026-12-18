@@ -24,6 +24,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import CekmeceOku from "./CekmeceOku"
+import { SayfaKosesi, Kandil } from "./HoverSus"
 
 /* KİTAP KİPİ (18 Aralık 2026) — ana menü Ayarlar'ında akordiyonda birden çok çekmecenin
    alt alta açılması karışık duruyordu. `kitap` verilince bölümler bir fihrist gibi
@@ -76,6 +77,7 @@ function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
         )}
       </span>
       <ChevronRight size={16} aria-hidden="true" style={{ flexShrink: 0, color: theme.textSecondary, opacity: 0.7 }} />
+      <SayfaKosesi renk={theme.accent} zemin={theme.background} />
     </button>
   )
 }
@@ -109,6 +111,7 @@ function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20 }) {
         >
           <ChevronLeft size={18} />
           {ust}
+          <Kandil renk={theme.accent} />
         </button>
         <button
           onClick={onAc}

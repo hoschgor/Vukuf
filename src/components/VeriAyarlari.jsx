@@ -27,8 +27,9 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useState, useEffect, useRef, useMemo } from "react"
-import { Download, Upload, Copy, Check, AlertTriangle, Trash2, FileText, X, HardDrive, Wifi, Loader, CloudOff, BookOpen, Search, Music, RotateCw } from "lucide-react"
+import { Download, Upload, Copy, Check, AlertTriangle, Trash2, FileText, X, HardDrive, Wifi, Loader, CloudOff, BookOpen, Search, Music, RotateCw, PackageOpen } from "lucide-react"
 import Katlanir from "./Katlanir"
+import IndirilebilirOgeler from "./IndirilebilirOgeler"
 import { destekVar, swSurum, onbellekDokumu, onbellegiTemizle, kabukDurumu, onYukle } from "../data/cevrimdisi"
 import { kategoriler } from "../data/kitaplar"
 import { normHarf } from "../data/okumaKayit"
@@ -1221,6 +1222,15 @@ export default function VeriAyarlari({ theme }) {
             )}
           </>
         )}
+      </Katlanir>
+
+      {/* ── İNDİRİLEBİLİR ÖĞELER — eser içi sesler (Antalia, Kerîm); kâri sesleri aşağıda ── */}
+      <Katlanir
+        theme={theme} ikon={PackageOpen} baslik="İndirilebilir öğeler"
+        ozet="Antalia · Kerîm"
+        {...kapak("ogeler")}
+      >
+        <IndirilebilirOgeler theme={theme} onDegis={() => setTazele(t => t + 1)} />
       </Katlanir>
 
       {/* ── SESLER ────────────────────────────────────────────────────────

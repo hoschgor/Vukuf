@@ -21,13 +21,14 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { X, Link2, Copy, Check, Share2, MessageCircle, Send, ThumbsUp, AtSign, Mail, MessageSquare, BookOpen, Headphones, Timer } from "lucide-react"
+import { X, Link2, Copy, Check, Share2, MessageCircle, Send, ThumbsUp, AtSign, Mail, MessageSquare, Smartphone, BookOpen, Headphones, Timer } from "lucide-react"
 import { paylasimMesaji, PAYLASIM_HEDEFLERI, panoyaKopyala, dakikaSaniye } from "../data/paylasim"
 import { useCekKapat } from "../data/hooks/useCekKapat"
+import { Kandil, TezhipKose } from "./HoverSus"
 
 // Önizlemede adres okunur biçimde (%C3%BC → ü); kopyalanan/gönderilen adres değişmez
 const okunurAdres = (u) => { try { return decodeURIComponent(String(u).replace(/\+/g, " ")) } catch { return u } }
-const IKONLAR = { whatsapp: MessageCircle, telegram: Send, facebook: ThumbsUp, x: AtSign, eposta: Mail, sms: MessageSquare }
+const IKONLAR = { whatsapp: MessageCircle, telegram: Send, facebook: ThumbsUp, x: AtSign, eposta: Mail, sms: MessageSquare, iphone: Smartphone }
 
 export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }) {
   const ac = theme.accent
@@ -67,6 +68,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
     bildir(ok ? etiket : "Kopyalanamadı; metin seçilerek kopyalanabilir")
   }
   const hedefeGit = async (h) => {
+    if (h.kopya) { kopyala(h.kopya(m), "Mesaj, iPhone'da açma notuyla kopyalandı"); return }
     if (h.panoya) {
       const ok = await panoyaKopyala(m.metin)
       if (ok) bildir("Mesaj kopyalandı; Facebook'ta yapıştırılabilir")
@@ -105,6 +107,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
         <Ikon size={20} />
       </span>
       <span style={{ fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{ad}</span>
+      <Kandil renk={ac} />
     </button>
   )
 
@@ -236,6 +239,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
                 fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
               }}>
               <Link2 size={16} /> Bağlantıyı kopyala
+              <TezhipKose renk={ac} />
             </button>
             <button onClick={() => kopyala(m.metin, "Mesaj kopyalandı")} title="Metin, kaynak ve bağlantı birlikte"
               style={{
@@ -244,6 +248,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
                 fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
               }}>
               <Copy size={15} /> Mesajı kopyala
+              <TezhipKose renk={ac} />
             </button>
           </div>
           <div aria-live="polite" style={{

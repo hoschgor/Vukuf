@@ -15,6 +15,7 @@
    Ses uygulama kökünde (data/kuranDinle.jsx); sayfadan çıkınca küçük hap görünür.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { DalSarma, HizbYildizi } from "./HoverSus"
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Headphones, Play, Pause, X, Loader2, ExternalLink, Repeat, RotateCcw, History, Search, Pencil, Check, Eye, EyeOff, Plus, ChevronLeft, Share2, ListMusic, ListPlus, Shuffle, Trash2, GripHorizontal, Mic, BookOpen, Hourglass, Settings2, Bookmark } from "lucide-react"
@@ -968,8 +969,9 @@ export default function KuranDinleKarti({ theme }) {
           <button onClick={() => (sonSecim ? setSonSecim(null) : saklaIste(son, setSonSecim))} aria-label="Sakla" title="Sakla"
             style={{ width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent", color: sonSecim ? ac : theme.textSecondary }}>
             <Bookmark size={15} fill={sonSecim ? ac : "none"} />
+            <HizbYildizi renk={ac} pay={4} />
           </button>
-          <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}</button>
+          <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}<DalSarma renk={ac} pay={4} sure={700} /></button>
         </div>
       )}
       {!calan && son && sonSecim && (

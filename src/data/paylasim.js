@@ -136,6 +136,8 @@ export const PAYLASIM_HEDEFLERI = [
   { id: "x", ad: "X", renk: "#14171A", ac: (m) => `https://twitter.com/intent/tweet?text=${e(m.govde)}&url=${e(m.baglanti)}` },
   { id: "eposta", ad: "E-posta", ac: (m) => `mailto:?subject=${e(m.konu)}&body=${e(m.metin)}`, uygulama: true },
   { id: "sms", ad: "Mesaj", ac: (m) => `sms:?&body=${e(m.metin)}`, uygulama: true },
+  // iPhone ana ekran uygulaması bağlantıyı kendisi açamıyor → mesaj, uygulamada açma notuyla panoya
+  { id: "iphone", ad: "iPhone", renk: "#1c1c1e", kopya: (m) => `${m.metin}\n\n${IOS_UYGULAMA_NOTU}` },
 ]
 
 export async function panoyaKopyala(metin) {
@@ -204,6 +206,21 @@ export function gelenPaylasim(arama = typeof window !== "undefined" ? window.loc
   }
   return null
 }
+
+/* BAĞLANTI ÇÖZ (13 Aralık 2026) — iPhone ana ekran uygulamasına yapıştırılan mesajdaki ilk
+   adresin sorgusu okunur (mesajın geri kalanı yok sayılır). Adres yoksa düz "?k=…" sorgusu
+   da kabul edilir. Sonuç gelenPaylasim biçiminde ya da null. */
+export function baglantiCoz(metin) {
+  const t = String(metin || "").trim()
+  if (!t) return null
+  const adres = t.match(/https?:\/\/\S+/i)
+  if (adres) {
+    try { return gelenPaylasim(new URL(adres[0].replace(/[)\]}>.,;:!?"'”’]+$/, "")).search) } catch { return null }
+  }
+  const sorgu = t.match(/\?[a-z]{1,2}=\S+/i)
+  return sorgu ? gelenPaylasim(sorgu[0]) : null
+}
+export const IOS_UYGULAMA_NOTU = "Vukuf uygulamasında açmak için: bu mesajı kopyalayıp uygulamanın sağ üstündeki Bağlantı (🔗) simgesine dokunabilirsiniz."
 
 /* Hedefi okuma ekranlarının açılışta okuduğu anahtarlara yaz → gidilecek yol */
 export function paylasimiHazirla(h) {

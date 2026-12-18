@@ -23,6 +23,7 @@ import OdakPenceresi from "./components/OdakPenceresi"
 // Paylaşılan bağlantı (18 Ekim 2026): önce ana sayfa, oradan paylaşılan yere köprü
 import { gelenPaylasim, paylasimiHazirla } from "./data/paylasim"
 import { Share2 } from "lucide-react"
+import { TezhipKose } from "./components/HoverSus"
 import { saatSeridiUygula } from "./data/saatSeridi"
 import { kelimeAltBekle } from "./data/kuranKelimeVeri"
 
@@ -316,6 +317,7 @@ export default function App() {
                 }} />
               )}
               {guncelleniyor ? "Güncelleniyor" : "Güncelle"}
+              {!guncelleniyor && <TezhipKose renk="#fff" />}
             </button>
             {!guncelleniyor && (
               <button

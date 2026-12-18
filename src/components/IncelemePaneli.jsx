@@ -11,7 +11,7 @@ import { Hash, Type, Info, ChevronLeft, ChevronRight, Ruler } from "lucide-react
 import AltSayfa from "./AltSayfa"
 import IosSwitch from "./IosSwitch"
 import {
-  dizinYukle, kelimeSay, harfSay, kapsamOzeti, ayetKelimeleri, kelimeHarfleri, bicimle, HARFLER,
+  dizinYukle, kelimeSay, ozelSay, ozelHarfler, harfSay, kapsamOzeti, ayetKelimeleri, kelimeHarfleri, bicimle, HARFLER,
   konum, sureListesi, ayetAraligi, olc,
 } from "../data/kuranSayim"
 
@@ -20,6 +20,10 @@ const BICIMLER = [
   { id: "harekesiz", ad: "Harekesiz", aciklama: "Hareke ve işaretler sayılmadan" },
   { id: "genis", ad: "Geniş", aciklama: "Harekesiz; ayrıca ى/ي, ؤ/و, ئ/ي, ة/ه aynı sayılır" },
   { id: "icinde", ad: "İçinde geçen", aciklama: "Harekesiz; başka kelimelerin içinde geçtiği yerler de sayılır" },
+  { id: "ozel", ad: "Özel biçim", aciklama: "Harflere dokunarak çıkarın ya da yandaki kelimelerden ekleyin; kurulan biçim aranır; örneğin والشمس kelimesinden yalnız شمس incelenebilir." },
+]
+const OZEL_KIPLER = [
+  { id: "icinde", ad: "Kelimenin içinde" }, { id: "tam", ad: "Tam kelime" }, { id: "akis", ad: "Kelime sınırı gözetmeden" },
 ]
 const oku = (k, v) => { try { return localStorage.getItem(k) ?? v } catch { return v } }
 const yaz = (k, v) => { try { localStorage.setItem(k, v) } catch { /* yoksay */ } }
@@ -48,7 +52,32 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   // Kelime değişince harf, yeni kelimenin ilk harfi olsun (seçili harf o kelimede de varsa kalır)
   useEffect(() => { if (harfleri.length && (!harf || !harfleri.includes(harf)) && !tumHarfler) setHarf(harfleri[0]) }, [harfleri]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const kSonuc = useMemo(() => (d && secili != null && (sekme === "kelime" || sekme === "olcu") ? kelimeSay(d, secili, bicim) : null), [d, secili, bicim, sekme])
+  // ÖZEL BİÇİM: incelenen kelime ve iki yanındaki kelimenin harfleri; seçili harfler sırayla biçimi kurar
+  const [ozelSecim, setOzelSecim] = useState(null)       // Set("j:k") | null (kelimenin bütün harfleri)
+  const [ozelYazi, setOzelYazi] = useState(null)         // elle yazılan biçim (varsa harf seçiminin yerine)
+  const [ozelKip, setOzelKip] = useState(() => { const v = oku("vukuf-inceleme-ozel-kip", "icinde"); return OZEL_KIPLER.some(k => k.id === v) ? v : "icinde" })
+  const [ozelGenis, setOzelGenis] = useState(() => oku("vukuf-inceleme-ozel-genis", "0") === "1")
+  useEffect(() => { setOzelSecim(null); setOzelYazi(null) }, [secili])
+  const ozelKareler = useMemo(() => {
+    if (!d || secili == null) return []
+    const l = []
+    for (const j of [secili - 1, secili, secili + 1]) {
+      if (j < 0 || j >= d.n) continue
+      ;[...ozelHarfler(d.metin[j], false)].forEach((h, k) => l.push({ j, k, h, anahtar: `${j}:${k}` }))
+    }
+    return l
+  }, [d, secili])
+  const ozelSecili = (kr) => (ozelSecim ? ozelSecim.has(kr.anahtar) : kr.j === secili)
+  const ozelForm = ozelYazi != null ? ozelYazi : ozelKareler.filter(ozelSecili).map(k => k.h).join("")
+  const kareDegis = (kr) => {
+    const y = new Set(ozelSecim || ozelKareler.filter(k => k.j === secili).map(k => k.anahtar))
+    if (y.has(kr.anahtar)) y.delete(kr.anahtar); else y.add(kr.anahtar)
+    setOzelSecim(y); setOzelYazi(null)
+  }
+  const kSonuc = useMemo(() => {
+    if (!d || secili == null || !(sekme === "kelime" || sekme === "olcu")) return null
+    return bicim === "ozel" ? ozelSay(d, secili, ozelForm, ozelKip, ozelGenis) : kelimeSay(d, secili, bicim)
+  }, [d, secili, bicim, sekme, ozelForm, ozelKip, ozelGenis])
   const kKonum = useMemo(() => (d && secili != null ? konum(d, secili) : null), [d, secili])
   const hSonuc = useMemo(() => (d && secili != null && sekme === "harf" && harf ? harfSay(d, secili, harf, birlestir) : null), [d, secili, harf, birlestir, sekme])
   const ozet = useMemo(() => (d && secili != null && sekme === "harf" ? kapsamOzeti(d, secili) : null), [d, secili, sekme])
@@ -92,7 +121,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
           ))}
         </div>
 
-        {sekme === "kelime" && kSonuc && (<>
+        {sekme === "kelime" && (<>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
             {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
           </div>
@@ -100,9 +129,19 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
             {BICIMLER.find(b => b.id === bicim)?.aciklama}
           </div>
 
+          {bicim === "ozel" && (
+            <OzelDuzenleyici theme={theme} d={d} secili={secili} kareler={ozelKareler} seciliMi={ozelSecili} onKare={kareDegis}
+              form={ozelForm} onYazi={(v) => setOzelYazi(v)} onSifirla={() => { setOzelSecim(null); setOzelYazi(null) }}
+              kip={ozelKip} onKip={(v) => { setOzelKip(v); yaz("vukuf-inceleme-ozel-kip", v) }}
+              genis={ozelGenis} onGenis={(v) => { setOzelGenis(v); yaz("vukuf-inceleme-ozel-genis", v ? "1" : "0") }} cip={cip} />
+          )}
+
+          {!kSonuc && <div style={{ ...kutu, fontSize: "12.5px", color: theme.textSecondary, marginBottom: "10px" }}>Aranacak biçimde en az bir harf olmalı.</div>}
+          {kSonuc && (<>
+
           <div style={{ ...kutu, display: "flex", alignItems: "center", gap: "14px", marginBottom: "10px" }}>
             <span dir="rtl" style={{ fontFamily: bicim === "harekeli" ? arapcaFont : "'Scheherazade New', 'Amiri', serif", fontSize: "26px", color: ac, lineHeight: 1.5 }}>
-              {bicim === "harekeli" ? kSonuc.hedef : bicimle(d.metin[secili], bicim === "icinde" ? "harekesiz" : bicim)}
+              {bicim === "harekeli" || bicim === "ozel" ? kSonuc.hedef : bicimle(d.metin[secili], bicim === "icinde" ? "harekesiz" : bicim)}
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: "20px", color: theme.text, fontVariantNumeric: "tabular-nums" }}>{sayi(kSonuc.toplam)} <span style={{ fontSize: "12.5px", color: theme.textSecondary }}>kez · {sayi(kSonuc.sureSayisi)} sûrede</span></div>
@@ -132,16 +171,22 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
               </div>
             </div>
           )}
+          </>)}
         </>)}
 
+        {sekme === "olcu" && !kSonuc && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
+            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
+          </div>
+        )}
         {sekme === "olcu" && kSonuc && (<>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
             {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
           </div>
           <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 10px", lineHeight: 1.5 }}>
-            İlk, önceki, sonraki ve son geçiş bu biçime göre bulunur ({sayi(kSonuc.toplam)} geçiş).
+            İlk, önceki, sonraki ve son geçiş bu biçime göre bulunur ({sayi(kSonuc.toplam)} geçiş{bicim === "ozel" ? ` · aranan: ${kSonuc.hedef}` : ""}).
           </div>
-          <OlcuBolumu d={d} secili={secili} yerler={kSonuc.yerler} theme={theme} />
+          <OlcuBolumu d={d} secili={secili} kendi={kSonuc.kendiJ ?? secili} yerler={kSonuc.yerler} theme={theme} />
         </>)}
 
         {sekme === "harf" && (<>
@@ -303,7 +348,7 @@ const KALIPLAR = [
   { ad: "İlk → Bu", A: "ilk", B: "bu" }, { ad: "Bu → Son", A: "bu", B: "son" }, { ad: "İlk → Son", A: "ilk", B: "son" },
   { ad: "Önceki → Bu", A: "onceki", B: "bu" }, { ad: "Bu → Sonraki", A: "bu", B: "sonraki" },
 ]
-function OlcuBolumu({ d, secili, yerler, theme }) {
+function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
   const ac = theme.accent
   const sureler = useMemo(() => sureListesi(d), [d])
   const ilkDurum = () => {
@@ -321,7 +366,7 @@ function OlcuBolumu({ d, secili, yerler, theme }) {
 
   const liste = useMemo(() => (durum.kapsam === "sure" ? yerler.filter(j => d.sure[j] === d.sure[secili]) : yerler), [yerler, durum.kapsam, d, secili])
   const coz = (uc) => {
-    const i = liste.indexOf(secili)
+    const i = liste.indexOf(kendi)              // önceki / sonraki: incelenen geçişe göre
     const tek = (j) => (j == null ? null : { bas: j, son: j })
     switch (uc.tur) {
       case "bu": return tek(secili)
@@ -437,6 +482,60 @@ function OlcuBolumu({ d, secili, yerler, theme }) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/* ÖZEL BİÇİM DÜZENLEYİCİ — incelenen kelimenin ve iki yanındaki kelimenin harfleri kare kare.
+   Dokunulan harf biçime girer ya da çıkar; biçim elle de yazılabilir (yazı, harf seçiminin
+   yerine geçer; bir harfe dokununca harf seçimine dönülür). */
+function OzelDuzenleyici({ theme, d, secili, kareler, seciliMi, onKare, form, onYazi, onSifirla, kip, onKip, genis, onGenis, cip }) {
+  const ac = theme.accent
+  const gruplar = []
+  for (const k of kareler) {
+    const g = gruplar[gruplar.length - 1]
+    if (g && g.j === k.j) g.l.push(k); else gruplar.push({ j: k.j, l: [k] })
+  }
+  return (
+    <div style={{ border: `1px solid ${ac}44`, borderRadius: "12px", padding: "10px 12px", marginBottom: "10px", background: `${ac}08` }}>
+      <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center", alignItems: "flex-end" }}>
+        {gruplar.map(g => (
+          <div key={g.j} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "3px", opacity: g.j === secili ? 1 : 0.8 }}>
+            <div style={{ display: "flex", gap: "3px" }}>
+              {g.l.map(kr => {
+                const sec = seciliMi(kr)
+                return (
+                  <button key={kr.anahtar} onClick={() => onKare(kr)} aria-pressed={sec}
+                    style={{
+                      width: "32px", height: "40px", borderRadius: "8px", cursor: "pointer", padding: 0,
+                      fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "21px", lineHeight: 1,
+                      border: sec ? `1px solid ${ac}` : `1px dashed ${theme.border}`,
+                      background: sec ? `${ac}24` : "transparent", color: sec ? ac : theme.textSecondary,
+                    }}>{kr.h}</button>
+                )
+              })}
+            </div>
+            <span style={{ fontSize: "10px", color: theme.textSecondary }}>{g.j === secili ? "incelenen" : g.j < secili ? "önceki" : "sonraki"}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px" }}>
+        <input dir="rtl" value={form} onChange={(e) => onYazi(e.target.value)} placeholder="biçim"
+          style={{
+            flex: 1, minWidth: 0, padding: "6px 10px", borderRadius: "9px", border: `1px solid ${theme.border}`,
+            background: theme.background, color: theme.text, fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "20px",
+          }} />
+        <button onClick={onSifirla} style={cip(false)}>Kelimeye dön</button>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
+        {OZEL_KIPLER.map(k => <button key={k.id} onClick={() => onKip(k.id)} style={cip(kip === k.id)}>{k.ad}</button>)}
+        <button onClick={() => onGenis(!genis)} style={cip(genis)} title="ى/ي, ة/ه, ؤ/و, ئ/ي aynı sayılır">Harf birliği</button>
+      </div>
+      <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.5, marginTop: "6px" }}>
+        {kip === "akis" ? "Biçim iki kelimeye yayılsa da bulunur; eşleşme başladığı kelimede sayılır."
+          : kip === "tam" ? "Yalnız bu biçimdeki kelimeler sayılır."
+          : "Bu harfleri art arda içeren bütün kelimeler sayılır."}
+      </div>
     </div>
   )
 }

@@ -95,16 +95,23 @@ export function kelimeSay(d, i, mod) {
   const hedef = mod === "icinde" ? harekesizYap(d.metin[i]) : dizi[i]
   if (!hedef) return null
   const eslesir = mod === "icinde" ? (t) => t.includes(hedef) : (t) => t === hedef
+  const bulunan = []
+  for (let j = 0; j < d.n; j++) if (eslesir(dizi[j])) bulunan.push(j)
+  return sonucKur(d, i, hedef, bulunan, i)
+}
+
+/* Eşleşen kelime dizinlerinden (artan sırada) sonuç: kapsamlarda önce / sonra / toplam, sıra,
+   sûre dağılımı, yerler. kendiJ: incelenen geçişin dizini (yoksa null). */
+function sonucKur(d, i, hedef, bulunan, kendiJ) {
   const kap = KAPSAMLAR.map((k) => ({ ...k, ar: kapsamAraligi(d, k.id, i), once: 0, sonra: 0 }))
   const sureSay = new Map()
   let toplam = 0, sira = 0, sureSira = 0, kendi = false
   const yerler = []                                   // eşleşen kelimelerin dizinleri (aralık hesabı için)
-  for (let j = 0; j < d.n; j++) {
-    if (!eslesir(dizi[j])) continue
+  for (const j of bulunan) {
     toplam++
     yerler.push(j)
     sureSay.set(d.sure[j], (sureSay.get(d.sure[j]) || 0) + 1)
-    if (j === i) { kendi = true; sira = toplam; sureSira = sureSay.get(d.sure[j]); continue }
+    if (j === kendiJ && !kendi) { kendi = true; sira = toplam; sureSira = sureSay.get(d.sure[j]); continue }
     for (const k of kap) {
       if (j < k.ar[0] || j >= k.ar[1]) continue
       if (j < i) k.once++; else k.sonra++
@@ -114,8 +121,55 @@ export function kelimeSay(d, i, mod) {
   return {
     hedef, toplam, sira: kendi ? sira : null, sureSira: kendi ? sureSira : null,
     kapsamlar: kap.map((k) => ({ id: k.id, ad: k.ad, once: k.once, sonra: k.sonra, toplam: k.once + k.sonra + (kendi ? 1 : 0) })),
-    sureler, sureSayisi: sureSay.size, yerler,
+    sureler, sureSayisi: sureSay.size, yerler, kendiJ: kendi ? kendiJ : null,
   }
+}
+
+/* ÖZEL BİÇİM (20 Aralık 2026) — kelimeden harf çıkarılarak ya da yandaki kelimelerden harf
+   eklenerek kurulan biçim aranır (ör. بالشمس → شمس): mushaftaki kelime bölünüşü aranan
+   biçimle aynı olmayabiliyor. Harekesiz harfler karşılaştırılır.
+   kip: "tam" (kelimenin kendisi) · "icinde" (kelimenin içinde) · "akis" (kelime sınırına
+   bakılmadan, art arda gelen harflerde — iki kelimeye yayılan biçim de bulunur).
+   genis: ى/ي, ة/ه, ؤ/و, ئ/ي aynı sayılır. Eşleşme, başladığı kelimeye yazılır; incelenen
+   geçiş, incelenen kelimeye değen eşleşmedir. */
+export const ozelHarfler = (t, genis) => {
+  const h = [...harekesizYap(t)].filter((x) => ARAP_HARF.test(x)).join("")
+  return genis ? h.replace(/[أإآٱىؤئة]/g, (x) => GENIS[x]) : h
+}
+const akisKur = (d, genis) => {
+  const anahtar = genis ? "akisGenis" : "akis"
+  if (!d[anahtar]) {
+    const hd = harfDizisi(d)
+    const kel = genis ? hd.map((t) => t.replace(/[أإآٱىؤئة]/g, (x) => GENIS[x])) : hd
+    const bas = new Int32Array(d.n + 1)
+    for (let j = 0; j < d.n; j++) bas[j + 1] = bas[j] + kel[j].length
+    d[anahtar] = { kel, metin: kel.join(""), bas }
+  }
+  return d[anahtar]
+}
+export function ozelSay(d, i, form, kip = "icinde", genis = false) {
+  const hedef = ozelHarfler(form || "", genis)
+  if (!hedef) return null
+  const a = akisKur(d, genis)
+  const bulunan = []
+  let kendiJ = null
+  if (kip === "akis") {
+    // Akıştaki her eşleşmenin başladığı kelime (ikili arama); aynı kelimede başlayanlar bir kez
+    const kb = a.bas[i], ks = a.bas[i + 1]
+    let p = a.metin.indexOf(hedef), son = -1
+    while (p !== -1) {
+      let lo = 0, hi = d.n - 1
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a.bas[m] <= p) lo = m; else hi = m - 1 }
+      if (lo !== son) { bulunan.push(lo); son = lo }
+      if (kendiJ == null && p < ks && p + hedef.length > kb) kendiJ = lo
+      p = a.metin.indexOf(hedef, p + 1)
+    }
+  } else {
+    const eslesir = kip === "tam" ? (t) => t === hedef : (t) => t.includes(hedef)
+    for (let j = 0; j < d.n; j++) if (eslesir(a.kel[j])) bulunan.push(j)
+    if (eslesir(a.kel[i])) kendiJ = i
+  }
+  return sonucKur(d, i, hedef, bulunan, kendiJ)
 }
 
 /* ARALIK (20 Aralık 2026) — a. ve b. kelime arasında (ikisi de dahil) kaç âyet, kelime ve harf

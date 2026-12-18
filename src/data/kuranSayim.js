@@ -308,3 +308,16 @@ export function olc(d, A, B) {
     dahil: aralikSay(d, A.bas, son),
   }
 }
+
+/** i. kelimenin sûresinin Kur'ân içindeki yeri: ilk ve son âyet / kelime / harf sırası ve
+    sûrenin kendi âyet, kelime, harf sayıları (20 Aralık 2026) */
+export function sureKonumu(d, i) {
+  const b = d.kapsam.sure.bas[i], s = d.kapsam.sure.son[i] - 1
+  const kb = konum(d, b), ks = konum(d, s)
+  return {
+    no: d.sure[i], ad: d.sureAd[d.sure[i]],
+    ilk: { ayet: kb.ayet, kelime: kb.kelime, harf: kb.harf },
+    son: { ayet: ks.ayet, kelime: ks.kelime, harf: ks.harfSon },
+    sayi: { ayet: ks.ayet - kb.ayet + 1, kelime: s - b + 1, harf: ks.harfSon - kb.harf + 1 },
+  }
+}

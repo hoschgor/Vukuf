@@ -12,7 +12,7 @@ import AltSayfa from "./AltSayfa"
 import IosSwitch from "./IosSwitch"
 import {
   dizinYukle, kelimeSay, ozelSay, ozelHarfler, harfSay, kapsamOzeti, ayetKelimeleri, kelimeHarfleri, bicimle, HARFLER,
-  konum, sureListesi, ayetAraligi, olc,
+  konum, sureListesi, ayetAraligi, olc, sureKonumu,
 } from "../data/kuranSayim"
 
 const BICIMLER = [
@@ -160,6 +160,8 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
           <Tablo theme={theme} hucre={hucre} basliklar={["", "Önce", "Sonra", "Toplam"]}
             satirlar={kSonuc.kapsamlar.map(k => [k.ad, sayi(k.once), sayi(k.sonra), sayi(k.toplam)])} />
+
+          <IlkSonGecis d={d} sonuc={kSonuc} secili={secili} theme={theme} />
 
           {kSonuc.sureler.length > 1 && (
             <div style={{ marginTop: "12px" }}>
@@ -535,6 +537,50 @@ function OzelDuzenleyici({ theme, d, secili, kareler, seciliMi, onKare, form, on
         {kip === "akis" ? "Biçim iki kelimeye yayılsa da bulunur; eşleşme başladığı kelimede sayılır."
           : kip === "tam" ? "Yalnız bu biçimdeki kelimeler sayılır."
           : "Bu harfleri art arda içeren bütün kelimeler sayılır."}
+      </div>
+    </div>
+  )
+}
+
+/* İLK VE SON GEÇİŞ (20 Aralık 2026) — kelimenin ilk geçtiği, incelenen ve son geçtiği yer:
+   Kur'ân'ın başından kaçıncı âyet / kelime / harf olduğu ve geçtiği sûrenin Kur'ân içindeki
+   aralığı (kaçıncı âyetten kaçıncıya, kelime ve harf olarak) ile sûrenin kendi sayıları. */
+function IlkSonGecis({ d, sonuc, secili, theme }) {
+  const ac = theme.accent
+  const l = sonuc.yerler
+  if (!l.length) return null
+  const bu = sonuc.kendiJ ?? secili
+  const satirlar = [
+    { ad: "İlk geçiş", j: l[0] },
+    { ad: "İncelenen", j: bu },
+    { ad: "Son geçiş", j: l[l.length - 1] },
+  ]
+  const sayi = (n) => (n ?? 0).toLocaleString("tr-TR")
+  return (
+    <div style={{ marginTop: "12px" }}>
+      <div style={{ fontSize: "12px", color: theme.textSecondary, margin: "0 2px 6px" }}>İlk ve son geçtiği yer</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        {satirlar.map(({ ad, j }) => {
+          const k = konum(d, j), sk = sureKonumu(d, j)
+          const ayni = ad !== "İncelenen" && j === bu
+          return (
+            <div key={ad} style={{
+              border: `1px solid ${ad === "İncelenen" ? `${ac}55` : theme.border}`, borderRadius: "12px", padding: "9px 12px",
+              background: ad === "İncelenen" ? `${ac}0c` : theme.background, fontSize: "12px", lineHeight: 1.6, color: theme.textSecondary,
+            }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: "6px", flexWrap: "wrap" }}>
+                <span style={{ color: ac, fontWeight: 600 }}>{ad}</span>
+                <span style={{ color: theme.text }}>{sk.ad} {sk.no}:{d.ayet[j]} · {k.ayetKelime}. kelime</span>
+                {ayni && <span style={{ fontSize: "11px" }}>(incelenen geçiş)</span>}
+              </div>
+              <div>Kur'ân'ın başından: {sayi(k.ayet)}. âyet · {sayi(k.kelime)}. kelime · {sayi(k.harf)}. harf</div>
+              <div>
+                {sk.ad} sûresi ({sk.no}.): Kur'ân'ın {sayi(sk.ilk.ayet)}–{sayi(sk.son.ayet)}. âyetleri · {sayi(sk.ilk.kelime)}–{sayi(sk.son.kelime)}. kelimeleri · {sayi(sk.ilk.harf)}–{sayi(sk.son.harf)}. harfleri
+              </div>
+              <div style={{ fontSize: "11px", opacity: 0.9 }}>Sûrede {sayi(sk.sayi.ayet)} âyet, {sayi(sk.sayi.kelime)} kelime, {sayi(sk.sayi.harf)} harf var.</div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

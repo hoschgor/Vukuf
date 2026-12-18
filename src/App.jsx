@@ -8,7 +8,7 @@ import MushafYukleniyorRozeti from "./components/MushafYukleniyorRozeti"
 import GirisCercevesi from "./components/GirisCercevesi"
 import Kutuphane from "./pages/Kutuphane"
 import { useApp } from "./AppContext"
-import { swKaydet, swGuncelle } from "./data/cevrimdisi"
+import { swKaydet, swGuncelle, bekleyenSurum } from "./data/cevrimdisi"
 // Uygulama geneli oynatıcı (6 Ekim 2026): ses Kur'ân ekranından çıkınca da sürebilsin
 import { OynaticiSaglayici } from "./data/oynatici"
 import MiniOynatici from "./components/MiniOynatici"
@@ -174,6 +174,18 @@ export default function App() {
     if (!import.meta.env.PROD) return
     swKaydet((kayit) => setGuncellemeKaydi(kayit))
   }, [])
+  // Güncelle'ye basılınca yeni işçi etkinleşip sayfa yenilenene kadar birkaç saniye geçebiliyor;
+  // bu sırada düğme dönen işaretle "Güncelleniyor…" gösteriyor (donmuş gibi görünmesin)
+  const [guncelleniyor, setGuncelleniyor] = useState(false)
+  // Bekleyen sürümün damgası ve kısa sürüm notları (sw.js NOTLAR)
+  const [yeniSurum, setYeniSurum] = useState(null)
+  const [notlarAcik, setNotlarAcik] = useState(false)
+  useEffect(() => {
+    if (!guncellemeKaydi) { setYeniSurum(null); return }
+    let iptal = false
+    bekleyenSurum(guncellemeKaydi).then(s => { if (!iptal) setYeniSurum(s) })
+    return () => { iptal = true }
+  }, [guncellemeKaydi])
   useEffect(() => {
     if (!girisVar) return
     // 10 Ekim 2026: 2 → 3,2 sn (çerçeve, köşebentler ve dallar sırayla belirebilsin; 2 sn'de dallar tam oturmuyordu). Dokununca hemen geçilebilir.
@@ -255,37 +267,82 @@ export default function App() {
           Okuma ekranlarında da görünüyor (orada Navbar yok) ama ALTTA duruyor
           ki metnin üstünü kapatmasın. Kapatılabiliyor: kullanıcı şimdi
           istemiyorsa bir dahaki açılışta yine karşısına çıkar. */}
-      {guncellemeKaydi && (
-        <div style={{
+      {guncellemeKaydi && (() => {
+        const notlar = yeniSurum?.notlar || []
+        return (
+        <div role="status" aria-live="polite" style={{
           position: "fixed", left: "12px", right: "12px",
           bottom: "calc(12px + env(safe-area-inset-bottom))",
-          zIndex: 9000, display: "flex", alignItems: "center", gap: "10px",
-          padding: "11px 14px", borderRadius: "12px",
+          zIndex: 9000, padding: "11px 14px", borderRadius: "12px", overflow: "hidden",
           background: theme.surface, border: `1px solid ${theme.accent}`,
           boxShadow: "0 6px 24px rgba(0,0,0,0.22)",
           maxWidth: "520px", margin: "0 auto",
         }}>
-          <span style={{ flex: 1, minWidth: 0, fontSize: "13px", color: theme.text }}>
-            Yeni sürüm hazır.
-          </span>
-          <button
-            onClick={() => swGuncelle(guncellemeKaydi)}
-            style={{
-              padding: "7px 13px", borderRadius: "9px", border: "none",
-              background: theme.accent, color: "#fff",
-              fontSize: "13px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-            }}
-          >Güncelle</button>
-          <button
-            onClick={() => setGuncellemeKaydi(null)}
-            aria-label="Şimdilik kapat"
-            style={{
-              background: "none", border: "none", color: theme.textSecondary,
-              cursor: "pointer", fontSize: "13px", fontFamily: "inherit", padding: "4px",
-            }}
-          >Sonra</button>
+          <style>{`@keyframes vk-gnc-don { to { transform: rotate(360deg) } }
+@keyframes vk-gnc-serit { 0% { transform: translateX(-100%) } 100% { transform: translateX(250%) } }
+.vk-gnc-dugme { transition: transform .12s ease, filter .12s ease, opacity .2s ease }
+.vk-gnc-dugme:not(:disabled):active { transform: scale(.94); filter: brightness(.92) }
+@media (prefers-reduced-motion: reduce) { .vk-gnc-don, .vk-gnc-serit { animation: none !important } }`}</style>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: "13px", color: theme.text, lineHeight: 1.3 }}>
+              {guncelleniyor ? "Yeni sürüme geçiliyor…" : "Yeni sürüm hazır."}
+              {yeniSurum?.surum && (
+                <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary }}>{yeniSurum.surum}</span>
+              )}
+            </span>
+            {notlar.length > 0 && !guncelleniyor && (
+              <button onClick={() => setNotlarAcik(v => !v)} aria-expanded={notlarAcik}
+                style={{
+                  background: "none", border: "none", color: notlarAcik ? theme.accent : theme.textSecondary,
+                  cursor: "pointer", fontSize: "12px", fontFamily: "inherit", padding: "4px", whiteSpace: "nowrap",
+                }}>Neler yeni?</button>
+            )}
+            <button
+              className="vk-gnc-dugme"
+              disabled={guncelleniyor}
+              onClick={() => { setGuncelleniyor(true); swGuncelle(guncellemeKaydi) }}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: "6px",
+                padding: "7px 13px", borderRadius: "9px", border: "none",
+                background: theme.accent, color: "#fff", opacity: guncelleniyor ? 0.85 : 1,
+                fontSize: "13px", fontWeight: 600, fontFamily: "inherit", cursor: guncelleniyor ? "default" : "pointer",
+              }}
+            >
+              {guncelleniyor && (
+                <span aria-hidden="true" className="vk-gnc-don" style={{
+                  width: "12px", height: "12px", borderRadius: "50%", flexShrink: 0,
+                  border: "2px solid rgba(255,255,255,.45)", borderTopColor: "#fff",
+                  animation: "vk-gnc-don .7s linear infinite",
+                }} />
+              )}
+              {guncelleniyor ? "Güncelleniyor" : "Güncelle"}
+            </button>
+            {!guncelleniyor && (
+              <button
+                onClick={() => setGuncellemeKaydi(null)}
+                aria-label="Şimdilik kapat"
+                style={{
+                  background: "none", border: "none", color: theme.textSecondary,
+                  cursor: "pointer", fontSize: "13px", fontFamily: "inherit", padding: "4px",
+                }}
+              >Sonra</button>
+            )}
+          </div>
+          {/* Sürüm notları: yayında sw.js'ye yazılan kısa maddeler */}
+          {notlarAcik && notlar.length > 0 && !guncelleniyor && (
+            <ul style={{ margin: "8px 0 0", padding: "8px 0 0 18px", borderTop: `1px solid ${theme.border}`, fontSize: "12px", color: theme.text, lineHeight: 1.5 }}>
+              {notlar.map((n, i) => <li key={i}>{n}</li>)}
+            </ul>
+          )}
+          {/* Güncellenirken alt kenarda akan ince şerit */}
+          {guncelleniyor && (
+            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "3px", overflow: "hidden", background: `${theme.accent}22` }}>
+              <span className="vk-gnc-serit" style={{ position: "absolute", top: 0, bottom: 0, width: "40%", background: theme.accent, animation: "vk-gnc-serit 1.1s ease-in-out infinite" }} />
+            </span>
+          )}
         </div>
-      )}
+        )
+      })()}
 
       {!okumadaMiyiz && <Navbar />}
       {/* OYNATICI KÖKTE — KuranOkuma ve mini oynatıcı aynı oynatıcıyı paylaşır;

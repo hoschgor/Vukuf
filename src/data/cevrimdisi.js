@@ -55,14 +55,33 @@ export async function swKaydet(onGuncelleme) {
  *  `controllerchange` bir kez dinleniyor — iki kez yenilenmeyi önlemek için
  *  bayrak kullanılıyor (bilinen bir tuzak: bazı tarayıcılar olayı tekrarlıyor). */
 let yenileniyor = false
+const yenile = () => { if (yenileniyor) return; yenileniyor = true; window.location.reload() }
 export function swGuncelle(kayit) {
-  if (!kayit || !kayit.waiting) { window.location.reload(); return }
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (yenileniyor) return
-      yenileniyor = true
-      window.location.reload()
-  })
+  if (!kayit || !kayit.waiting) { yenile(); return }
+  navigator.serviceWorker.addEventListener("controllerchange", yenile)
   kayit.waiting.postMessage({ tip: "SKIP_WAITING" })
+  // Yeni işçinin etkinleşmesi (eski önbelleklerin silinmesi) uzun sürünce ya da
+  // controllerchange hiç gelmeyince düğme takılı kalıyordu: en geç 5 sn'de yenilenir
+  setTimeout(yenile, 5000)
+}
+
+/* Bekleyen (henüz etkin olmayan) sürümün damgası ve sürüm notları — "Yeni sürüm hazır"
+ *  çubuğunda gösteriliyor. sw.js'deki NOTLAR dizisinden gelir; eski işçide yoksa boş. */
+export function bekleyenSurum(kayit, zamanAsimi = 1500) {
+  return new Promise((coz) => {
+    const isci = kayit && kayit.waiting
+    if (!isci) { coz(null); return }
+    let bitti = false
+    const kanal = new MessageChannel()
+    kanal.port1.onmessage = (e) => {
+      if (bitti) return
+      bitti = true
+      const d = e.data || {}
+      coz({ surum: d.surum || null, notlar: Array.isArray(d.notlar) ? d.notlar.filter(Boolean).slice(0, 6) : [] })
+    }
+    setTimeout(() => { if (!bitti) { bitti = true; coz(null) } }, zamanAsimi)
+    try { isci.postMessage({ tip: "SURUM" }, [kanal.port2]) } catch { if (!bitti) { bitti = true; coz(null) } }
+  })
 }
 
 /* Çalışan servis işçisinin sürüm damgası. Panelde gösteriliyor ki "hangi kod

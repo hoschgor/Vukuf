@@ -2,7 +2,7 @@
    وَبِهِ نَسْتَعِينُ * */
 import { useRef, useState, useEffect, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft, Link2 } from "lucide-react"
+import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft, Link2, ScrollText } from "lucide-react"
 import { useApp, ozelMi } from "../AppContext"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import IosSwitch from "./IosSwitch"
@@ -13,6 +13,7 @@ import { HizbYildizi, KalemCizgisi } from "./HoverSus"
 const YardimPaneli = lazy(() => import("./YardimPaneli"))
 const BaglantiAc = lazy(() => import("./BaglantiAc"))
 const VeriAyarlari = lazy(() => import("./VeriAyarlari"))
+const SurumNotlari = lazy(() => import("./SurumNotlari"))
 import DugmeBoyutuAyari from "./DugmeBoyutuAyari"
 import { useHapOlcegi, useOlcekAyari } from "../data/arayuzOlcegi"
 import { saatSeridiOku, saatSeridiYaz } from "../data/saatSeridi"
@@ -129,7 +130,7 @@ export default function Navbar() {
     while (el && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement
     return el
   }
-  const BOLUM_SIRASI = ["tema", "gorunum", "kitaplik", "okumaModu", "gezinmeDugmeleri", "dugmeBoyutu", "gecmis", "veriler"]
+  const BOLUM_SIRASI = ["tema", "gorunum", "kitaplik", "okumaModu", "gezinmeDugmeleri", "dugmeBoyutu", "gecmis", "veriler", "surum"]
   const bolumAc = (id) => {
     if (acikBolum === id) {
       setAcikBolum(null)
@@ -709,6 +710,15 @@ export default function Navbar() {
             {...kapak("veriler")}
           >
             <Suspense fallback={null}><VeriAyarlari theme={theme} /></Suspense>
+          </Katlanir>
+
+          {/* ── SÜRÜM NOTLARI (20 Aralık 2026) — son sürümlerde yapılan değişiklikler ── */}
+          <Katlanir
+            theme={theme} ikon={ScrollText} baslik="Sürüm notları"
+            ozet="son değişiklikler"
+            {...kapak("surum")}
+          >
+            <Suspense fallback={null}><SurumNotlari theme={theme} /></Suspense>
           </Katlanir>
 
           </div>

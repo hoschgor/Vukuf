@@ -8,7 +8,7 @@ import MushafYukleniyorRozeti from "./components/MushafYukleniyorRozeti"
 import GirisCercevesi from "./components/GirisCercevesi"
 import Kutuphane from "./pages/Kutuphane"
 import { useApp } from "./AppContext"
-import { swKaydet, swGuncelle, bekleyenSurum, swSurum, birikenNotlar } from "./data/cevrimdisi"
+import { swKaydet, swGuncelle, bekleyenSurum, swSurum, birikenNotlar, surumAdi } from "./data/cevrimdisi"
 // Uygulama geneli oynatıcı (6 Ekim 2026): ses Kur'ân ekranından çıkınca da sürebilsin
 import { OynaticiSaglayici } from "./data/oynatici"
 import MiniOynatici from "./components/MiniOynatici"
@@ -274,9 +274,6 @@ export default function App() {
       {guncellemeKaydi && (() => {
         const gruplar = yeniSurum?.gruplar || []
         const notlar = gruplar.flatMap(g => g.notlar)
-        // "19-12-2026-3" → "19 Aralık 2026 · 3. yayın"
-        const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-        const surumAdi = (s) => { const m = /^(\d{2})-(\d{2})-(\d{4})-(\d+)$/.exec(s || ""); return m ? `${+m[1]} ${AYLAR[+m[2] - 1]} ${m[3]} · ${m[4]}. yayın` : s }
         return (
         <div role="status" aria-live="polite" style={{
           position: "fixed", left: "12px", right: "12px",

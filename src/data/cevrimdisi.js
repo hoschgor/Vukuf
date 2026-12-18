@@ -108,6 +108,36 @@ export function birikenNotlar(bekleyen, mevcut) {
   return l.length ? l : tek
 }
 
+/* "19-12-2026-3" → "19 Aralık 2026 · 3. yayın" */
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+export function surumAdi(s) {
+  const m = /^(\d{2})-(\d{2})-(\d{4})-(\d+)$/.exec(String(s || ""))
+  return m ? `${+m[1]} ${AYLAR[+m[2] - 1]} ${m[3]} · ${m[4]}. yayın` : (s || "")
+}
+
+/* Ayarlar → Sürüm notları (20 Aralık 2026): çalışan sürüm ve son sürümlerin notları.
+ *  Önce çalışan işçiye sorulur (internetsiz de çalışır); işçi yoksa (geliştirme ya da ilk
+ *  açılış) sw.js okunup GECMIS satırı çözülür. → { surum, gecmis: [{ surum, notlar }] } | null */
+export async function surumNotlari(zamanAsimi = 1500) {
+  const isciden = await new Promise((coz) => {
+    if (!destekVar() || !navigator.serviceWorker.controller) { coz(null); return }
+    let bitti = false
+    const kanal = new MessageChannel()
+    kanal.port1.onmessage = (e) => { if (!bitti) { bitti = true; coz(e.data || null) } }
+    setTimeout(() => { if (!bitti) { bitti = true; coz(null) } }, zamanAsimi)
+    try { navigator.serviceWorker.controller.postMessage({ tip: "SURUM" }, [kanal.port2]) } catch { if (!bitti) { bitti = true; coz(null) } }
+  })
+  if (isciden && Array.isArray(isciden.gecmis)) return { surum: isciden.surum || null, gecmis: isciden.gecmis }
+  try {
+    const metin = await (await fetch("/sw.js", { cache: "no-store" })).text()
+    const g = /^const GECMIS = (\[.*\])$/m.exec(metin)
+    const s = /const SURUM = "([^"]+)"/.exec(metin)
+    return { surum: (isciden && isciden.surum) || (s ? s[1] : null), gecmis: g ? JSON.parse(g[1]) : [] }
+  } catch {
+    return isciden ? { surum: isciden.surum || null, gecmis: [] } : null
+  }
+}
+
 /* Çalışan servis işçisinin sürüm damgası. Panelde gösteriliyor ki "hangi kod
  *  çalışıyor" sorusu tahminle değil bakarak cevaplansın. */
 export function swSurum(zamanAsimi = 1500) {

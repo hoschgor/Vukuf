@@ -89,8 +89,7 @@ export default function IndirilebilirOgeler({ theme, onDegis }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.55, margin: "0 2px" }}>
-        Eserlerin içinde kullanılan sesler bir kez indirilir, sonra internetsiz çalışır.
-        Kâri sesleri Sesler bölümünde.
+        Eserlerde sesli okumanın kullandığı sesler bir kez indirilir, sonra internetsiz çalışır.
       </div>
 
       {OGELER.map(o => {

@@ -76,7 +76,7 @@ function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
           }}>{ozet}</span>
         )}
       </span>
-      <ChevronRight size={16} aria-hidden="true" style={{ flexShrink: 0, color: theme.textSecondary, opacity: 0.7 }} />
+      <ChevronRight size={16} aria-hidden="true" className="vk-cok" data-acik="0" style={{ flexShrink: 0, color: theme.textSecondary, opacity: 0.7 }} />
       <SayfaKosesi renk={theme.accent} zemin={theme.background} />
     </button>
   )

@@ -125,7 +125,7 @@ import {
   Settings, Circle, Clock, ChevronsUp, ChevronsDown,
   ChevronLeft, Bookmark, BookOpen, Feather,
   Layers, Check, Shuffle, Mic, Repeat, Gem, UnfoldHorizontal, GripVertical, RotateCcw, Save, AlignLeft, AlignRight,
-  Camera, FoldHorizontal, ChevronUp, ImagePlay, Brain, History, Share2, Library, ListChecks, List,
+  Camera, FoldHorizontal, ChevronUp, ImagePlay, Brain, ScanSearch, History, Share2, Library, ListChecks, List,
 } from "lucide-react"
 // Paylaşma (18 Ekim 2026): âyet rozetine dokunarak paylaşma penceresi
 import PaylasimPenceresi, { PaylasimNotu } from "../components/PaylasimPenceresi"
@@ -353,6 +353,7 @@ const SADE_OGELERI = [
   { key: "gorsel",      label: "Görsel / Video" },
   { key: "paylas",      label: "Paylaş" },
   { key: "hifz",        label: "Hıfz Modu" },
+  { key: "inceleme",    label: "İnceleme" },          // 19 Aralık 2026
   { key: "sadeMod",     label: "Sade Mod Düğmesi" },   // 3 Kasım 2026
 ]
 
@@ -368,6 +369,7 @@ const SIRALANABILIR = [
   { key: "gorsel",      label: "Görsel / Video",     Ikon: ImagePlay, taraf: "sol" },
   { key: "paylas",      label: "Paylaş",             Ikon: Share2,    taraf: "sol" },
   { key: "hifz",        label: "Hıfz Modu",          Ikon: Brain,     taraf: "sol" },
+  { key: "inceleme",    label: "İnceleme",           Ikon: ScanSearch, taraf: "sol" },
   { key: "yaziTipi",    label: "Yazı Tipi",          Ikon: Feather,   taraf: "sol" },
   { key: "otoOynat",    label: "Otomatik Kaydırma",  Ikon: Play,      taraf: "sol" },
   { key: "sadeMod",     label: "Sade Mod",           Ikon: Circle,    taraf: "sag" },
@@ -1013,6 +1015,9 @@ export default function KuranOkuma({ kitap }) {
   // İNCELEME MODU (19 Aralık 2026): açıkken kelimeye dokunmak doğrudan İnceleme panelini açar
   const [incelemeModu, setIncelemeModu] = useState(() => { try { return localStorage.getItem("vukuf-inceleme-modu") === "1" } catch { return false } })
   const incelemeModuRef = useRef(incelemeModu); incelemeModuRef.current = incelemeModu
+  // Menüden başlatılan tek seferlik seçim: bir kelimeye ya da âyet numarasına dokunulması beklenir
+  const [incelemeSecim, setIncelemeSecim] = useState(false)
+  const incelemeSecimRef = useRef(false); incelemeSecimRef.current = incelemeSecim
   const incelemeModuYaz = (v) => { setIncelemeModu(v); try { localStorage.setItem("vukuf-inceleme-modu", v ? "1" : "0") } catch { /* yoksay */ } }
 
   // ── Sayfa navigasyonu
@@ -1475,6 +1480,7 @@ export default function KuranOkuma({ kitap }) {
   const [gorselGoster, setGorselGoster] = useState(() => localStorage.getItem("vukuf-btn-gorsel") !== "false") // âyet paylaşım görseli butonu
   const [paylasGoster, setPaylasGoster] = useState(() => localStorage.getItem("vukuf-btn-paylas") !== "false") // âyet bağlantısı paylaşma (18 Ekim 2026)
   const [hifzGoster, setHifzGoster] = useState(() => localStorage.getItem("vukuf-btn-hifz") !== "false")
+  const [incelemeGoster, setIncelemeGoster] = useState(() => localStorage.getItem("vukuf-btn-inceleme") !== "false")   // 19 Aralık 2026
   const [bilgiAcik, setBilgiAcik] = useState(false)
   // Buton sıralaması: alt bar flex olduğundan sıra CSS `order` ile veriliyor (JSX yeri değişmez).
   const [butonSirasi, setButonSirasi] = useState(() => {
@@ -1482,7 +1488,14 @@ export default function KuranOkuma({ kitap }) {
       const k = JSON.parse(localStorage.getItem("vukuf-buton-sirasi") || "null")
       if (Array.isArray(k)) {
         const temiz = k.filter(x => VARSAYILAN_SIRA.includes(x))
-        return [...temiz, ...VARSAYILAN_SIRA.filter(x => !temiz.includes(x))]   // yeni butonlar sona
+        // Yeni düğme varsayılan sıradaki komşusunun arkasına girer (ör. İnceleme → Hıfz'ın yanına)
+        for (const x of VARSAYILAN_SIRA) {
+          if (temiz.includes(x)) continue
+          const onceki = VARSAYILAN_SIRA[VARSAYILAN_SIRA.indexOf(x) - 1]
+          const yer = temiz.indexOf(onceki)
+          if (yer >= 0) temiz.splice(yer + 1, 0, x); else temiz.push(x)
+        }
+        return temiz
       }
     } catch {}
     return VARSAYILAN_SIRA
@@ -1680,7 +1693,8 @@ const maxWidth = useMemo(() =>
     localStorage.setItem("vukuf-btn-gorsel",   String(gorselGoster))
     localStorage.setItem("vukuf-btn-paylas",   String(paylasGoster))
     localStorage.setItem("vukuf-btn-hifz",     String(hifzGoster))
-  }, [sureGoster, sureBilgisiGoster, cuzBilgisiGoster, hizbBilgisiGoster, sayfaBilgisiGoster, sureMenuGoster, kayitGoster, sayfaGitGoster, sadeModGoster, temaGoster, yaziTipiGoster, otoOynatGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster])
+    localStorage.setItem("vukuf-btn-inceleme", String(incelemeGoster))
+  }, [sureGoster, sureBilgisiGoster, cuzBilgisiGoster, hizbBilgisiGoster, sayfaBilgisiGoster, sureMenuGoster, kayitGoster, sayfaGitGoster, sadeModGoster, temaGoster, yaziTipiGoster, otoOynatGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, incelemeGoster])
   useEffect(() => { try { localStorage.setItem("vukuf-kuran-sade-gizli", JSON.stringify(sadeGizli)) } catch {} }, [sadeGizli])
 
 
@@ -1886,6 +1900,7 @@ const gorunurOgeSayisi = useMemo(() => {
   if (gorselGoster && sadeGorunur("gorsel")) n++
   if (paylasGoster && sadeGorunur("paylas")) n++
   if (hifzGoster && sadeGorunur("hifz")) n++
+  if (incelemeGoster && sadeGorunur("inceleme")) n++
   if (yaziTipiGoster && sadeGorunur("yaziTipi")) n++
   if (otoOynatGoster && sadeGorunur("otoOynat")) n++
   if (sadeModGoster) n++
@@ -1894,7 +1909,7 @@ const gorunurOgeSayisi = useMemo(() => {
   if (sureBilgisiGoster && sadeGorunur("sureBilgisi")) n++
   if ((cuzBilgisiGoster && sadeGorunur("cuzBilgisi")) || (hizbBilgisiGoster && sadeGorunur("hizbBilgisi"))) n++
   return n
-}, [sureMenuGoster, kayitGoster, sayfaGitGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, yaziTipiGoster, otoOynatGoster,
+}, [sureMenuGoster, kayitGoster, sayfaGitGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, incelemeGoster, yaziTipiGoster, otoOynatGoster,
     sadeModGoster, temaGoster, sureGoster, sureBilgisiGoster, cuzBilgisiGoster, hizbBilgisiGoster,
     sadeMode, sadeGizli])
 const wrapAktif = isMobile && barUiOlcegi > 0.9 && gorunurOgeSayisi >= 5
@@ -1975,6 +1990,7 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
         && el?.closest?.("[data-kelime], [data-ayet]")) return true
       // İnceleme modunda kelimeye dokunuş paneli açar, menüyü açmaz
       if (incelemeModuRef.current && el?.closest?.("[data-kelime]")) return true
+      if (incelemeSecimRef.current && el?.closest?.("[data-kelime], [data-ayet]")) return true
       for (let n = el; n && n !== document.body; n = n.parentElement) {
         const cs = window.getComputedStyle(n)
         if (cs.position === "fixed" && cs.zIndex === "300") return true
@@ -1985,7 +2001,7 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
     acilinca: () => setPopup(null),
     // Tema / özel tema paneli BİLEREK yok: menü açık kalsın, yeni tema menüde de görülsün
     kapatanlar: [ayarlarAcik, aaAcik, sayfaGitAcik, menuAcik, kayitPaneliAcik,
-      donguAyarAcik, bilgiAcik, !!gorselVeri, kayitKonumModu, izlemeModu, gorselModu, paylasModu, hifzAcik, !!kelimeRenkSec],
+      donguAyarAcik, bilgiAcik, !!gorselVeri, kayitKonumModu, izlemeModu, gorselModu, paylasModu, hifzAcik, !!kelimeRenkSec, incelemeSecim],
   })
 
   // ════════════════════════════════════════════════════════════════
@@ -3403,7 +3419,7 @@ function donuseGit(i) {
     }
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
-    if (incelemeModuRef.current && kelime.id) { setInceleme(String(kelime.id)); return }
+    if ((incelemeSecimRef.current || incelemeModuRef.current) && kelime.id) { setIncelemeSecim(false); setInceleme(String(kelime.id)); return }
     if (dokunlaCalRef.current(sure, ayet?.no)) return
     /* HIFZ MODU: kelime anlamı yerine İPUCU. Perdeli kelimeye dokununca yalnız
        o kelime açılıyor; sınıf DOM'a doğrudan yazılıyor çünkü React durumunda
@@ -3878,6 +3894,7 @@ function donuseGit(i) {
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
     if (gorselModuRef.current) { gorselAcRef.current?.(sure, ayetNo); return }
+    if (incelemeSecimRef.current && sure && ayetNo) { setIncelemeSecim(false); setInceleme(`${sure.id}:${ayetNo}:1`); return }
     if (!paylasModuRef.current && dokunlaCalRef.current(sure, ayetNo)) return
     if (paylasModuRef.current) {
       setPaylasModu(false)
@@ -4747,6 +4764,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             <AyarToggle etiket="Görsel / Video" aktif={gorselGoster} onToggle={() => setGorselGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Paylaş" aktif={paylasGoster} onToggle={() => setPaylasGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Hıfz Modu" aktif={hifzGoster} onToggle={() => setHifzGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
+            <AyarToggle etiket="İnceleme" aktif={incelemeGoster} onToggle={() => setIncelemeGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Yazı Tipi"         aktif={yaziTipiGoster} onToggle={() => setYaziTipiGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Otomatik Oynatma"  aktif={otoOynatGoster} onToggle={() => setOtoOynatGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Sade Mod"      aktif={sadeModGoster}  onToggle={() => setSadeModGoster(v => !v)}  {...{theme, isMobile, barUiOlcegi}} />
@@ -4798,6 +4816,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       case "gorsel":      return gorselGoster && sadeGorunur("gorsel")
       case "paylas":      return paylasGoster && sadeGorunur("paylas")
       case "hifz":        return hifzGoster && sadeGorunur("hifz")
+      case "inceleme":    return incelemeGoster && sadeGorunur("inceleme")
       case "yaziTipi":    return yaziTipiGoster && sadeGorunur("yaziTipi")
       case "otoOynat":    return otoOynatGoster && sadeGorunur("otoOynat")
       case "sadeMod":     return !!sadeModGoster
@@ -4870,7 +4889,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
     }}
   >
       {/* Fareyle düğmelere gelince süs (yalnız fareli cihaz) */}
-      <SusDagitici renk={theme.accent} pay={3} />
+      <SusDagitici renk={theme.accent} pay={0} />
       {/* GERİ — KİTAPLIĞA. Burada `navigate(-1)` (tarayıcı geçmişi) vardı; simge
           artık "kitaplığa dön" dediği için hedef de kitaplık yapıldı. Geçmişe
           dönmek, aramadan ya da tefeülden gelindiğinde başka bir yere götürüyor
@@ -4970,6 +4989,18 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           title="Hıfz modu — seçtiğiniz kısım perdelenerek ezberlenebilir"
         >
           <Brain size={Math.round((isMobile ? 18 : 21) * barOlcegi)} />
+        </button>
+      )}
+
+      {/* İNCELEME (19 Aralık 2026) — dokununca kelime ya da âyet seçilmesi beklenir; seçilince panel açılır */}
+      {incelemeGoster && sadeGorunur("inceleme") && (
+        <button
+          onClick={() => { setPopup(null); setGorselModu(false); setPaylasModu(false); setIncelemeSecim(v => !v) }}
+          style={{ ...barButonStil(incelemeSecim || !!inceleme), flexShrink: 0, ...barOge("inceleme") }}
+          title="İnceleme — kelime ya da âyet seçerek kelime ve harf sayımı"
+          aria-pressed={incelemeSecim}
+        >
+          <ScanSearch size={Math.round((isMobile ? 18 : 21) * barOlcegi)} />
         </button>
       )}
 
@@ -5097,7 +5128,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
     <OrtaMenuCercevesi menu={ortaMenu} theme={theme} olcek={barUiOlcegi} etiket="Mushaf menüsü">
       {barEtiketle(Bar, new Map(Object.entries({
         geri: "Geri", sureMenu: "Fihrist", kayit: "Kayıt", sayfaGit: "Sayfa", tekrar: "Tekrar", bilgi: "İşaretler",
-        gorsel: "Görsel", paylas: "Paylaş", hifz: "Hıfz", yaziTipi: "Yazı",
+        gorsel: "Görsel", paylas: "Paylaş", hifz: "Hıfz", inceleme: "İncele", yaziTipi: "Yazı",
         // Kayarken düğme kaydırma menüsünü açar (16 Kasım 2026; mod menüdeki çarpıyla kapanır)
         otoOynat: otomatikKaydirma ? "Kaydırma" : "Kaydır",
         sadeMod: "Sade", tema: "Tema", ayarlar: "Ayarlar",
@@ -5356,7 +5387,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         <Mic size={15} style={{ color: theme.accent, flexShrink: 0 }} />
                         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: kariSecAcik ? theme.accent : undefined }}>{seciliKari?.label || "Kâri seç"}</span>
                       </span>
-                      <ChevronDown size={16} style={{ flexShrink: 0, transform: kariSecAcik ? "rotate(180deg)" : "none", transition: "transform .2s", color: kariSecAcik ? theme.accent : theme.textSecondary }} />
+                      <ChevronDown className="vk-cok" data-acik={kariSecAcik ? "1" : "0"} size={16} style={{ flexShrink: 0, transform: kariSecAcik ? "rotate(180deg)" : "none", transition: "transform .2s", color: kariSecAcik ? theme.accent : theme.textSecondary }} />
                     </button>
                     {kariSecAcik && (
                       <div style={{ position: "absolute", bottom: "calc(100% + 4px)", left: 0, right: 0, zIndex: 210,
@@ -5656,6 +5687,26 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           <span>Paylaşmak istediğiniz âyetin numarasına dokunabilirsiniz.</span>
           <button
             onClick={() => setPaylasModu(false)}
+            style={{ background: "transparent", border: "none", color: theme.textSecondary, cursor: "pointer", padding: "2px", display: "flex" }}
+            aria-label="Vazgeç"
+          ><X size={14} /></button>
+        </div>
+      )}
+      {incelemeSecim && (
+        <div style={{
+          position: "fixed",
+          top: barKonum === "ust" ? `${(barGorunur ? barYuksekligi : 0) + 12}px` : "auto",
+          bottom: barKonum === "ust" ? "auto" : `${altBarDolu + 12}px`,
+          left: "50%", transform: "translateX(-50%)",
+          background: theme.surface, border: `1px solid ${theme.accent}`, borderRadius: "12px",
+          padding: "10px 16px", fontSize: `${Math.round((isMobile ? 11 : 12) * barUiOlcegi)}px`, color: theme.text,
+          zIndex: 499, display: "flex", alignItems: "center", gap: "10px",
+          boxShadow: "0 4px 20px rgba(0,0,0,0.18)", maxWidth: "92vw",
+        }}>
+          <ScanSearch size={14} color={theme.accent} />
+          <span>İncelemek istediğiniz kelimeye ya da âyetin numarasına dokunabilirsiniz.</span>
+          <button
+            onClick={() => setIncelemeSecim(false)}
             style={{ background: "transparent", border: "none", color: theme.textSecondary, cursor: "pointer", padding: "2px", display: "flex" }}
             aria-label="Vazgeç"
           ><X size={14} /></button>
@@ -6475,7 +6526,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         sureTikla(sure, e)
                       }}
                       kayitKonumModu={kayitKonumModu}
-                      kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec || incelemeModu}
+                      kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec || incelemeModu || incelemeSecim}
                       seciliKelime={kelimeRenkSec ? null : seciliKelime}
                       mealAltinda={mealAltinda}
                       kelimeVeriSurum={kelimeVeriSurum}
@@ -6557,7 +6608,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         onAyetTikla={ayetTikla}
                         onSureTikla={(sure, e) => { if (kayitKonumModu) return; sureTikla(sure, e) }}
                         kayitKonumModu={kayitKonumModu}
-                        kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec || incelemeModu}
+                        kelimeEtkilesimli={kelimeDokunAcik || hifzAcik || !!kelimeRenkSec || incelemeModu || incelemeSecim}
                         seciliKelime={kelimeRenkSec ? null : seciliKelime}
                       mealAltinda={mealAltinda}
                       kelimeVeriSurum={kelimeVeriSurum}

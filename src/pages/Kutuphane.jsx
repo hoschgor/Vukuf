@@ -935,7 +935,7 @@ function SayacOk({ theme, acik, children }) {
   return (
     <span style={{ fontSize: "12px", color: acik ? theme.accent : theme.textSecondary, whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: "4px" }}>
       {children}
-      <ChevronDown size={15} style={{ transform: acik ? "rotate(180deg)" : "none", transition: "transform 0.25s", ...(acik ? { color: theme.accent } : null) }} />
+      <ChevronDown className="vk-cok" data-acik={acik ? "1" : "0"} size={15} style={{ transform: acik ? "rotate(180deg)" : "none", transition: "transform 0.25s", ...(acik ? { color: theme.accent } : null) }} />
     </span>
   )
 }
@@ -1832,7 +1832,7 @@ function SortableAlimRafi({ alim, duzenlemeMode, theme, sensors, kitapSiralama, 
                       <span>{alt.baslik.toLocaleUpperCase('tr-TR')}</span>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: altGorunur ? theme.accent : theme.textSecondary, fontWeight: 400, letterSpacing: 0 }}>
                         {filtrelenmisKitaplar.length}
-                        <ChevronDown size={14} style={{ transform: altGorunur ? "rotate(180deg)" : "none", transition: "transform 0.2s", ...(altGorunur ? { color: theme.accent } : null) }} />
+                        <ChevronDown className="vk-cok" data-acik={altGorunur ? "1" : "0"} size={14} style={{ transform: altGorunur ? "rotate(180deg)" : "none", transition: "transform 0.2s", ...(altGorunur ? { color: theme.accent } : null) }} />
                       </span>
                     </button>
                     {altGorunur && (<>
@@ -3248,7 +3248,7 @@ export default function Kutuphane() {
           <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <button onClick={handleGenelAramaClick} style={btnStil(genelAramaAcik)}>
               <Search size={15} />
-              <HizbYildizi renk={theme.accent} pay={6} />
+              <HizbYildizi renk={theme.accent} pay={2} />
             </button>
             {/* Tüm rafları aç / kapat — arama düğmesinin yanında, sade simge */}
             {gorunenIdler.length > 1 && (
@@ -3257,7 +3257,7 @@ export default function Kutuphane() {
                 aria-label={hepsiAcik ? "Tüm rafları kapat" : "Tüm rafları aç"}
                 style={{ ...btnStil(false), background: "transparent", color: theme.textSecondary }}>
                 {hepsiAcik ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
-                <HizbYildizi renk={theme.accent} pay={6} />
+                <HizbYildizi renk={theme.accent} pay={2} />
               </button>
             )}
 
@@ -3273,7 +3273,7 @@ export default function Kutuphane() {
                 color: duzenlemeMode ? theme.accent : theme.textSecondary,
               }}>
               {duzenlemeMode ? <Check size={17} /> : <Pencil size={16} />}
-              <HizbYildizi renk={theme.accent} pay={6} />
+              <HizbYildizi renk={theme.accent} pay={2} />
             </button>
           </div>
         </div>

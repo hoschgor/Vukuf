@@ -200,12 +200,13 @@ const KONULAR = [
     bolum: "kuran", ikon: ScanSearch, baslik: "İnceleme: kelime ve harf sayımı",
     ozet: "Bir kelimenin ya da harfin kaç kez geçtiğini görmek.",
     metin: [
-      "Âyet numarasına dokunulunca açılan pencerede (kelime meali açıksa kelime penceresinde de) \"İncele\" düğmesi vardır. İnceleme panelinin üstünde âyetin kelimeleri durur; dokunulan kelime incelenir.",
+      "Menüdeki (barda) \"İncele\" düğmesine dokunulduktan sonra bir kelimeye ya da âyet numarasına dokunulur; inceleme paneli o kelimeyle ya da âyetle açılır. Âyet numarasına dokunulunca açılan pencerede (kelime meali açıksa kelime penceresinde de) aynı düğme vardır. Düğme Ayarlar → Menü butonlarından gizlenebilir.",
+      "Panelin üstünde âyetin kelimeleri durur; dokunulan kelime incelenir. Uzun âyetlerde kelimeler tek satırda kaydırılır, yanlardaki oklarla kelime kelime ilerlenebilir; \"Tüm kelimeler\" ile hepsi bir arada görülebilir.",
       "Kelime sayımında kelime harekeli, harekesiz, geniş (ى/ي, ؤ/و, ئ/ي, ة/ه aynı sayılır) ya da başka kelimelerin içinde geçen biçimiyle aranır. Âyet, sayfa, sûre, cüz ve Kur'ân için o yerden önce ve sonra kaç kez geçtiği, bu geçişin kaçıncı olduğu ve en çok geçtiği sûreler gösterilir.",
       "Harf sayımında kelimenin harflerinden ya da bütün harflerden biri seçilir; aynı kapsamlarda bu kelimeden önce, bu kelimede ve sonra kaç kez geçtiği ile âyetin, sayfanın, sûrenin ve cüzün kelime ve harf sayıları görünür. Hemzeli biçimler istenirse ana harfe katılır.",
       "İnceleme modu açıkken mushafta bir kelimeye dokunmak paneli doğrudan o kelimeyle açar. Sayım Diyanet mushaf yazımına göredir; küçük elif ve vakıf işaretleri harf sayılmaz.",
     ],
-    nerede: "Kur'ân-ı Kerîm → âyet numarası → İncele",
+    nerede: "Kur'ân-ı Kerîm → menü → İncele",
     anahtar: "inceleme sayım say kelime harf kaç kez geçiyor istatistik hesap sûre cüz sayfa harekeli harekesiz",
   },
   {

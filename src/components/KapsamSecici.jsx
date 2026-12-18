@@ -39,7 +39,7 @@ function Dropdown({ theme, label, value, options, onSelect, placeholder, disable
           cursor: disabled ? "not-allowed" : "pointer", fontSize: "14px", fontFamily: "inherit", opacity: disabled ? 0.55 : 1,
         }}>
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: acik ? theme.accent : undefined }}>{secili ? secili.ad : placeholder}</span>
-        <ChevronDown size={16} style={{ flexShrink: 0, transform: acik ? "rotate(180deg)" : "none", transition: "transform .2s", ...(acik ? { color: theme.accent } : null) }} />
+        <ChevronDown className="vk-cok" data-acik={acik ? "1" : "0"} size={16} style={{ flexShrink: 0, transform: acik ? "rotate(180deg)" : "none", transition: "transform .2s", ...(acik ? { color: theme.accent } : null) }} />
       </button>
       {acik && !disabled && (
         <>

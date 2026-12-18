@@ -232,3 +232,14 @@ input {
   font-family: inherit;
 }
 
+
+/* ÇEKMECE OKLARI (19 Aralık 2026) — fareli cihazda kapalı çekmecenin oku gizli; açılabilir
+   olduğu satırın üzerine gelince hafif aydınlanmasından anlaşılıyor. Açık çekmecenin oku
+   (durumu ve kapatma yerini gösterdiği için) görünür kalıyor. Dokunmatikte değişiklik yok. */
+@media (hover: hover) and (pointer: fine) {
+  .vk-cok[data-acik="0"] { visibility: hidden; }
+  :is(button, [role="button"]):has(.vk-cok) { transition: box-shadow .18s ease; }
+  :is(button, [role="button"]):has(.vk-cok):hover {
+    box-shadow: inset 0 0 0 999px color-mix(in srgb, currentColor 6%, transparent) !important;
+  }
+}

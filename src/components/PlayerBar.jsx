@@ -447,7 +447,7 @@ export default function PlayerBar({
       maxWidth: "100%",
       boxSizing: "border-box",
     }}>
-      <SusDagitici renk={theme.accent} pay={3} />
+      <SusDagitici renk={theme.accent} pay={0} />
       {gorunum.zemin < 1 && (
         <style>{`
           .vk-pb-saydam .vk-pb-grup { isolation: isolate; }

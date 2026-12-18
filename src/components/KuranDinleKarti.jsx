@@ -395,9 +395,10 @@ const BOLUM_CSS = `.vk-kd-bolum { -webkit-touch-callout: none; -webkit-user-sele
 .vk-kd-bolum > :last-child { margin-bottom: 0 !important }
 .vk-kd-kutu[data-acik="0"] .vk-kd-yan { display: none !important }
 .vk-kd-kutu[data-acik="0"] .vk-kd-ok { display: none !important }
+/* Fareli cihazda kapalı kutunun oku yerine kutu aydınlanır (19 Aralık 2026) — ok gereksiz kalıyordu */
 @media (hover: hover) and (pointer: fine) {
-  .vk-kd-kutu[data-acik="0"] .vk-kd-ok { display: flex !important; opacity: 0; transition: opacity .15s }
-  .vk-kd-kutu[data-acik="0"]:hover .vk-kd-ok { opacity: 1 }
+  .vk-kd-kutu[data-acik="0"] { transition: box-shadow .18s ease }
+  .vk-kd-kutu[data-acik="0"]:hover { box-shadow: inset 0 0 0 999px color-mix(in srgb, currentColor 6%, transparent) !important }
 }
 .vk-kd-ipucu .vk-kd-alt { animation: vk-kd-alt-gor 4s ease-out forwards }
 .vk-kd-ipucu .vk-kd-alt-ic { position: relative; animation: vk-kd-alt-gir 4s ease-out forwards }
@@ -969,7 +970,7 @@ export default function KuranDinleKarti({ theme }) {
           <button onClick={() => (sonSecim ? setSonSecim(null) : saklaIste(son, setSonSecim))} aria-label="Sakla" title="Sakla"
             style={{ width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent", color: sonSecim ? ac : theme.textSecondary }}>
             <Bookmark size={15} fill={sonSecim ? ac : "none"} />
-            <HizbYildizi renk={ac} pay={4} />
+            <HizbYildizi renk={ac} pay={1} />
           </button>
           <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}<DalSarma renk={ac} pay={4} sure={700} /></button>
         </div>

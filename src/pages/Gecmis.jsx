@@ -795,7 +795,7 @@ export default function Gecmis() {
                   border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
                   fontSize: "11.5px", fontWeight: 600, color: ac,
                 }}>
-                  <ChevronDown size={13} style={{ transform: hepsiAcik ? "rotate(180deg)" : "none", transition: "transform .2s", ...(hepsiAcik ? { color: ac } : null) }} />
+                  <ChevronDown className="vk-cok" data-acik={hepsiAcik ? "1" : "0"} size={13} style={{ transform: hepsiAcik ? "rotate(180deg)" : "none", transition: "transform .2s", ...(hepsiAcik ? { color: ac } : null) }} />
                   {hepsiAcik ? "Tümünü kapat" : "Tümünü aç"}
                 </button>
               </div>
@@ -842,7 +842,7 @@ export default function Gecmis() {
                   <span style={{ flexShrink: 0, fontSize: "10.5px", fontWeight: 700, color: "#fff", background: ac, borderRadius: "999px", padding: "1px 7px" }}>{seciliSay}</span>
                 )}
                 <span style={{ flexShrink: 0, fontSize: "11px", color: theme.textSecondary, fontVariantNumeric: "tabular-nums" }}>{g.kayitlar.length}</span>
-                <ChevronDown size={16} color={ac} style={{ flexShrink: 0, transition: "transform .2s ease", transform: gunAcikDurum ? "rotate(180deg)" : "none" }} />
+                <ChevronDown className="vk-cok" data-acik={gunAcikDurum ? "1" : "0"} size={16} color={ac} style={{ flexShrink: 0, transition: "transform .2s ease", transform: gunAcikDurum ? "rotate(180deg)" : "none" }} />
               </button>
               {gunAcikDurum && (
               /* İÇERİK: sayfa tonunda panel; kayıtlar ayrı küçük kartlar, solda zaman çizgisi */

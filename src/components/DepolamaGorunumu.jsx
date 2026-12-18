@@ -158,7 +158,7 @@ export default function DepolamaGorunumu({ theme, tazele = 0, kalici, onKaliciYa
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", fontWeight: 600, color: kisiselAcik ? theme.accent : theme.text }}>
                   {b.ad}
-                  {acilir && <ChevronDown size={13} style={{ color: kisiselAcik ? theme.accent : theme.textSecondary, transform: kisiselAcik ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />}
+                  {acilir && <ChevronDown className="vk-cok" data-acik={kisiselAcik ? "1" : "0"} size={13} style={{ color: kisiselAcik ? theme.accent : theme.textSecondary, transform: kisiselAcik ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />}
                 </span>
                 <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35, marginTop: "1px" }}>
                   {b.aciklama}{b.adet ? ` · ${b.adet} dosya` : ""}

@@ -27,7 +27,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useState, useEffect, useRef, useMemo } from "react"
-import { Download, Upload, Copy, Check, AlertTriangle, Trash2, FileText, X, HardDrive, Wifi, Loader, CloudOff, BookOpen, Search, Music, RotateCw, PackageOpen } from "lucide-react"
+import { Download, Upload, Copy, Check, AlertTriangle, Trash2, FileText, X, HardDrive, Wifi, Loader, CloudOff, BookOpen, Search, Music, RotateCw, PackageOpen, AudioLines } from "lucide-react"
 import Katlanir from "./Katlanir"
 import IndirilebilirOgeler from "./IndirilebilirOgeler"
 import { destekVar, swSurum, onbellekDokumu, onbellegiTemizle, kabukDurumu, onYukle } from "../data/cevrimdisi"
@@ -349,6 +349,13 @@ export default function VeriAyarlari({ theme }) {
     acik: acikBolum === id,
     onAc: () => setAcikBolum(x => (x === id ? null : id)),
   })
+  // İndirilebilir öğeler'in iç bölümleri (okuma sesleri · kitaplar · kâri sesleri)
+  const [ogeBolum, setOgeBolum] = useState(null)
+  const altKapak = (id) => ({
+    acik: ogeBolum === id,
+    onAc: () => setOgeBolum(x => (x === id ? null : id)),
+  })
+  const seslerAcik = acikBolum === "ogeler" && ogeBolum === "sesler"
 
   const [tazele, setTazele] = useState(0)
   const kutular = useMemo(() => envanter(), [tazele])
@@ -609,18 +616,18 @@ export default function VeriAyarlari({ theme }) {
 
   // Mushaf 5 MB — YALNIZ bölüm açıldığında çekiliyor.
   useEffect(() => {
-    if (acikBolum !== "sesler" || mushaf) return
+    if (!seslerAcik || mushaf) return
     let iptal = false
     mushafYukle().then(d => { if (!iptal) setMushaf(d) }).catch(() => {})
     return () => { iptal = true }
-  }, [acikBolum, mushaf])
+  }, [seslerAcik, mushaf])
 
   useEffect(() => {
-    if (acikBolum !== "sesler") return
+    if (!seslerAcik) return
     let iptal = false
     sesAnahtarlari().then(x => { if (!iptal) setSesVarlar(x) })
     return () => { iptal = true }
-  }, [acikBolum, tazele, olcumTik])
+  }, [seslerAcik, tazele, olcumTik])
 
   const sureler = useMemo(() => (mushaf ? sureListesi(mushaf) : []), [mushaf])
   const cuzler = useMemo(() => (mushaf ? cuzListesi(mushaf) : []), [mushaf])
@@ -1008,386 +1015,398 @@ export default function VeriAyarlari({ theme }) {
         )}
       </Katlanir>
 
-      {/* ── KİTAPLARI İNDİR ───────────────────────────────────────────────
-          "Kullanıldıkça sakla" günlük kullanımda yeterli ama yolculuk/cami gibi
-          önceden hazırlık gereken durumlarda yetmiyor.
-          Kitap listesi KATALOGDAN (kitaplar.js) türetiliyor — yeni eser
-          eklendiğinde burada hiçbir şey değişmiyor. */}
+
+      {/* ── İNDİRİLEBİLİR ÖĞELER — eser içi sesler (Antalia, Kerîm); kâri sesleri aşağıda ── */}
       <Katlanir
-        theme={theme} ikon={BookOpen} baslik="Kitapları indir"
-        ozet={durum ? `${durum.hazir}/${sayilan.length} · ≈${boyutMetni(durum.bayt)}` : null}
-        {...kapak("indir")}
+        theme={theme} ikon={PackageOpen} baslik="İndirilebilir öğeler"
+        ozet={durum ? `${durum.hazir}/${sayilan.length} kitap · sesler` : "kitaplar · sesler"}
+        {...kapak("ogeler")}
       >
-        <div style={{
-          padding: "10px 12px", borderRadius: "10px",
-          border: `1px solid ${theme.border}`, background: theme.background,
-          fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6,
-        }}>
-          İndirilenler internetsiz açılır. Boyutlar aktarım boyutudur (≈);
-          cihazda kapladığı gerçek yer Depolama bölümünde.
-          {durum && (
-            <div style={{ marginTop: "6px", color: theme.text }}>
-              <b>{durum.hazir}</b> / {sayilan.length} dosya hazır ·{" "}
-              <b>≈{boyutMetni(durum.bayt)}</b>
-            </div>
-          )}
-        </div>
+        {/* İndirilen her şey tek yerde (19 Aralık 2026): okuma sesleri, kitaplar, kâri sesleri — iç akordiyon;
+            soldaki ince çizgi iç bölüm olduğunu belli etsin */}
+        <div style={{ marginLeft: "6px", paddingLeft: "10px", borderLeft: `1px solid ${theme.accent}40` }}>
+        <Katlanir
+          theme={theme} ikon={AudioLines} baslik="Okuma sesleri"
+          ozet="Antalia · Kerîm"
+          {...altKapak("vukuf")}
+        >
+          <IndirilebilirOgeler theme={theme} onDegis={() => setTazele(t => t + 1)} />
+        </Katlanir>
 
-        {indirme ? (
-          <div style={{ marginTop: "10px" }}>
-            <div style={{ height: "8px", borderRadius: "4px", overflow: "hidden", background: `${theme.accent}20` }}>
-              <div style={{
-                height: "100%", background: theme.accent, borderRadius: "4px",
-                width: `${Math.round(((indirme.tamam + indirme.hata) / Math.max(1, indirme.toplam)) * 100)}%`,
-                transition: "width 0.2s ease",
-              }} />
-            </div>
-            <div style={{ fontSize: "12px", color: theme.textSecondary, marginTop: "6px" }}>
-              {indirme.ad} · {indirme.tamam + indirme.hata} / {indirme.toplam}
-              {indirme.hata > 0 && ` (${indirme.hata} bulunamadı)`}
-            </div>
-            <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "4px", lineHeight: 1.5 }}>
-              İndirme arka planda sürüyor; bu paneli kapatabilirsiniz.
-            </div>
+        {/* ── KİTAPLARI İNDİR ───────────────────────────────────────────────
+            "Kullanıldıkça sakla" günlük kullanımda yeterli ama yolculuk/cami gibi
+            önceden hazırlık gereken durumlarda yetmiyor.
+            Kitap listesi KATALOGDAN (kitaplar.js) türetiliyor — yeni eser
+            eklendiğinde burada hiçbir şey değişmiyor. */}
+        <Katlanir
+          theme={theme} ikon={BookOpen} baslik="Kitaplar"
+          ozet={durum ? `${durum.hazir}/${sayilan.length} · ≈${boyutMetni(durum.bayt)}` : null}
+          {...altKapak("indir")}
+        >
+          <div style={{
+            padding: "10px 12px", borderRadius: "10px",
+            border: `1px solid ${theme.border}`, background: theme.background,
+            fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6,
+          }}>
+            İndirilenler internetsiz açılır. Boyutlar aktarım boyutudur (≈);
+            cihazda kapladığı gerçek yer Depolama bölümünde.
+            {durum && (
+              <div style={{ marginTop: "6px", color: theme.text }}>
+                <b>{durum.hazir}</b> / {sayilan.length} dosya hazır ·{" "}
+                <b>≈{boyutMetni(durum.bayt)}</b>
+              </div>
+            )}
           </div>
-        ) : (
-          <>
-            <button
-              onClick={() => indirBasla(adresler, "Tümü", !!(durum && durum.hazir >= sayilan.length))}
-              disabled={!cevrimdisi?.destek}
-              style={{
-                width: "100%", marginTop: "10px",
-                display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
-                padding: "11px 12px", borderRadius: "10px", border: "none",
-                background: cevrimdisi?.destek ? theme.accent : theme.border,
-                color: cevrimdisi?.destek ? "#fff" : theme.textSecondary,
-                fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
-                cursor: cevrimdisi?.destek ? "pointer" : "default",
-              }}
-            >
-              <Download size={15} />
-              {durum && durum.hazir >= sayilan.length ? "Yeniden indir" : "Hepsini indir"}
-            </button>
 
-            {/* ── KİTAP SEÇ ───────────────────────────────────────────────
-                Varsayılan KAPALI: 60'tan fazla satır paneli boğuyordu.
-                Ayrı bir "raf/âlim seçici" kutusu YAPILMADI — arama zaten kitap
-                adı, yazar, âlim ve kısım adında birden eşleşiyor, yani
-                "Bediüzzaman" yazmak o âlimin eserlerini süzüyor. Tek kutu,
-                iki işi birden görüyor ve panel sade kalıyor. */}
-            <button
-              onClick={() => setListeAcik(v => !v)}
-              style={{
-                width: "100%", marginTop: "8px", padding: "9px 12px",
-                display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-                borderRadius: "10px", background: "transparent",
-                border: `1px solid ${theme.border}`, color: theme.textSecondary,
-                fontSize: "12px", fontFamily: "inherit", cursor: "pointer",
-              }}
-            >
-              {listeAcik ? "Listeyi kapat" : `Kitap seç (${kitapSayisi})`}
-            </button>
-
-            {listeAcik && (
-              <>
+          {indirme ? (
+            <div style={{ marginTop: "10px" }}>
+              <div style={{ height: "8px", borderRadius: "4px", overflow: "hidden", background: `${theme.accent}20` }}>
                 <div style={{
-                  display: "flex", alignItems: "center", gap: "8px",
-                  marginTop: "8px", padding: "8px 11px", borderRadius: "10px",
+                  height: "100%", background: theme.accent, borderRadius: "4px",
+                  width: `${Math.round(((indirme.tamam + indirme.hata) / Math.max(1, indirme.toplam)) * 100)}%`,
+                  transition: "width 0.2s ease",
+                }} />
+              </div>
+              <div style={{ fontSize: "12px", color: theme.textSecondary, marginTop: "6px" }}>
+                {indirme.ad} · {indirme.tamam + indirme.hata} / {indirme.toplam}
+                {indirme.hata > 0 && ` (${indirme.hata} bulunamadı)`}
+              </div>
+              <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "4px", lineHeight: 1.5 }}>
+                İndirme arka planda sürüyor; bu paneli kapatabilirsiniz.
+              </div>
+            </div>
+          ) : (
+            <>
+              <button
+                onClick={() => indirBasla(adresler, "Tümü", !!(durum && durum.hazir >= sayilan.length))}
+                disabled={!cevrimdisi?.destek}
+                style={{
+                  width: "100%", marginTop: "10px",
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
+                  padding: "11px 12px", borderRadius: "10px", border: "none",
+                  background: cevrimdisi?.destek ? theme.accent : theme.border,
+                  color: cevrimdisi?.destek ? "#fff" : theme.textSecondary,
+                  fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
+                  cursor: cevrimdisi?.destek ? "pointer" : "default",
+                }}
+              >
+                <Download size={15} />
+                {durum && durum.hazir >= sayilan.length ? "Yeniden indir" : "Hepsini indir"}
+              </button>
+
+              {/* ── KİTAP SEÇ ───────────────────────────────────────────────
+                  Varsayılan KAPALI: 60'tan fazla satır paneli boğuyordu.
+                  Ayrı bir "raf/âlim seçici" kutusu YAPILMADI — arama zaten kitap
+                  adı, yazar, âlim ve kısım adında birden eşleşiyor, yani
+                  "Bediüzzaman" yazmak o âlimin eserlerini süzüyor. Tek kutu,
+                  iki işi birden görüyor ve panel sade kalıyor. */}
+              <button
+                onClick={() => setListeAcik(v => !v)}
+                style={{
+                  width: "100%", marginTop: "8px", padding: "9px 12px",
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
+                  borderRadius: "10px", background: "transparent",
+                  border: `1px solid ${theme.border}`, color: theme.textSecondary,
+                  fontSize: "12px", fontFamily: "inherit", cursor: "pointer",
+                }}
+              >
+                {listeAcik ? "Listeyi kapat" : `Kitap seç (${kitapSayisi})`}
+              </button>
+
+              {listeAcik && (
+                <>
+                  <div style={{
+                    display: "flex", alignItems: "center", gap: "8px",
+                    marginTop: "8px", padding: "8px 11px", borderRadius: "10px",
+                    border: `1px solid ${theme.border}`, background: theme.background,
+                  }}>
+                    <Search size={14} color={theme.accent} style={{ flexShrink: 0 }} />
+                    <input
+                      value={arama}
+                      onChange={e => setArama(e.target.value)}
+                      placeholder="Kitap, yazar, âlim ya da raf…"
+                      style={{
+                        flex: 1, minWidth: 0, border: "none", outline: "none",
+                        background: "transparent", color: theme.text,
+                        fontSize: "13px", fontFamily: "inherit",
+                      }}
+                    />
+                    {arama && (
+                      <button onClick={() => setArama("")} aria-label="Temizle"
+                        style={{ background: "none", border: "none", color: theme.textSecondary, cursor: "pointer", display: "flex", padding: "2px" }}>
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Süzülmüş kümeyi topluca indirme — asıl kolaylık burada:
+                      "Bediüzzaman" yaz, tek dokunuşla o külliyatı indir. */}
+                  {(() => {
+                    const eksik = gorunen.filter(k => !(durum?.kitapDurum?.get(k.id)?.hazir))
+                    if (!arama.trim() || eksik.length === 0) return null
+                    // Yalnız EKSİK dosyalar isteniyor; kısmen inmiş kitabın metni yeniden çekilmesin.
+                    const hedef = eksik.flatMap(k => durum?.kitapDurum?.get(k.id)?.eksik || k.adresler)
+                    return (
+                      <button
+                        onClick={() => indirBasla(hedef, `${eksik.length} eser`)}
+                        disabled={!cevrimdisi?.destek || Boolean(indirme)}
+                        style={{
+                          width: "100%", marginTop: "8px", padding: "10px 12px",
+                          display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
+                          borderRadius: "10px", border: `1px solid ${theme.accent}`,
+                          background: `${theme.accent}12`, color: theme.accent,
+                          fontSize: "13px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
+                        }}
+                      >
+                        <Download size={14} /> Görünen {eksik.length} eseri indir
+                      </button>
+                    )
+                  })()}
+
+                  {/* İÇ LİSTE — KAYDIRMA ZİNCİRİ AÇIK. Eskiden `overscrollBehavior:
+                      "contain"` vardı: parmak listenin üstündeyken liste sonuna
+                      gelince kaydırma dış panele GEÇMİYORDU; açık bir bölümde bu
+                      liste panelin büyük kısmını kapladığı için panel "kaymıyor"
+                      gibi hissettiriyordu . Yükseklik de ekran
+                      boyuna bağlandı ki panelde tutulacak boş yer kalsın. */}
+                  <div style={{
+                    marginTop: "8px", maxHeight: "min(300px, 38vh)", overflowY: "auto",
+                    border: `1px solid ${theme.border}`, borderRadius: "10px",
+                  }}>
+                    {gorunen.length === 0 && (
+                      <div style={{ padding: "14px", fontSize: "12px", color: theme.textSecondary, textAlign: "center" }}>
+                        Eşleşme yok.
+                      </div>
+                    )}
+                    {gorunen.map((kt, i) => {
+                      const d = durum?.kitapDurum?.get(kt.id)
+                      const hazirMi = Boolean(d && d.hazir)
+                      const kismen = Boolean(d && d.kismen)
+                      // Kısmen inmiş satırda hangi dosyanın eksik olduğu ADIYLA yazılıyor —
+                      // "117/118"in hangi satırdan geldiği ilk bakışta görülsün.
+                      const eksikYazi = kismen
+                        ? (d.eksik.length <= 2
+                            ? d.eksik.map(dosyaEtiketi).join(", ")
+                            : `${d.eksik.length} dosya`) + " eksik"
+                        : ""
+                      return (
+                        <div key={kt.id} style={{
+                          display: "flex", alignItems: "center", gap: "10px",
+                          padding: "9px 11px",
+                          borderTop: i === 0 ? "none" : `1px solid ${theme.border}`,
+                        }}>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{
+                              display: "block", fontSize: "13px", color: theme.text,
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            }}>{kt.ad}</span>
+                            <span style={{
+                              display: "block", fontSize: "11px", color: theme.textSecondary,
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            }}>
+                              {kismen
+                                ? <span style={{ color: "#c0392b" }}>{eksikYazi}</span>
+                                : [kt.yazar, hazirMi && d.bayt ? `≈${boyutMetni(d.bayt)}` : ""].filter(Boolean).join(" · ")}
+                            </span>
+                          </span>
+                          {hazirMi ? (
+                            <span style={{
+                              flexShrink: 0, display: "flex", alignItems: "center", gap: "4px",
+                              fontSize: "11px", color: theme.accent,
+                            }}><Check size={13} /> hazır</span>
+                          ) : kismen ? (
+                            <button
+                              onClick={() => indirBasla(d.eksik, kt.ad)}
+                              disabled={!cevrimdisi?.destek || Boolean(indirme)}
+                              style={{
+                                flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
+                                padding: "6px 10px", borderRadius: "8px",
+                                background: `${theme.accent}14`, border: `1px solid ${theme.accent}`,
+                                color: theme.accent, fontSize: "11px", fontWeight: 600,
+                                fontFamily: "inherit", cursor: "pointer",
+                              }}
+                            ><Download size={12} /> tamamla</button>
+                          ) : (
+                            <button
+                              onClick={() => indirBasla(kt.adresler, kt.ad)}
+                              disabled={!cevrimdisi?.destek || Boolean(indirme)}
+                              style={{
+                                flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
+                                padding: "6px 10px", borderRadius: "8px",
+                                background: "transparent", border: `1px solid ${theme.accent}`,
+                                color: theme.accent, fontSize: "11px", fontWeight: 600,
+                                fontFamily: "inherit", cursor: "pointer",
+                              }}
+                            ><Download size={12} /> indir</button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </Katlanir>
+
+        {/* ── SESLER ────────────────────────────────────────────────────────
+            Kâri sesleri DIŞ KAYNAKTAN geliyor ve kâriden kâriye bitrate değişiyor
+            (her kâride 64 kbps yok). Bu yüzden hiçbir boyut varsayılmıyor:
+            seçilen kâriden 20 âyet ÖRNEKLENİP bayt/kelime oranı çıkarılıyor ve
+            her cüz/sûre kendi KELİME sayısıyla çarpılıyor. Âyet uzunlukları çok
+            değişken olduğu için "âyet başına ortalama" kötü bir ölçü olurdu. */}
+        <Katlanir
+          theme={theme} ikon={Music} baslik="Kâri sesleri"
+          ozet={sesVarlar && sesVarlar.size ? `${sesVarlar.size} âyet indirildi` : null}
+          {...altKapak("sesler")}
+        >
+          {!mushaf ? (
+            <div style={{ fontSize: "12px", color: theme.textSecondary, padding: "6px 2px" }}>
+              Mushaf verisi yükleniyor…
+            </div>
+          ) : (
+            <>
+              {/* Kâri */}
+              <select
+                value={kari}
+                onChange={e => setKari(e.target.value)}
+                style={{
+                  width: "100%", padding: "10px 11px", borderRadius: "10px",
+                  border: `1px solid ${theme.border}`, background: theme.background,
+                  color: theme.text, fontSize: "13px", fontFamily: "inherit",
+                }}
+              >
+                {KARILAR.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+              </select>
+
+              {/* Ölçüm */}
+              {!olcum ? (
+                <button
+                  onClick={boyutOlc} disabled={olcuyor}
+                  style={{
+                    width: "100%", marginTop: "8px", padding: "10px 12px",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
+                    borderRadius: "10px", border: `1px solid ${theme.accent}`,
+                    background: "transparent", color: theme.accent,
+                    fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
+                    cursor: olcuyor ? "default" : "pointer", opacity: olcuyor ? 0.6 : 1,
+                  }}
+                >
+                  {olcuyor ? <Loader size={15} className="veri-spin" /> : <Wifi size={15} />}
+                  {olcuyor ? "Ölçülüyor…" : "Bu kârinin boyutunu ölç"}
+                </button>
+              ) : olcum.hata ? (
+                <div style={{ marginTop: "8px", fontSize: "12px", color: "#c0392b" }}>{olcum.hata}</div>
+              ) : (
+                <div style={{
+                  marginTop: "8px", padding: "9px 11px", borderRadius: "10px",
+                  border: `1px solid ${theme.border}`, background: theme.background,
+                  fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6,
+                }}>
+                  {olcum.orneklem} âyet örneklendi · tüm Kur'ân{" "}
+                  <b style={{ color: theme.text }}>
+                    ≈{boyutMetni(tahminiBoyut(olcum, sureler.reduce((t, x) => t + x.kelime, 0)))}
+                  </b>
+                  <button onClick={boyutOlc}
+                    style={{ marginLeft: "8px", background: "none", border: "none", color: theme.accent, fontSize: "11px", fontFamily: "inherit", cursor: "pointer", padding: 0 }}>
+                    yeniden ölç
+                  </button>
+                </div>
+              )}
+
+              {/* Cüz / Sûre sekmeleri */}
+              <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
+                {[["cuz", `Cüz (${cuzler.length})`], ["sure", `Sûre (${sureler.length})`]].map(([id, et]) => (
+                  <button key={id} onClick={() => setSesSekme(id)}
+                    style={{
+                      flex: 1, padding: "8px", borderRadius: "9px", fontSize: "12px",
+                      fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
+                      border: `1px solid ${sesSekme === id ? theme.accent : theme.border}`,
+                      background: sesSekme === id ? `${theme.accent}15` : "transparent",
+                      color: sesSekme === id ? theme.accent : theme.textSecondary,
+                    }}>{et}</button>
+                ))}
+              </div>
+
+              {sesSekme === "sure" && (
+                <div style={{
+                  display: "flex", alignItems: "center", gap: "8px", marginTop: "8px",
+                  padding: "8px 11px", borderRadius: "10px",
                   border: `1px solid ${theme.border}`, background: theme.background,
                 }}>
                   <Search size={14} color={theme.accent} style={{ flexShrink: 0 }} />
-                  <input
-                    value={arama}
-                    onChange={e => setArama(e.target.value)}
-                    placeholder="Kitap, yazar, âlim ya da raf…"
-                    style={{
-                      flex: 1, minWidth: 0, border: "none", outline: "none",
-                      background: "transparent", color: theme.text,
-                      fontSize: "13px", fontFamily: "inherit",
-                    }}
-                  />
-                  {arama && (
-                    <button onClick={() => setArama("")} aria-label="Temizle"
+                  <input value={sesArama} onChange={e => setSesArama(e.target.value)}
+                    placeholder="Sûre adı ya da numarası…"
+                    style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: theme.text, fontSize: "13px", fontFamily: "inherit" }} />
+                  {sesArama && (
+                    <button onClick={() => setSesArama("")} aria-label="Temizle"
                       style={{ background: "none", border: "none", color: theme.textSecondary, cursor: "pointer", display: "flex", padding: "2px" }}>
                       <X size={14} />
                     </button>
                   )}
                 </div>
-
-                {/* Süzülmüş kümeyi topluca indirme — asıl kolaylık burada:
-                    "Bediüzzaman" yaz, tek dokunuşla o külliyatı indir. */}
-                {(() => {
-                  const eksik = gorunen.filter(k => !(durum?.kitapDurum?.get(k.id)?.hazir))
-                  if (!arama.trim() || eksik.length === 0) return null
-                  // Yalnız EKSİK dosyalar isteniyor; kısmen inmiş kitabın metni yeniden çekilmesin.
-                  const hedef = eksik.flatMap(k => durum?.kitapDurum?.get(k.id)?.eksik || k.adresler)
-                  return (
-                    <button
-                      onClick={() => indirBasla(hedef, `${eksik.length} eser`)}
-                      disabled={!cevrimdisi?.destek || Boolean(indirme)}
-                      style={{
-                        width: "100%", marginTop: "8px", padding: "10px 12px",
-                        display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-                        borderRadius: "10px", border: `1px solid ${theme.accent}`,
-                        background: `${theme.accent}12`, color: theme.accent,
-                        fontSize: "13px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-                      }}
-                    >
-                      <Download size={14} /> Görünen {eksik.length} eseri indir
-                    </button>
-                  )
-                })()}
-
-                {/* İÇ LİSTE — KAYDIRMA ZİNCİRİ AÇIK. Eskiden `overscrollBehavior:
-                    "contain"` vardı: parmak listenin üstündeyken liste sonuna
-                    gelince kaydırma dış panele GEÇMİYORDU; açık bir bölümde bu
-                    liste panelin büyük kısmını kapladığı için panel "kaymıyor"
-                    gibi hissettiriyordu . Yükseklik de ekran
-                    boyuna bağlandı ki panelde tutulacak boş yer kalsın. */}
-                <div style={{
-                  marginTop: "8px", maxHeight: "min(300px, 38vh)", overflowY: "auto",
-                  border: `1px solid ${theme.border}`, borderRadius: "10px",
-                }}>
-                  {gorunen.length === 0 && (
-                    <div style={{ padding: "14px", fontSize: "12px", color: theme.textSecondary, textAlign: "center" }}>
-                      Eşleşme yok.
-                    </div>
-                  )}
-                  {gorunen.map((kt, i) => {
-                    const d = durum?.kitapDurum?.get(kt.id)
-                    const hazirMi = Boolean(d && d.hazir)
-                    const kismen = Boolean(d && d.kismen)
-                    // Kısmen inmiş satırda hangi dosyanın eksik olduğu ADIYLA yazılıyor —
-                    // "117/118"in hangi satırdan geldiği ilk bakışta görülsün.
-                    const eksikYazi = kismen
-                      ? (d.eksik.length <= 2
-                          ? d.eksik.map(dosyaEtiketi).join(", ")
-                          : `${d.eksik.length} dosya`) + " eksik"
-                      : ""
-                    return (
-                      <div key={kt.id} style={{
-                        display: "flex", alignItems: "center", gap: "10px",
-                        padding: "9px 11px",
-                        borderTop: i === 0 ? "none" : `1px solid ${theme.border}`,
-                      }}>
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <span style={{
-                            display: "block", fontSize: "13px", color: theme.text,
-                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                          }}>{kt.ad}</span>
-                          <span style={{
-                            display: "block", fontSize: "11px", color: theme.textSecondary,
-                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                          }}>
-                            {kismen
-                              ? <span style={{ color: "#c0392b" }}>{eksikYazi}</span>
-                              : [kt.yazar, hazirMi && d.bayt ? `≈${boyutMetni(d.bayt)}` : ""].filter(Boolean).join(" · ")}
-                          </span>
-                        </span>
-                        {hazirMi ? (
-                          <span style={{
-                            flexShrink: 0, display: "flex", alignItems: "center", gap: "4px",
-                            fontSize: "11px", color: theme.accent,
-                          }}><Check size={13} /> hazır</span>
-                        ) : kismen ? (
-                          <button
-                            onClick={() => indirBasla(d.eksik, kt.ad)}
-                            disabled={!cevrimdisi?.destek || Boolean(indirme)}
-                            style={{
-                              flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
-                              padding: "6px 10px", borderRadius: "8px",
-                              background: `${theme.accent}14`, border: `1px solid ${theme.accent}`,
-                              color: theme.accent, fontSize: "11px", fontWeight: 600,
-                              fontFamily: "inherit", cursor: "pointer",
-                            }}
-                          ><Download size={12} /> tamamla</button>
-                        ) : (
-                          <button
-                            onClick={() => indirBasla(kt.adresler, kt.ad)}
-                            disabled={!cevrimdisi?.destek || Boolean(indirme)}
-                            style={{
-                              flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
-                              padding: "6px 10px", borderRadius: "8px",
-                              background: "transparent", border: `1px solid ${theme.accent}`,
-                              color: theme.accent, fontSize: "11px", fontWeight: 600,
-                              fontFamily: "inherit", cursor: "pointer",
-                            }}
-                          ><Download size={12} /> indir</button>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </Katlanir>
-
-      {/* ── İNDİRİLEBİLİR ÖĞELER — eser içi sesler (Antalia, Kerîm); kâri sesleri aşağıda ── */}
-      <Katlanir
-        theme={theme} ikon={PackageOpen} baslik="İndirilebilir öğeler"
-        ozet="Antalia · Kerîm"
-        {...kapak("ogeler")}
-      >
-        <IndirilebilirOgeler theme={theme} onDegis={() => setTazele(t => t + 1)} />
-      </Katlanir>
-
-      {/* ── SESLER ────────────────────────────────────────────────────────
-          Kâri sesleri DIŞ KAYNAKTAN geliyor ve kâriden kâriye bitrate değişiyor
-          (her kâride 64 kbps yok). Bu yüzden hiçbir boyut varsayılmıyor:
-          seçilen kâriden 20 âyet ÖRNEKLENİP bayt/kelime oranı çıkarılıyor ve
-          her cüz/sûre kendi KELİME sayısıyla çarpılıyor. Âyet uzunlukları çok
-          değişken olduğu için "âyet başına ortalama" kötü bir ölçü olurdu. */}
-      <Katlanir
-        theme={theme} ikon={Music} baslik="Sesler"
-        ozet={sesVarlar && sesVarlar.size ? `${sesVarlar.size} âyet indirildi` : null}
-        {...kapak("sesler")}
-      >
-        {!mushaf ? (
-          <div style={{ fontSize: "12px", color: theme.textSecondary, padding: "6px 2px" }}>
-            Mushaf verisi yükleniyor…
-          </div>
-        ) : (
-          <>
-            {/* Kâri */}
-            <select
-              value={kari}
-              onChange={e => setKari(e.target.value)}
-              style={{
-                width: "100%", padding: "10px 11px", borderRadius: "10px",
-                border: `1px solid ${theme.border}`, background: theme.background,
-                color: theme.text, fontSize: "13px", fontFamily: "inherit",
-              }}
-            >
-              {KARILAR.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
-            </select>
-
-            {/* Ölçüm */}
-            {!olcum ? (
-              <button
-                onClick={boyutOlc} disabled={olcuyor}
-                style={{
-                  width: "100%", marginTop: "8px", padding: "10px 12px",
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
-                  borderRadius: "10px", border: `1px solid ${theme.accent}`,
-                  background: "transparent", color: theme.accent,
-                  fontSize: "13px", fontWeight: 600, fontFamily: "inherit",
-                  cursor: olcuyor ? "default" : "pointer", opacity: olcuyor ? 0.6 : 1,
-                }}
-              >
-                {olcuyor ? <Loader size={15} className="veri-spin" /> : <Wifi size={15} />}
-                {olcuyor ? "Ölçülüyor…" : "Bu kârinin boyutunu ölç"}
-              </button>
-            ) : olcum.hata ? (
-              <div style={{ marginTop: "8px", fontSize: "12px", color: "#c0392b" }}>{olcum.hata}</div>
-            ) : (
-              <div style={{
-                marginTop: "8px", padding: "9px 11px", borderRadius: "10px",
-                border: `1px solid ${theme.border}`, background: theme.background,
-                fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6,
-              }}>
-                {olcum.orneklem} âyet örneklendi · tüm Kur'ân{" "}
-                <b style={{ color: theme.text }}>
-                  ≈{boyutMetni(tahminiBoyut(olcum, sureler.reduce((t, x) => t + x.kelime, 0)))}
-                </b>
-                <button onClick={boyutOlc}
-                  style={{ marginLeft: "8px", background: "none", border: "none", color: theme.accent, fontSize: "11px", fontFamily: "inherit", cursor: "pointer", padding: 0 }}>
-                  yeniden ölç
-                </button>
-              </div>
-            )}
-
-            {/* Cüz / Sûre sekmeleri */}
-            <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
-              {[["cuz", `Cüz (${cuzler.length})`], ["sure", `Sûre (${sureler.length})`]].map(([id, et]) => (
-                <button key={id} onClick={() => setSesSekme(id)}
-                  style={{
-                    flex: 1, padding: "8px", borderRadius: "9px", fontSize: "12px",
-                    fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-                    border: `1px solid ${sesSekme === id ? theme.accent : theme.border}`,
-                    background: sesSekme === id ? `${theme.accent}15` : "transparent",
-                    color: sesSekme === id ? theme.accent : theme.textSecondary,
-                  }}>{et}</button>
-              ))}
-            </div>
-
-            {sesSekme === "sure" && (
-              <div style={{
-                display: "flex", alignItems: "center", gap: "8px", marginTop: "8px",
-                padding: "8px 11px", borderRadius: "10px",
-                border: `1px solid ${theme.border}`, background: theme.background,
-              }}>
-                <Search size={14} color={theme.accent} style={{ flexShrink: 0 }} />
-                <input value={sesArama} onChange={e => setSesArama(e.target.value)}
-                  placeholder="Sûre adı ya da numarası…"
-                  style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: theme.text, fontSize: "13px", fontFamily: "inherit" }} />
-                {sesArama && (
-                  <button onClick={() => setSesArama("")} aria-label="Temizle"
-                    style={{ background: "none", border: "none", color: theme.textSecondary, cursor: "pointer", display: "flex", padding: "2px" }}>
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* İç liste — kaydırma zinciri açık (kitap listesindeki notun aynısı). */}
-            <div style={{
-              marginTop: "8px", maxHeight: "min(320px, 38vh)", overflowY: "auto",
-              border: `1px solid ${theme.border}`, borderRadius: "10px",
-            }}>
-              {sesSatirlari.length === 0 && (
-                <div style={{ padding: "14px", fontSize: "12px", color: theme.textSecondary, textAlign: "center" }}>Eşleşme yok.</div>
               )}
-              {sesSatirlari.map((r, i) => {
-                const tamHazir = r.hazir >= r.toplam
-                const kismi = r.hazir > 0 && !tamHazir
-                return (
-                  <div key={r.ad} style={{
-                    display: "flex", alignItems: "center", gap: "10px", padding: "9px 11px",
-                    borderTop: i === 0 ? "none" : `1px solid ${theme.border}`,
-                  }}>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: "13px", color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.ad}</span>
-                      <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {r.alt}
-                        {olcum && !olcum.hata ? ` · ≈${boyutMetni(tahminiBoyut(olcum, r.kelime))}` : ""}
-                        {kismi ? ` · ${r.hazir}/${r.toplam}` : ""}
-                      </span>
-                    </span>
-                    {tamHazir ? (
-                      <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: theme.accent }}>
-                        <Check size={13} /> hazır
-                      </span>
-                    ) : (
-                      <button onClick={() => indirBasla(r.adresler, r.ad)} disabled={!cevrimdisi?.destek || Boolean(indirme)}
-                        style={{
-                          flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
-                          padding: "6px 10px", borderRadius: "8px", background: "transparent",
-                          border: `1px solid ${theme.accent}`, color: theme.accent,
-                          fontSize: "11px", fontWeight: 600, fontFamily: "inherit",
-                          cursor: indirme ? "default" : "pointer", opacity: indirme ? 0.5 : 1,
-                        }}><Download size={12} /> indir</button>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
 
-            {sesVarlar && sesVarlar.size > 0 && (
-              <div style={{ marginTop: "10px" }}>
-                <OnayliDugme theme={theme} tehlike ikon={Trash2}
-                  metin={`İndirilen sesleri sil (${sesVarlar.size} dosya)`}
-                  onayMetni="Sesler silinecek! Tekrar dokunun"
-                  onOnay={sesleriSil} />
-                <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "6px", lineHeight: 1.5 }}>
-                  Sesler ayrı bir önbellekte durur; silmek metinlere dokunmaz.
-                </div>
+              {/* İç liste — kaydırma zinciri açık (kitap listesindeki notun aynısı). */}
+              <div style={{
+                marginTop: "8px", maxHeight: "min(320px, 38vh)", overflowY: "auto",
+                border: `1px solid ${theme.border}`, borderRadius: "10px",
+              }}>
+                {sesSatirlari.length === 0 && (
+                  <div style={{ padding: "14px", fontSize: "12px", color: theme.textSecondary, textAlign: "center" }}>Eşleşme yok.</div>
+                )}
+                {sesSatirlari.map((r, i) => {
+                  const tamHazir = r.hazir >= r.toplam
+                  const kismi = r.hazir > 0 && !tamHazir
+                  return (
+                    <div key={r.ad} style={{
+                      display: "flex", alignItems: "center", gap: "10px", padding: "9px 11px",
+                      borderTop: i === 0 ? "none" : `1px solid ${theme.border}`,
+                    }}>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: "block", fontSize: "13px", color: theme.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.ad}</span>
+                        <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {r.alt}
+                          {olcum && !olcum.hata ? ` · ≈${boyutMetni(tahminiBoyut(olcum, r.kelime))}` : ""}
+                          {kismi ? ` · ${r.hazir}/${r.toplam}` : ""}
+                        </span>
+                      </span>
+                      {tamHazir ? (
+                        <span style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: theme.accent }}>
+                          <Check size={13} /> hazır
+                        </span>
+                      ) : (
+                        <button onClick={() => indirBasla(r.adresler, r.ad)} disabled={!cevrimdisi?.destek || Boolean(indirme)}
+                          style={{
+                            flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
+                            padding: "6px 10px", borderRadius: "8px", background: "transparent",
+                            border: `1px solid ${theme.accent}`, color: theme.accent,
+                            fontSize: "11px", fontWeight: 600, fontFamily: "inherit",
+                            cursor: indirme ? "default" : "pointer", opacity: indirme ? 0.5 : 1,
+                          }}><Download size={12} /> indir</button>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
-            )}
-          </>
-        )}
+
+              {sesVarlar && sesVarlar.size > 0 && (
+                <div style={{ marginTop: "10px" }}>
+                  <OnayliDugme theme={theme} tehlike ikon={Trash2}
+                    metin={`İndirilen sesleri sil (${sesVarlar.size} dosya)`}
+                    onayMetni="Sesler silinecek! Tekrar dokunun"
+                    onOnay={sesleriSil} />
+                  <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "6px", lineHeight: 1.5 }}>
+                    Sesler ayrı bir önbellekte durur; silmek metinlere dokunmaz.
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </Katlanir>
+        </div>
       </Katlanir>
+
 
       {/* ── SES GEÇİŞ TEŞHİSİ — ⏸ YORUMDA (ileride lazım olabilir) ──────────
           Açmak için: useAudioPlayer.js'te SES_TESHIS = true yapıp aşağıdaki

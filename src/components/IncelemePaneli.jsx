@@ -6,8 +6,8 @@
    kapsamlarda bu kelimeden önce / bu kelimede / sonra kaç kez geçiyor; kapsamların kelime ve
    harf sayıları. Âyetin kelimeleri üstte: panel kapanmadan başka kelimeye geçilebilir.
    Hesap yalnız panel açıkken ve seçim değişince yapılıyor; sonuçlar bellekte tutulmuyor. */
-import { useEffect, useMemo, useState } from "react"
-import { Hash, Type, Info } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Hash, Type, Info, ChevronLeft, ChevronRight } from "lucide-react"
 import AltSayfa from "./AltSayfa"
 import IosSwitch from "./IosSwitch"
 import {
@@ -74,17 +74,9 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
       {d && secili != null && (<>
         <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 8px" }}>{yer}</div>
 
-        {/* Âyetin kelimeleri — dokununca o kelime incelenir */}
-        <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
-          {kelimeler.map(k => (
-            <button key={k.i} onClick={() => setSecili(k.i)} aria-pressed={k.i === secili}
-              style={{
-                fontFamily: arapcaFont, fontSize: "22px", lineHeight: 1.6, padding: "0 10px", borderRadius: "10px", cursor: "pointer",
-                border: `1px solid ${k.i === secili ? ac : theme.border}`, background: k.i === secili ? `${ac}18` : "transparent",
-                color: k.i === secili ? ac : theme.text,
-              }}>{k.metin}</button>
-          ))}
-        </div>
+        {/* Âyetin kelimeleri — dokununca o kelime incelenir. Uzun âyette (Müdâyene gibi) tek satırlık
+            kaydırılabilir şerit + önceki/sonraki düğmeleri; "Tümü" ile sarılı, kendi içinde kayan liste. */}
+        <KelimeSeridi kelimeler={kelimeler} secili={secili} onSec={setSecili} theme={theme} arapcaFont={arapcaFont} />
 
         {/* Sekmeler */}
         <div style={{ display: "flex", gap: "6px", padding: "3px", borderRadius: "12px", border: `1px solid ${theme.border}`, marginBottom: "12px" }}>
@@ -209,6 +201,74 @@ function Tablo({ theme, hucre, basliklar, satirlar }) {
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+const UZUN_AYET = 14   // bu sayıdan çok kelimeli âyette şerit görünümü
+
+function KelimeSeridi({ kelimeler, secili, onSec, theme, arapcaFont }) {
+  const ac = theme.accent
+  const uzun = kelimeler.length > UZUN_AYET
+  const [tumu, setTumu] = useState(false)
+  const kapRef = useRef(null)
+  const sira = kelimeler.findIndex(k => k.i === secili)
+
+  // Seçili kelime görünür alana gelsin (yalnız şeridin/listenin içinde kaydırılır)
+  useEffect(() => {
+    const kap = kapRef.current, el = kap?.querySelector('[aria-pressed="true"]')
+    if (!kap || !el) return
+    const k = kap.getBoundingClientRect(), e = el.getBoundingClientRect()
+    if (uzun && !tumu) kap.scrollBy({ left: (e.left + e.width / 2) - (k.left + k.width / 2), behavior: "smooth" })
+    else if (e.top < k.top || e.bottom > k.bottom) kap.scrollBy({ top: e.top - k.top - 8, behavior: "smooth" })
+  }, [secili, tumu, uzun])
+
+  const cipStil = (secik) => ({
+    fontFamily: arapcaFont, fontSize: "22px", lineHeight: 1.6, padding: "0 10px", borderRadius: "10px", cursor: "pointer",
+    border: `1px solid ${secik ? ac : theme.border}`, background: secik ? `${ac}18` : "transparent",
+    color: secik ? ac : theme.text, flexShrink: 0, whiteSpace: "nowrap",
+  })
+  const cipler = kelimeler.map(k => (
+    <button key={k.i} onClick={() => onSec(k.i)} aria-pressed={k.i === secili} style={cipStil(k.i === secili)}>{k.metin}</button>
+  ))
+  const okDugme = (Ikon, hedef, etiket) => (
+    <button onClick={() => hedef && onSec(hedef.i)} disabled={!hedef} aria-label={etiket} title={etiket}
+      style={{
+        width: "34px", height: "34px", flexShrink: 0, borderRadius: "50%", border: `1px solid ${theme.border}`,
+        background: "transparent", color: hedef ? ac : theme.border, cursor: hedef ? "pointer" : "default",
+        display: "inline-flex", alignItems: "center", justifyContent: "center",
+      }}><Ikon size={17} /></button>
+  )
+
+  if (!uzun) {
+    return <div ref={kapRef} dir="rtl" style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>{cipler}</div>
+  }
+  return (
+    <div style={{ marginBottom: "12px" }}>
+      {tumu ? (
+        <div ref={kapRef} dir="rtl" style={{
+          display: "flex", flexWrap: "wrap", gap: "6px", maxHeight: "190px", overflowY: "auto", overscrollBehavior: "contain",
+          padding: "6px", borderRadius: "12px", border: `1px solid ${theme.border}`,
+        }}>{cipler}</div>
+      ) : (
+        <div dir="rtl" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {/* Sağdaki düğme önceki kelime (Arapça sağdan sola okunur) */}
+          {okDugme(ChevronRight, kelimeler[sira - 1], "Önceki kelime")}
+          <div ref={kapRef} style={{
+            flex: 1, minWidth: 0, display: "flex", gap: "6px", overflowX: "auto", overscrollBehavior: "contain",
+            scrollbarWidth: "none", padding: "2px 0",
+            maskImage: "linear-gradient(to left, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to left, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%)",
+          }}>{cipler}</div>
+          {okDugme(ChevronLeft, kelimeler[sira + 1], "Sonraki kelime")}
+        </div>
+      )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", margin: "6px 2px 0", fontSize: "11.5px", color: theme.textSecondary }}>
+        <span>{sira + 1}. kelime · âyette {kelimeler.length} kelime</span>
+        <button onClick={() => setTumu(!tumu)} style={{
+          background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit", fontSize: "11.5px", color: ac,
+        }}>{tumu ? "Tek satır" : "Tüm kelimeler"}</button>
+      </div>
     </div>
   )
 }

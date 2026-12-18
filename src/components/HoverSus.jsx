@@ -62,7 +62,7 @@ const STIL = `
   box-shadow: -2px 2px 4px rgba(0,0,0,.25); transition: width .2s, height .2s }
 .vh-kose[data-acik="1"] { width: 14px; height: 14px; transition: width .35s cubic-bezier(.3,1.5,.5,1), height .35s cubic-bezier(.3,1.5,.5,1) }
 
-.vh-tezhip { inset: 0 }
+.vh-tezhip { inset: calc(-1 * var(--vh-bw, 0px)) }
 .vh-tezhip > span { position: absolute; width: 8px; height: 8px; border: 1px solid var(--vh-a); opacity: 0; transition: width .2s, height .2s, opacity .2s }
 .vh-tezhip > .a { left: -4px; top: -4px; border-right: 0; border-bottom: 0 }
 .vh-tezhip > .b { right: -4px; top: -4px; border-left: 0; border-bottom: 0 }
@@ -205,12 +205,28 @@ export function Filiz({ renk, sol = true, sag = true }) {
 }
 
 /* ── HİZB YILDIZI ─────────────────────────────────────────────────────────── */
+/* Ölçü (19 Aralık 2026): yıldızın düz karesi düğmenin büyük kenarı (+pay) kadar olur, döndürülmüş
+   karenin uçları dışarı taşar. Eskiden SVG düğmeye `inset` ile oturuyordu; düz kare düğmenin
+   2/3'ü kadar kalıyor ve dikdörtgen düğmede kaymış görünüyordu. */
+function yildizOlcu(el, ust, pay) {
+  const w = ust.offsetWidth, h = ust.offsetHeight
+  const anahtar = `${w}x${h}`
+  if (el.dataset.olcu === anahtar) return
+  el.dataset.olcu = anahtar
+  const bt = parseFloat(getComputedStyle(ust).borderTopWidth) || 0
+  const bl = parseFloat(getComputedStyle(ust).borderLeftWidth) || 0
+  const s = (Math.max(w, h) + 2 * pay) * 64 / 42
+  el.style.width = el.style.height = `${s}px`
+  el.style.left = `${(w - s) / 2 - bl}px`
+  el.style.top = `${(h - s) / 2 - bt}px`
+}
 function YildizIc({ renk, pay }) {
   const ref = useRef(null)
-  useUst(ref)
+  const [girince] = useState(() => (el, ust) => { yildizOlcu(el, ust, pay); return true })
+  useUst(ref, { girince })
   const u = [[0, -30], [0, 30], [-30, 0], [30, 0], [-21, -21], [21, -21], [-21, 21], [21, 21]]
   return (
-    <svg ref={ref} className="vh vh-yildiz" viewBox="-32 -32 64 64" aria-hidden="true" style={{ ...renkler(renk), inset: `-${pay}px` }}>
+    <svg ref={ref} className="vh vh-yildiz" viewBox="-32 -32 64 64" aria-hidden="true" style={renkler(renk)}>
       <rect x="-21" y="-21" width="42" height="42" />
       <rect x="-21" y="-21" width="42" height="42" transform="rotate(45)" />
       {u.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.6" />)}
@@ -288,24 +304,27 @@ export function TezhipKose({ renk }) {
 /* ── SÜS DAĞITICI ─────────────────────────────────────────────────────────────
    Bir kapsayıcıdaki bütün düğmelere süs: her düğmeye ayrı bileşen koymak yerine kapsayıcının
    içine bir kez konur; fare hangi düğmeye gelirse süs o an o düğmeye eklenir (bir kez).
-   Kareye yakın düğmede hizb yıldızı, yazılı (geniş) düğmede tezhip çerçeve. Zaten süsü olan,
+   Yalnız simgeli, kareye yakın düğmede hizb yıldızı; yazısı olan ya da dikdörtgen düğmede
+   kutuyu köşelerinden saran tezhip çerçeve (yıldız dikdörtgeni doğru kaplamıyor). Zaten süsü olan,
    devre dışı, çok geniş ya da data-sus="yok" taşıyan düğmeler atlanır.
    React düğmenin yazısını yenilerken eklenen süsü silebilir; o zaman yeniden eklenir. */
 const YILDIZ_HTML = `<rect x="-21" y="-21" width="42" height="42"/><rect x="-21" y="-21" width="42" height="42" transform="rotate(45)"/>${[[0, -30], [0, 30], [-30, 0], [30, 0], [-21, -21], [21, -21], [-21, 21], [21, 21]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6"/>`).join("")}`
 const TEZHIP_HTML = `<span class="a"><i></i></span><span class="b"><i></i></span><span class="c"><i></i></span><span class="d"><i></i></span>`
 function susEkle(btn, renk, pay) {
   let el = btn.querySelector(":scope > [data-vh-el]")
-  if (el) return el
+  if (el) { if (el.classList.contains("vh-yildiz")) yildizOlcu(el, btn, pay); return el }
   if (getComputedStyle(btn).position === "static") btn.style.position = "relative"
-  const w = btn.offsetWidth, h = btn.offsetHeight
-  if (w / Math.max(1, h) < 1.45) {
+  const w = btn.offsetWidth, h = btn.offsetHeight, oran = w / Math.max(1, h)
+  const yaziVar = /[\p{L}\p{N}]/u.test(btn.textContent || "")
+  if (!yaziVar && oran > 0.75 && oran < 1.34) {
     el = document.createElementNS(NS, "svg")
     el.setAttribute("class", "vh vh-yildiz"); el.setAttribute("viewBox", "-32 -32 64 64"); el.setAttribute("aria-hidden", "true")
-    el.style.inset = `-${pay}px`
     el.innerHTML = YILDIZ_HTML
+    yildizOlcu(el, btn, pay)
   } else {
     el = document.createElement("span")
     el.className = "vh vh-tezhip"; el.setAttribute("aria-hidden", "true")
+    el.style.setProperty("--vh-bw", `${parseFloat(getComputedStyle(btn).borderTopWidth) || 0}px`)
     el.innerHTML = TEZHIP_HTML
   }
   el.setAttribute("data-vh-el", "")

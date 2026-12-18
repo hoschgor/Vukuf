@@ -1419,7 +1419,7 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
         }}
       >
         <span style={{ fontFamily: secili?.style, color: acik ? theme.accent : undefined }}>{secili ? secili.label : "—"}</span>
-        <ChevronDown size={13} color={acik ? theme.accent : theme.textSecondary} style={{ transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "none" }} />
+        <ChevronDown className="vk-cok" data-acik={acik ? "1" : "0"} size={13} color={acik ? theme.accent : theme.textSecondary} style={{ transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "none" }} />
       </button>
 
       {acik && (
@@ -5049,7 +5049,7 @@ const Bar = (
   }}>
 
     {/* Fareyle düğmelere gelince süs (yalnız fareli cihaz) */}
-    <SusDagitici renk={theme.accent} pay={3} />
+    <SusDagitici renk={theme.accent} pay={0} />
 
     {/* GERİ — yazısız. "Geri" kelimesi kalktı: simge zaten kitaplığa dönmeyi
         anlatıyor ve o yazı tek satırlık barda ~34px yer kaplıyordu. */}

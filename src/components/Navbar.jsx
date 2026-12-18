@@ -355,7 +355,7 @@ export default function Navbar() {
           style={{ color: theme.textSecondary, padding: `${Math.round(6 * dO)}px`, borderRadius: "8px", display: "flex", alignItems: "center" }}
         >
           {menuAcik ? <X size={Math.round(20 * dO)} /> : <Menu size={Math.round(20 * dO)} />}
-          <HizbYildizi renk={theme.accent} pay={3} />
+          <HizbYildizi renk={theme.accent} pay={0} />
         </button>
         </div>
 
@@ -378,7 +378,7 @@ export default function Navbar() {
             }}
           >
             <Link2 size={Math.round(18 * dO)} />
-            <HizbYildizi renk={theme.accent} pay={3} />
+            <HizbYildizi renk={theme.accent} pay={0} />
           </button>
         )}
         <button
@@ -395,7 +395,7 @@ export default function Navbar() {
           }}
         >
           <HelpCircle size={Math.round(18 * dO)} />
-          <HizbYildizi renk={theme.accent} pay={3} />
+          <HizbYildizi renk={theme.accent} pay={0} />
         </button>
         {/* TEK AYARLAR DÜĞMESİ — eski Sparkles + Palette ikilisinin yerine */}
         <button
@@ -412,7 +412,7 @@ export default function Navbar() {
           }}
         >
           <Settings size={Math.round(18 * dO)} />
-          <HizbYildizi renk={theme.accent} pay={3} />
+          <HizbYildizi renk={theme.accent} pay={0} />
         </button>
         </div>
       </nav>

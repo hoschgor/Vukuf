@@ -852,7 +852,7 @@ export default function SesliOkumaKontrol({
         transform: `translate(calc(-50% + ${konum.x}px), ${konum.y}px)`,
         zIndex: 140, maxWidth: "calc(100vw - 20px)",
       }}>
-        <SusDagitici renk={theme.accent} pay={3} />
+        <SusDagitici renk={theme.accent} pay={0} />
         {/* Simgesiz gizleme: yakın kenara doğru kayıp solar; dönerken hafifçe büyüyerek gelir */}
         <div aria-hidden={cekildi || undefined} style={{
           transformOrigin: asagiAc ? "50% 0%" : "50% 100%",

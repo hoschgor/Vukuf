@@ -228,16 +228,26 @@ export function KitapSayfasi({ onOnceki, onSonraki, komsu, theme, dar = false, g
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    let bas = null, yatay = null, dx = 0, surukledi = false, bitiyor = false
+    /* AKICILIK (20 Aralık 2026): parmağın konumu kare başına bir kez yazılır (rAF); bırakışta
+       hız da hesaba girer — kısa ama hızlı bir fiske de çevirir; kayış süresi kalan yola ve
+       hıza göre (yavaş bırakılan sayfa yavaş, fiskelenen çabuk gider). */
+    let bas = null, yatay = null, dx = 0, surukledi = false, bitiyor = false, kare = 0, izler = []
+    const yaz = () => {
+      kare = 0
+      const var_ = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
+      const x = dx * (var_ ? 1 : 0.18)
+      el.style.transform = `translate3d(${x}px,0,0)`
+    }
     const sifirla = (anim) => {
-      el.style.transition = anim ? "transform .24s ease, opacity .24s ease" : ""
-      el.style.transform = ""; el.style.opacity = ""
-      setTimeout(() => { if (el) el.style.transition = ""; setGolge(null) }, anim ? 260 : 0)
+      if (kare) { cancelAnimationFrame(kare); kare = 0 }
+      el.style.transition = anim ? "transform .3s cubic-bezier(.25,.9,.3,1)" : ""
+      el.style.transform = ""
+      setTimeout(() => { if (el) { el.style.transition = ""; el.style.willChange = "" } setGolge(null) }, anim ? 320 : 0)
     }
     const asagi = (e) => {
       if (bitiyor || (e.pointerType === "mouse" && e.button !== 0)) return
       if (e.target.closest?.(KAYDIRMA_YOK) || yatayKayanVar(e.target, el)) return
-      bas = { x: e.clientX, y: e.clientY, id: e.pointerId }; yatay = null; dx = 0
+      bas = { x: e.clientX, y: e.clientY, id: e.pointerId }; yatay = null; dx = 0; izler = [{ x: e.clientX, t: e.timeStamp }]
     }
     const hareket = (e) => {
       if (!bas || e.pointerId !== bas.id) return
@@ -247,7 +257,7 @@ export function KitapSayfasi({ onOnceki, onSonraki, komsu, theme, dar = false, g
         yatay = Math.abs(ddx) > Math.abs(ddy) * 1.4
         if (!yatay) { bas = null; return }
         try { el.setPointerCapture(e.pointerId) } catch { /* yoksay */ }
-        el.style.animation = "none"
+        el.style.animation = "none"; el.style.willChange = "transform"
         // Önizleme, kaydırılmış sayfada da başlığın göründüğü hizada dursun
         const sc = (() => { let n = el.parentElement; while (n && !(n.scrollHeight > n.clientHeight && /(auto|scroll)/.test(getComputedStyle(n).overflowY))) n = n.parentElement; return n })()
         const ust = sc ? Math.max(0, sc.getBoundingClientRect().top - el.getBoundingClientRect().top) : 0
@@ -255,8 +265,9 @@ export function KitapSayfasi({ onOnceki, onSonraki, komsu, theme, dar = false, g
         setGolge({ onceki: k ? k(-1) : null, sonraki: k ? k(1) : null, ust })
       }
       dx = ddx
-      const var_ = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
-      el.style.transform = `translateX(${dx * (var_ ? 1 : 0.18)}px)`
+      izler.push({ x: e.clientX, t: e.timeStamp })
+      while (izler.length > 2 && e.timeStamp - izler[0].t > 100) izler.shift()
+      if (!kare) kare = requestAnimationFrame(yaz)
     }
     const yukari = (e) => {
       if (!bas || e.pointerId !== bas.id) return
@@ -265,14 +276,20 @@ export function KitapSayfasi({ onOnceki, onSonraki, komsu, theme, dar = false, g
       if (!y) return
       surukledi = true
       setTimeout(() => { surukledi = false }, 50)
+      if (kare) { cancelAnimationFrame(kare); kare = 0 }
+      const ilk = izler[0], son = izler[izler.length - 1]
+      const hiz = son && ilk && son.t > ilk.t ? (son.x - ilk.x) / (son.t - ilk.t) : 0   // px/ms
       const f = dx < 0 ? cbRef.current.onSonraki : cbRef.current.onOnceki
-      if (Math.abs(dx) > 60 && f) {
+      const en = el.offsetWidth || 1
+      const yeter = Math.abs(dx) > Math.min(70, en * 0.22) || (Math.abs(hiz) > 0.35 && Math.abs(dx) > 18 && Math.sign(hiz) === Math.sign(dx))
+      if (yeter && f) {
         // Sayfa sonuna kadar kayar; komşu önizleme tam yerine geldiğinde bölüm değişir
         bitiyor = true
-        const yol = (el.offsetWidth + ARALIK) * (dx < 0 ? -1 : 1)
-        el.style.transition = "transform .22s cubic-bezier(.2,.7,.3,1)"
-        el.style.transform = `translateX(${yol}px)`
-        setTimeout(() => { girisAtla = true; f() }, 220)
+        const yol = (en + ARALIK) * (dx < 0 ? -1 : 1)
+        const sure = Math.round(Math.min(280, Math.max(140, Math.abs(yol - dx) / Math.max(Math.abs(hiz), 1.3))))
+        el.style.transition = `transform ${sure}ms cubic-bezier(.2,.75,.3,1)`
+        el.style.transform = `translate3d(${yol}px,0,0)`
+        setTimeout(() => { girisAtla = true; f() }, sure)
       } else sifirla(true)
     }
     const tik = (e) => { if (surukledi) { e.stopPropagation(); e.preventDefault() } }

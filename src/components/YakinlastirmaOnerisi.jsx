@@ -4,7 +4,8 @@
    uzaklaştırması (bilgisayarda Ctrl + / Ctrl −, telefonda iki parmakla) bir kez yapılınca altta,
    kaydırma menüsü biçiminde kısa bir boyut paneli açılır. Panelde
    "Yazı" ve "Arayüz" seçilir; tek sürgü seçilenlerin hepsini birlikte büyütür ya da küçültür
-   (açılıştaki değerlere göre oran). Tarayıcı yakınlaştırması düzeni de büyütüp sayfayı ekrandan
+   (açılıştaki değerlere göre oran). Kip sırayla seçilir: Yazı ya da Arayüz (her birinin oranı
+   ayrı tutulur) ya da Birlikte (ikisi aynı oranda). Tarayıcı yakınlaştırması düzeni de büyütüp sayfayı ekrandan
    taşırıyor; kendi ayar yalnız seçilen kısmı değiştiriyor. Panel açılınca telefondaki parmak
    yakınlaştırması geri alınır (bilgisayarda tarayıcı yakınlaştırmasını sayfa değiştiremiyor;
    Ctrl + 0 hatırlatılır). Panel kapandıktan sonra yeniden yakınlaştırılırsa yine açılır;
@@ -90,8 +91,10 @@ export default function YakinlastirmaOnerisi(p) {
 function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
   const ac = theme.accent
   const taban = useRef({ yazi: yazi?.deger, arayuz: arayuz?.deger })   // açılıştaki değerler
-  const [secim, setSecim] = useState({ yazi: true, arayuz: false })
-  const [oran, setOran] = useState(1)               // açılışta değişiklik yok; önerilen oran işaretli
+  // Kip: "yazi" | "arayuz" | "birlikte" — her hedefin oranı ayrı tutulur; açılışta değişiklik yok
+  const [kip, setKip] = useState("yazi")
+  const [oranlar, setOranlar] = useState({ yazi: 1, arayuz: 1 })
+  const oran = kip === "arayuz" ? oranlar.arayuz : oranlar.yazi
   const bekleyen = useRef(null)
   const ref = useRef({ yazi, arayuz }); ref.current = { yazi, arayuz }
   const geriCekildi = useRef(false)
@@ -99,32 +102,33 @@ function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
   useEffect(() => { if (oneri.tur === "parmak") { geriCekildi.current = true; olcegiGeriCek() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { gosterildi = false }, [])     // ekran değişip panel kalkarsa da sayım sürer
 
-  const uygula = (o, s) => {
+  const uygula = (o) => {
     const { yazi: y, arayuz: a } = ref.current
     if (y) {
-      const hedef = s.yazi ? sinir(Math.round((taban.current.yazi * o) / y.adim) * y.adim, y.min, y.max) : taban.current.yazi
+      const hedef = sinir(Math.round((taban.current.yazi * o.yazi) / y.adim) * y.adim, y.min, y.max)
       if (hedef !== y.deger) y.set(hedef)
     }
     if (a) {
-      const hedef = s.arayuz ? sinir(Math.round(taban.current.arayuz * o * 100) / 100, 0.8, 1.6) : taban.current.arayuz
+      const hedef = sinir(Math.round(taban.current.arayuz * o.arayuz * 100) / 100, 0.8, 1.6)
       if (Math.abs(hedef - a.deger) > 0.001) a.set(hedef)
     }
-    if (oneri.tur === "parmak" && o !== 1 && !geriCekildi.current) { geriCekildi.current = true; olcegiGeriCek() }
   }
-  const sec = (o, s = secim) => {
-    setOran(o)
+  const sonOranlar = useRef(oranlar)
+  const sec = (v) => {
+    const y = kip === "yazi" ? { ...oranlar, yazi: v } : kip === "arayuz" ? { ...oranlar, arayuz: v } : { yazi: v, arayuz: v }
+    setOranlar(y); sonOranlar.current = y
     if (bekleyen.current) clearTimeout(bekleyen.current)
-    bekleyen.current = setTimeout(() => { bekleyen.current = null; uygula(o, s) }, UYGULA_BEKLE)
+    bekleyen.current = setTimeout(() => { bekleyen.current = null; uygula(y) }, UYGULA_BEKLE)
   }
-  const secimDegis = (k) => { const s = { ...secim, [k]: !secim[k] }; setSecim(s); sec(oran, s) }
-  useEffect(() => () => { if (bekleyen.current) { clearTimeout(bekleyen.current); uygula(oran, secim) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Birlikte'ye geçince arayüz, yazının oranına eşitlenir
+  const kipSec = (k) => { setKip(k); if (k === "birlikte" && oranlar.arayuz !== oranlar.yazi) { const y = { ...oranlar, arayuz: oranlar.yazi }; setOranlar(y); sonOranlar.current = y; uygula(y) } }
+  useEffect(() => () => { if (bekleyen.current) { clearTimeout(bekleyen.current); uygula(sonOranlar.current) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const k = useHapKonumu({ ad: "boyut-onerisi", yan: "orta", altta: true, altPay: altPay + 4, olceksiz: true })
   const px = (n) => `${Math.round(n * olcek)}px`
   const yuzde = ((oran - ORAN_AZ) / (ORAN_COK - ORAN_AZ)) * 100
   const oneriYuzde = ((oneri.oran - ORAN_AZ) / (ORAN_COK - ORAN_AZ)) * 100
   const birDahaSorma = () => { try { localStorage.setItem(KAPALI_ANAHTAR, "kapali") } catch { /* yoksay */ } kapat() }
-  const hicbiri = !secim.yazi && !secim.arayuz
   const cip = (aktif) => ({
     display: "inline-flex", alignItems: "center", gap: px(5), padding: `${px(6)} ${px(11)}`, borderRadius: "999px", flexShrink: 0,
     fontSize: px(12.5), fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
@@ -150,10 +154,21 @@ function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
 .vk-yo-surgu::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: 3px; border-radius: 50%; background: var(--yo-ac); border: 3px solid var(--yo-zemin); box-shadow: 0 1px 4px rgba(0,0,0,.3) }
 .vk-yo-surgu::-moz-range-track { background: transparent }
 .vk-yo-surgu::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--yo-ac); border: 3px solid var(--yo-zemin) }`}</style>
-      {/* Neler değişsin · oran · kapat */}
+      {/* Kip (sırayla: Yazı · Arayüz · Birlikte) · oran · kapat */}
       <div style={{ display: "flex", alignItems: "center", gap: px(6) }}>
-        {yazi && <button onClick={() => secimDegis("yazi")} aria-pressed={secim.yazi} style={cip(secim.yazi)}><Type size={Math.round(14 * olcek)} /> Yazı</button>}
-        {arayuz && <button onClick={() => secimDegis("arayuz")} aria-pressed={secim.arayuz} style={cip(secim.arayuz)}><Scaling size={Math.round(14 * olcek)} /> Arayüz</button>}
+        <div role="radiogroup" aria-label="Neyin boyutu" style={{ display: "flex", padding: px(3), gap: px(2), borderRadius: "999px", border: `1px solid ${theme.border}`, background: theme.background, minWidth: 0 }}>
+          {[["yazi", "Yazı", Type], ["arayuz", "Arayüz", Scaling], ["birlikte", "Birlikte", null]].filter(([id]) => (id === "yazi" ? yazi : id === "arayuz" ? arayuz : yazi && arayuz)).map(([id, ad, Ik]) => {
+            const s = kip === id
+            return (
+              <button key={id} role="radio" aria-checked={s} onClick={() => kipSec(id)}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: px(4), padding: `${px(5)} ${px(10)}`, borderRadius: "999px", border: "none",
+                  fontSize: px(12.5), fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap", fontWeight: s ? 600 : 400,
+                  background: s ? ac : "transparent", color: s ? "#fff" : theme.textSecondary,
+                }}>{Ik && <Ik size={Math.round(13 * olcek)} />}{ad}</button>
+            )
+          })}
+        </div>
         <span style={{ flex: 1 }} />
         <span style={{ fontSize: px(15), fontWeight: 700, color: ac, fontVariantNumeric: "tabular-nums" }}>%{Math.round(oran * 100)}</span>
         <button onClick={kapat} aria-label="Kapat" title="Kapat"
@@ -163,10 +178,10 @@ function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
           }}><X size={Math.round(18 * olcek)} strokeWidth={2.6} /></button>
       </div>
       {/* Tek sürgü — seçilenlerin hepsi birlikte; ince çentik önerilen oran */}
-      <div style={{ position: "relative", opacity: hicbiri ? 0.45 : 1 }}>
+      <div style={{ position: "relative" }}>
         <span aria-hidden="true" title="Önerilen" style={{ position: "absolute", top: "4px", bottom: "4px", width: "2px", borderRadius: "1px", background: ac, opacity: 0.55,
           left: `calc(13px + (100% - 26px) * ${oneriYuzde / 100})`, pointerEvents: "none" }} />
-        <input type="range" className="vk-yo-surgu" min={ORAN_AZ} max={ORAN_COK} step={ORAN_ADIM} value={oran} disabled={hicbiri}
+        <input type="range" className="vk-yo-surgu" min={ORAN_AZ} max={ORAN_COK} step={ORAN_ADIM} value={oran}
           aria-label="Boyut oranı" onChange={(e) => sec(Number(e.target.value))}
           style={{
             width: "100%", display: "block", "--yo-ac": ac, "--yo-zemin": theme.surface,

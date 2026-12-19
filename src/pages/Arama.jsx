@@ -335,6 +335,28 @@ export default function Arama() {
     setOnizleme({ anahtar, r, sayfalar })
     requestAnimationFrame(() => document.getElementById(`arama-sonuc-${anahtar}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))
   }
+  /* ÖNCEKİ / SONRAKİ SONUÇ (20 Aralık 2026) — önizleme sağa sola çevrilince komşu sonucun
+     önizlemesi açılır. Önizleme listede o sonucun yerine geçtiği için sayfa, yeni önizlemenin
+     ekrandaki yeri eskisiyle aynı kalacak kadar kaydırılır (zıplama olmasın). */
+  const gecisKonum = useRef(null)
+  function onizlemeGec(yon) {
+    if (!onizleme || !acikGrup) return
+    const liste = acikGrup.sonuclar
+    const i = liste.findIndex(x => sonucAnahtar(x) === onizleme.anahtar)
+    const r = liste[i + yon]
+    if (!r) return
+    const el = document.getElementById(`arama-sonuc-${onizleme.anahtar}`)
+    gecisKonum.current = el ? { ust: el.getBoundingClientRect().top, anahtar: sonucAnahtar(r) } : null
+    if (i + yon >= gosterilen) setGosterilen(n => Math.max(n, i + yon + 1))
+    setOnizleme({ anahtar: sonucAnahtar(r), r, sayfalar: onizleme.sayfalar, girdi: true })
+  }
+  useLayoutEffect(() => {
+    const g = gecisKonum.current
+    if (!g || !onizleme || g.anahtar !== onizleme.anahtar) return
+    gecisKonum.current = null
+    const el = document.getElementById(`arama-sonuc-${g.anahtar}`)
+    if (el) window.scrollBy(0, el.getBoundingClientRect().top - g.ust)
+  }, [onizleme])
   function onizlemeKucult() {
     const anahtar = onizleme?.anahtar
     setOnizleme(null)
@@ -652,7 +674,11 @@ export default function Arama() {
                   return (
                     <div key={i} id={`arama-sonuc-${anahtar}`} style={kenar}>
                       <AramaOnizleme theme={theme} isMobile={isMobile} sayfalar={onizleme.sayfalar} sonuc={r} bul={onizlemeBul}
-                        onKucult={onizlemeKucult} onAc={() => kitabaGit(r)} />
+                        onKucult={onizlemeKucult} onAc={() => kitabaGit(r)} girdi={!!onizleme.girdi}
+                        sira={i + 1} toplam={acikGrup.sonuclar.length}
+                        onOnceki={i > 0 ? () => onizlemeGec(-1) : null}
+                        onSonraki={i < acikGrup.sonuclar.length - 1 ? () => onizlemeGec(1) : null}
+                        komsu={(yon) => acikGrup.sonuclar[i + yon] || null} />
                     </div>
                   )
                 }

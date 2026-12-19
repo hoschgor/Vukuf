@@ -285,10 +285,10 @@ const KONULAR = [
     nerede: "Kur'ân-ı Kerîm → bardaki kuş tüyü simgesi",
     metin: [
       "Arapça yazı tipi, yazı boyutu ve satır aralığının yanı sıra yazı ve âyet numarası renkleri buradan ayarlanabilir. Değişiklikler önizlemede hemen görünür.",
-      "Sekmeler arasında dokunarak ya da içerik sağa sola sürüklenerek (kitap sayfası çevirir gibi) geçilebilir; bilgisayarda ← → tuşları da çevirir. Sekmeler sığmazsa sekme çubuğu parmakla, farede sürükleyerek ya da tekerlekle yana kaydırılır.",
+      "Sekmeler arasında dokunarak ya da içerik sağa sola sürüklenerek (kitap sayfası çevirir gibi) geçilebilir; bilgisayarda ← → tuşları da çevirir. Sekmeler sığmazsa sekme çubuğu parmakla, farede sürükleyerek, tekerlekle ya da kenardaki oklarla yana kaydırılır; seçili sekme ortaya gelir.",
       "Özel temada seçilen renk kaydetmeden bütün uygulamaya hemen uygulanır; kaydedince pencere açık kalır ve düğme \"Kaydedildi\" olur. \"Geri al\" son kaydedilen renklere döner; kaydedilmemiş değişiklikle kapatılırken sorulur.",
       "\"Arayüz\" sekmesinde bar, menü ve kaydırma menüsünün boyutu ile alt bilgi şeridinin boyutu ayrı ayrı ayarlanır. Alt bilgi şeridi ayrı ayarlanmadıkça arayüz boyutunu izler; \"Arayüzle aynı olsun\" ile yeniden bağlanır. Aynı ayarlar eser okuma ekranında da vardır.",
-      "Sayfa tarayıcıda yakınlaştırılınca ya da uzaklaştırılınca (bilgisayarda Ctrl + / Ctrl −, telefonda iki parmakla) ekranın altında, kaydırma menüsü gibi bir boyut paneli açılır. \"Yazı\" ve \"Arayüz\" seçilir; tek sürgü seçilenlerin hepsini birlikte büyütür ya da küçültür. Sürgüdeki ince çizgi önerilen oranı gösterir; \"Eski hâli\" ilk değerlere döner. Panel sürüklenebilir; \"Bir daha sorma\" ile öneri kapatılabilir.",
+      "Sayfa tarayıcıda yakınlaştırılınca ya da uzaklaştırılınca (bilgisayarda Ctrl + / Ctrl −, telefonda iki parmakla) ekranın altında, kaydırma menüsü gibi bir boyut paneli açılır. \"Yazı\", \"Arayüz\" ya da ikisinin aynı oranda değişmesi için \"Birlikte\" seçilir; sürgü seçilenin boyutunu değiştirir (Yazı ve Arayüz sırayla ayrı ayrı ayarlanabilir). Sürgüdeki ince çizgi önerilen oranı gösterir; \"Eski hâli\" ilk değerlere döner. Panel sürüklenebilir; \"Bir daha sorma\" ile öneri kapatılabilir.",
     ],
     anahtar: "font yazı tipi boyut büyüt küçült renk satır aralığı arayüz alt bilgi şeridi yakınlaştır zoom ctrl",
   },
@@ -628,7 +628,7 @@ const KONULAR = [
     nerede: "Kitap → bardaki büyüteç",
     metin: [
       "Büyüteç simgesi eserin içinde arama yapar; sonuçlar çevresindeki cümleyle birlikte listelenir ve birine dokunulduğunda o yere gidilir.",
-      "Sonucun yanındaki göz simgesi o yeri aynı pencerede önizler: öncesi ve sonrası kaydırılarak okunabilir. \"Küçült\" ile sonuçlara dönülür, \"Oraya git\" ile o yere gidilir. Bilgisayarda göz simgesi sonucun üzerine gelince görünür.",
+      "Sonucun yanındaki göz simgesi o yeri aynı pencerede önizler: öncesi ve sonrası kaydırılarak okunabilir. Önizleme sağa sola sürüklenerek (ya da başlıktaki oklarla, bilgisayarda ← → tuşlarıyla) bir önceki ya da sonraki sonuca geçer; sürüklerken komşu sonuç yanından görünür. \"Küçült\" ile sonuçlara dönülür, \"Oraya git\" ile o yere gidilir. Bilgisayarda göz simgesi sonucun üzerine gelince görünür.",
       "Aramada büyük/küçük harf, şapka, tire, kesme ve noktalama işaretleri (virgül, nokta, noktalı virgül, iki nokta, soru, ünlem, tırnak, parantez) fark etmez: \"kalb ruh\" yazıldığında \"kalb, ruh\" da, \"lisan ı hal\" yazıldığında \"lisan-ı hâl\" de bulunur. Yazıldığı gibi aramak için yıldız (*) düğmesiyle birebir arama açılabilir.",
     ],
     anahtar: "bul ara kelime metin içi virgül nokta noktalama",

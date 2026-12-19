@@ -17,78 +17,145 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useState, useRef, useEffect } from "react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { KitapSayfasi } from "./Katlanir"
 
 // sinif: dışarıdan sınıf (ör. yatay telefon düzeni için "yp-aa-ilk")
 // esnek: sekme genişliği etiketine göre (uzun etiketler kesilmesin)
-// kaydir (20 Aralık 2026): sekmeler sığmazsa etiketler kısaltılmaz, çubuk yatay kayar; seçili sekme görünür alana getirilir
+// kaydir (20 Aralık 2026): sekmeler sığmazsa etiketler kısaltılmaz, çubuk yatay kayar.
+//   Kolay kullanım için: seçili sekme ortaya getirilir (iki yanı görünür), sığmayan tarafta
+//   ok düğmesi ve solma belirir, bırakınca en yakın sekmeye oturur; farede sürükleme ve
+//   tekerlek de kaydırır (sürükleme hızıyla biraz daha süzülür).
 export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = false, kaydir = false }) {
   const kutu = useRef(null)
+  const [taraf, setTaraf] = useState({ sol: false, sag: false })
+  const tarafOlc = () => {
+    const el = kutu.current
+    if (!el) return
+    const sol = el.scrollLeft > 2, sag = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+    setTaraf(t => (t.sol === sol && t.sag === sag ? t : { sol, sag }))
+  }
   useEffect(() => {
     if (!kaydir || !kutu.current) return
-    const el = kutu.current.querySelector('[aria-selected="true"]')
-    if (el && kutu.current.scrollWidth > kutu.current.clientWidth) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
-  }, [secili, kaydir])
-  // Farede de sağa sola sürükleyerek ve tekerlekle kaydırılır (dokunmatikte tarayıcı kendisi kaydırır).
-  // Sürükleme 6 px'i geçerse bırakıştaki tıklama sekme seçmez.
+    const k = kutu.current, el = k.querySelector('[aria-selected="true"]')
+    if (el && k.scrollWidth > k.clientWidth) {
+      const hedef = el.offsetLeft - (k.clientWidth - el.offsetWidth) / 2
+      k.scrollTo({ left: Math.max(0, hedef), behavior: "smooth" })
+    }
+    tarafOlc()
+  }, [secili, kaydir]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = kutu.current
     if (!kaydir || !el) return
-    let bas = null, suruklendi = false
-    const asagi = (e) => { if (e.pointerType !== "mouse" || e.button !== 0) return; bas = { x: e.clientX, sl: el.scrollLeft }; suruklendi = false }
+    let bas = null, suruklendi = false, izler = [], suzul = 0
+    const asagi = (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return
+      cancelAnimationFrame(suzul)
+      bas = { x: e.clientX, sl: el.scrollLeft }; suruklendi = false; izler = [{ x: e.clientX, t: e.timeStamp }]
+    }
     const hareket = (e) => {
       if (!bas) return
       const dx = e.clientX - bas.x
-      if (!suruklendi && Math.abs(dx) > 6) { suruklendi = true; try { el.setPointerCapture(e.pointerId) } catch { /* yoksay */ } el.style.cursor = "grabbing" }
-      if (suruklendi) el.scrollLeft = bas.sl - dx
+      if (!suruklendi && Math.abs(dx) > 6) {
+        suruklendi = true; el.style.scrollSnapType = "none"; el.style.cursor = "grabbing"
+        try { el.setPointerCapture(e.pointerId) } catch { /* yoksay */ }
+      }
+      if (!suruklendi) return
+      el.scrollLeft = bas.sl - dx
+      izler.push({ x: e.clientX, t: e.timeStamp })
+      while (izler.length > 2 && e.timeStamp - izler[0].t > 100) izler.shift()
     }
-    const yukari = () => { bas = null; el.style.cursor = ""; setTimeout(() => { suruklendi = false }, 0) }
+    const yukari = () => {
+      if (!bas) return
+      bas = null; el.style.cursor = ""
+      if (suruklendi) {
+        const a = izler[0], b = izler[izler.length - 1]
+        let v = b && a && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0       // px/ms
+        let son = performance.now()
+        const adim = (t) => {
+          const dt = t - son; son = t
+          el.scrollLeft -= v * dt; v *= Math.pow(0.992, dt)
+          if (Math.abs(v) > 0.02) suzul = requestAnimationFrame(adim)
+          else el.style.scrollSnapType = ""
+        }
+        suzul = requestAnimationFrame(adim)
+      }
+      setTimeout(() => { suruklendi = false }, 0)
+    }
     const tik = (e) => { if (suruklendi) { e.stopPropagation(); e.preventDefault() } }
     const teker = (e) => {
       if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-      el.scrollLeft += e.deltaY; e.preventDefault()
+      el.scrollBy({ left: e.deltaY, behavior: "smooth" }); e.preventDefault()
     }
     el.addEventListener("pointerdown", asagi); el.addEventListener("pointermove", hareket)
     el.addEventListener("pointerup", yukari); el.addEventListener("pointercancel", yukari)
     el.addEventListener("click", tik, true); el.addEventListener("wheel", teker, { passive: false })
+    el.addEventListener("scroll", tarafOlc, { passive: true })
+    let ro = null
+    try { ro = new ResizeObserver(tarafOlc); ro.observe(el) } catch { /* yoksay */ }
     return () => {
+      cancelAnimationFrame(suzul)
       el.removeEventListener("pointerdown", asagi); el.removeEventListener("pointermove", hareket)
       el.removeEventListener("pointerup", yukari); el.removeEventListener("pointercancel", yukari)
       el.removeEventListener("click", tik, true); el.removeEventListener("wheel", teker)
+      el.removeEventListener("scroll", tarafOlc)
+      try { ro && ro.disconnect() } catch { /* yoksay */ }
     }
-  }, [kaydir])
+  }, [kaydir]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dugmeler = sekmeler.map(({ id, etiket, Ikon }) => {
+    const sec = secili === id
+    return (
+      <button
+        key={id}
+        role="tab"
+        aria-selected={sec}
+        onClick={() => onSec(id)}
+        style={{
+          flex: kaydir ? "1 0 auto" : esnek ? "1 1 auto" : 1, minWidth: 0,
+          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2px",
+          padding: kaydir ? "6px 10px" : "6px 2px", borderRadius: "8px", cursor: "pointer",
+          fontSize: "10.5px", fontWeight: sec ? 600 : 400, fontFamily: "inherit",
+          color: sec ? theme.accent : theme.textSecondary,
+          background: sec ? theme.surface : "transparent",
+          border: `1px solid ${sec ? `${theme.accent}55` : "transparent"}`,
+          boxShadow: sec ? "0 1px 3px rgba(0,0,0,0.14)" : "none",
+          whiteSpace: "nowrap", ...(kaydir ? { scrollSnapAlign: "center" } : null),
+        }}
+      >
+        {Ikon && <Ikon size={15} />}
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{etiket}</span>
+      </button>
+    )
+  })
+  const cubuk = {
+    display: "flex", gap: "3px", padding: "3px", borderRadius: "11px",
+    background: theme.background, border: `1px solid ${theme.border}`,
+  }
+  if (!kaydir) return <div role="tablist" className={sinif} style={{ ...cubuk, margin: "10px 0" }}>{dugmeler}</div>
+
+  const ok = (yon) => (
+    <button aria-label={yon < 0 ? "Önceki sekmeler" : "Sonraki sekmeler"} tabIndex={-1}
+      onClick={() => { const el = kutu.current; el && el.scrollBy({ left: yon * el.clientWidth * 0.6, behavior: "smooth" }) }}
+      style={{
+        position: "absolute", top: "1px", bottom: "1px", [yon < 0 ? "left" : "right"]: "1px", width: "30px", zIndex: 1,
+        display: "flex", alignItems: "center", justifyContent: yon < 0 ? "flex-start" : "flex-end", padding: "0 4px",
+        border: "none", cursor: "pointer", color: theme.accent, borderRadius: yon < 0 ? "10px 0 0 10px" : "0 10px 10px 0",
+        background: `linear-gradient(${yon < 0 ? "90deg" : "270deg"}, ${theme.background} 45%, ${theme.background}00)`,
+      }}>
+      {yon < 0 ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+    </button>
+  )
   return (
-    <div role="tablist" ref={kutu} className={sinif} style={{
-      display: "flex", gap: "3px", padding: "3px", borderRadius: "11px",
-      background: theme.background, border: `1px solid ${theme.border}`,
-      margin: "10px 0",
-      ...(kaydir ? { overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain", touchAction: "pan-x" } : null),
-    }}>
-      {sekmeler.map(({ id, etiket, Ikon }) => {
-        const sec = secili === id
-        return (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={sec}
-            onClick={() => onSec(id)}
-            style={{
-              flex: kaydir ? "1 0 auto" : esnek ? "1 1 auto" : 1, minWidth: 0,
-              display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2px",
-              padding: kaydir ? "6px 9px" : "6px 2px", borderRadius: "8px", cursor: "pointer",
-              fontSize: "10.5px", fontWeight: sec ? 600 : 400, fontFamily: "inherit",
-              color: sec ? theme.accent : theme.textSecondary,
-              background: sec ? theme.surface : "transparent",
-              border: `1px solid ${sec ? `${theme.accent}55` : "transparent"}`,
-              boxShadow: sec ? "0 1px 3px rgba(0,0,0,0.14)" : "none",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {Ikon && <Ikon size={15} />}
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{etiket}</span>
-          </button>
-        )
-      })}
+    <div className={sinif} style={{ position: "relative", margin: "10px 0" }}>
+      <div role="tablist" ref={kutu} style={{
+        ...cubuk, overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain",
+        touchAction: "pan-x", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch",
+      }}>
+        {dugmeler}
+      </div>
+      {taraf.sol && ok(-1)}
+      {taraf.sag && ok(1)}
     </div>
   )
 }

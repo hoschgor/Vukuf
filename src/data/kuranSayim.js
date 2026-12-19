@@ -147,7 +147,9 @@ const akisKur = (d, genis) => {
   }
   return d[anahtar]
 }
-export function ozelSay(d, i, form, kip = "icinde", genis = false) {
+// haric: sayılmayacak yazılışlar (Set; ör. يومئذ, القيوم). Sonuçta bütün yazılışlar
+// sayılarıyla döner (bicimler), hariç tutulanlar da işaretli — liste yeniden açılabilsin.
+export function ozelSay(d, i, form, kip = "icinde", genis = false, haric = null) {
   const hedef = ozelHarfler(form || "", genis)
   if (!hedef) return null
   const a = akisKur(d, genis)
@@ -169,7 +171,13 @@ export function ozelSay(d, i, form, kip = "icinde", genis = false) {
     for (let j = 0; j < d.n; j++) if (eslesir(a.kel[j])) bulunan.push(j)
     if (eslesir(a.kel[i])) kendiJ = i
   }
-  return sonucKur(d, i, hedef, bulunan, kendiJ)
+  // Yazılışlar (eşleşmenin başladığı kelimenin harfleri) ve hariç tutulanların ayıklanması
+  const adet = new Map()
+  for (const j of bulunan) adet.set(a.kel[j], (adet.get(a.kel[j]) || 0) + 1)
+  const bicimler = [...adet.entries()].sort((x, y) => y[1] - x[1]).map(([bicim, n]) => ({ bicim, adet: n, haric: !!haric?.has(bicim) }))
+  const kalan = haric && haric.size ? bulunan.filter(j => !haric.has(a.kel[j])) : bulunan
+  if (kendiJ != null && haric?.has(a.kel[kendiJ])) kendiJ = null
+  return { ...sonucKur(d, i, hedef, kalan, kendiJ), bicimler, hamToplam: bulunan.length }
 }
 
 /* ARALIK (20 Aralık 2026) — a. ve b. kelime arasında (ikisi de dahil) kaç âyet, kelime ve harf

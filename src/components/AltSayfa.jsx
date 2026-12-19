@@ -49,11 +49,14 @@ export default function AltSayfa({
   children,
   maxGenislik = "520px",
   maxYukseklik = "82vh",
+  gizli = false,      // açık kalır ama görünmez (durum ve kaydırma korunur); ör. inceleme → mushafta göster
 }) {
   const [acildi, setAcildi] = useState(false)
   const perdeRef = useRef(null)
   const panelRef = useRef(null)
   const ck = useCekKapat({ kapat, kutuRef: panelRef })
+  const gizliRef = useRef(gizli); gizliRef.current = gizli
+  const gizle = gizli ? { visibility: "hidden", pointerEvents: "none" } : null
   const { kayma, surukleniyor, kapaniyor, kapanmayaBasla } = ck
 
   // Giriş: ilk karede kapalı, sonraki karede açık → geçiş devreye girer.
@@ -64,7 +67,7 @@ export default function AltSayfa({
 
   // Esc ile kapanma (masaüstü)
   useEffect(() => {
-    const tus = (e) => { if (e.key === "Escape") kapanmayaBasla() }
+    const tus = (e) => { if (e.key === "Escape" && !gizliRef.current) kapanmayaBasla() }
     window.addEventListener("keydown", tus)
     return () => window.removeEventListener("keydown", tus)
   }, [kapanmayaBasla])
@@ -93,6 +96,7 @@ export default function AltSayfa({
           touchAction: "none",
           background: `rgba(0,0,0,${0.35 * (acildi ? perdeOran : 0)})`,
           transition: surukleniyor ? "none" : "background 0.22s ease",
+          ...gizle,
         }}
       />
 
@@ -111,6 +115,7 @@ export default function AltSayfa({
           boxShadow: "0 -8px 30px rgba(0,0,0,0.22)",
           transform: `translateY(${yer})`,
           transition: ck.gecis,
+          ...gizle,
         }}
       >
         {/* 1) BAŞLIK ŞERİDİ — tek sürükleme alanı. Dokunma hedefi çizgiden

@@ -7,13 +7,14 @@
    harf sayıları. Âyetin kelimeleri üstte: panel kapanmadan başka kelimeye geçilebilir.
    Hesap yalnız panel açıkken ve seçim değişince yapılıyor; sonuçlar bellekte tutulmuyor. */
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Hash, Type, Info, ChevronLeft, ChevronRight, Ruler } from "lucide-react"
+import { Hash, Type, Info, ChevronLeft, ChevronRight, Ruler, BookMarked, History, X, Trash2, CirclePause, MapPin, ScanSearch } from "lucide-react"
 import AltSayfa from "./AltSayfa"
 import IosSwitch from "./IosSwitch"
 import {
   dizinYukle, kelimeSay, ozelSay, ozelHarfler, harfSay, SINIFLAR, kapsamOzeti, ayetKelimeleri, kelimeHarfleri, bicimle, HARFLER,
-  konum, sureListesi, ayetAraligi, olc, sureKonumu,
+  konum, sureListesi, ayetAraligi, olc, sureKonumu, vakifSay, vakifYerleri, kelimeVakiflari,
 } from "../data/kuranSayim"
+import { HAZIR, HAZIR_GRUPLAR, KAYNAK_NOTU } from "../data/hazirIncelemeler"
 
 const BICIMLER = [
   { id: "harekeli", ad: "Harekeli", aciklama: "Yazıldığı gibi, harekeleriyle birlikte" },
@@ -30,12 +31,14 @@ const yaz = (k, v) => { try { localStorage.setItem(k, v) } catch { /* yoksay */ 
 const sayi = (n) => (n ?? 0).toLocaleString("tr-TR")
 
 // modu / onModu: İnceleme modu (açıkken mushafta kelimeye dokunmak bu paneli açar)
-export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC Uthmanic', serif", kapat, modu = false, onModu }) {
+// onGit(kelimeId): mushafta o kelimenin âyetine gidilir (panel gizlenir, "İncelemeye devam et" ile geri gelir)
+// gizli: panel açık kalır ama görünmez; durum korunur
+export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC Uthmanic', serif", kapat, modu = false, onModu, onGit, gizli = false }) {
   const ac = theme.accent
   const [d, setD] = useState(null)
   const [hata, setHata] = useState(false)
   const [secili, setSecili] = useState(null)          // kelime dizini (mushaf sırası)
-  const [sekme, setSekme] = useState(() => { const v = oku("vukuf-inceleme-sekme", "kelime"); return ["kelime", "harf", "olcu"].includes(v) ? v : "kelime" })
+  const [sekme, setSekme] = useState(() => { const v = oku("vukuf-inceleme-sekme", "kelime"); return ["kelime", "harf", "olcu", "vakif"].includes(v) ? v : "kelime" })
   const [bicim, setBicim] = useState(() => { const b = oku("vukuf-inceleme-bicim", "harekesiz"); return BICIMLER.some(x => x.id === b) ? b : "harekesiz" })
   const [harf, setHarf] = useState(null)
   const [birlestir, setBirlestir] = useState(() => oku("vukuf-inceleme-birlestir", "1") === "1")
@@ -57,7 +60,10 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   const [ozelYazi, setOzelYazi] = useState(null)         // elle yazılan biçim (varsa harf seçiminin yerine)
   const [ozelKip, setOzelKip] = useState(() => { const v = oku("vukuf-inceleme-ozel-kip", "icinde"); return OZEL_KIPLER.some(k => k.id === v) ? v : "icinde" })
   const [ozelGenis, setOzelGenis] = useState(() => oku("vukuf-inceleme-ozel-genis", "0") === "1")
-  useEffect(() => { setOzelSecim(null); setOzelYazi(null) }, [secili])
+  // Geçmişten ya da hazır incelemeden kurulurken, aşağıdaki sıfırlama etkileri kurulan değerleri
+  // silmesin diye bekleyen değerler önce uygulanıyor; her işlemeden sonra temizleniyor.
+  const bekleyen = useRef(null)
+  useEffect(() => { setOzelSecim(null); setOzelYazi(bekleyen.current?.form ?? null) }, [secili])
   // Sayılan yazılış sınıfları (varsayılan: yalın ve ön ekli; öbürleri kendiliğinden ayıklanır) ve
   // tek tek yazılış seçimleri (bicim → sayılsın mı); seçimler biçim değişince sıfırlanır
   const [sinifDahil, setSinifDahil] = useState(() => {
@@ -67,6 +73,13 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   const sinifDahilYaz = (y) => { setSinifDahil(y); try { localStorage.setItem("vukuf-inceleme-ozel-siniflar", JSON.stringify([...y])) } catch { /* yoksay */ } }
   const [ozelSecimler, setOzelSecimler] = useState(() => new Map())
   const [hazir, setHazir] = useState(null)          // seçilen hazır inceleme
+  const [hazirAcik, setHazirAcik] = useState(false)
+  const [gecmisAcik, setGecmisAcik] = useState(false)
+  const [gecmis, setGecmis] = useState(gecmisOku)
+  const [yerlerAcik, setYerlerAcik] = useState(false)
+  const gitVeGizle = (j) => onGit?.(d.kelimeId[j])
+  const [vKapsam, setVKapsam] = useState("kuran")     // vakıf sayımı kapsamı
+  const [vKip, setVKip] = useState("isaret")          // işaret sayısı | işaretli âyet sayısı
   const ozelKareler = useMemo(() => {
     if (!d || secili == null) return []
     const l = []
@@ -78,16 +91,23 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   }, [d, secili])
   const ozelSecili = (kr) => (ozelSecim ? ozelSecim.has(kr.anahtar) : kr.j === secili)
   const ozelForm = ozelYazi != null ? ozelYazi : ozelKareler.filter(ozelSecili).map(k => k.h).join("")
-  useEffect(() => { setOzelSecimler(new Map()) }, [ozelForm, ozelKip, ozelGenis])
+  useEffect(() => { setOzelSecimler(new Map(bekleyen.current?.secimler || [])) }, [ozelForm, ozelKip, ozelGenis])
+  useEffect(() => { bekleyen.current = null })
   const ozelHaric = useMemo(() => (b, sinif) => (ozelSecimler.has(b) ? !ozelSecimler.get(b) : !sinifDahil.has(sinif)), [ozelSecimler, sinifDahil])
   const yazilisDegis = (b, simdiHaric) => setOzelSecimler(p => { const y = new Map(p); y.set(b, simdiHaric); return y })
   const sinifDegis = (id) => { const y = new Set(sinifDahil); if (y.has(id)) y.delete(id); else y.add(id); sinifDahilYaz(y); setOzelSecimler(new Map()) }
+  // ozelSecimler: yazılış → sayılsın mı
+  const hazirSecimleri = (h) => [...(h.haric || []).map(b => [b, false]), ...(h.dahil || []).map(b => [b, true])]
   const hazirSec = (h) => {
+    const secimler = hazirSecimleri(h)
+    bekleyen.current = { form: h.form, secimler }
     setHazir(h.id); bicimSec("ozel"); setOzelYazi(h.form); setOzelSecim(null)
     setOzelKip("icinde"); yaz("vukuf-inceleme-ozel-kip", "icinde"); setOzelGenis(false); yaz("vukuf-inceleme-ozel-genis", "0")
-    sinifDahilYaz(new Set(h.siniflar || VARSAYILAN_SINIF)); setOzelSecimler(new Map())
+    sinifDahilYaz(new Set(h.siniflar || VARSAYILAN_SINIF)); setOzelSecimler(new Map(secimler))
+    setHazirAcik(false); setSekme(s => (s === "harf" ? "kelime" : s))
   }
   const hazirKayit = HAZIR.find(h => h.id === hazir && h.form === ozelForm && bicim === "ozel")
+  const ayirDeseni = useMemo(() => (hazirKayit?.ayir ? new RegExp(hazirKayit.ayir) : null), [hazirKayit])
   const kareDegis = (kr) => {
     const y = new Set(ozelSecim || ozelKareler.filter(k => k.j === secili).map(k => k.anahtar))
     if (y.has(kr.anahtar)) y.delete(kr.anahtar); else y.add(kr.anahtar)
@@ -95,11 +115,52 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   }
   const kSonuc = useMemo(() => {
     if (!d || secili == null || !(sekme === "kelime" || sekme === "olcu")) return null
-    return bicim === "ozel" ? ozelSay(d, secili, ozelForm, ozelKip, ozelGenis, ozelHaric) : kelimeSay(d, secili, bicim)
-  }, [d, secili, bicim, sekme, ozelForm, ozelKip, ozelGenis, ozelHaric])
+    return bicim === "ozel" ? ozelSay(d, secili, ozelForm, ozelKip, ozelGenis, ozelHaric, ayirDeseni) : kelimeSay(d, secili, bicim)
+  }, [d, secili, bicim, sekme, ozelForm, ozelKip, ozelGenis, ozelHaric, ayirDeseni])
   const kKonum = useMemo(() => (d && secili != null ? konum(d, secili) : null), [d, secili])
   const hSonuc = useMemo(() => (d && secili != null && sekme === "harf" && harf ? harfSay(d, secili, harf, birlestir) : null), [d, secili, harf, birlestir, sekme])
   const ozet = useMemo(() => (d && secili != null && sekme === "harf" ? kapsamOzeti(d, secili) : null), [d, secili, sekme])
+
+  // Hazır incelemelerin sayıları çekmece ilk açıldığında bir kez hesaplanır (veri değişmez)
+  const hazirSayilari = useMemo(() => (d && hazirAcik ? hazirHesapla(d) : null), [d, hazirAcik])
+
+  /* GEÇMİŞ — sonuç 1,5 sn değişmeden kalınca kaydedilir; aynı inceleme yeniden yapılırsa öne
+     alınır. Kelimeler arasında hızla gezinirken her dokunuş kayda geçmesin diye beklenir. */
+  const kayit = useMemo(() => {
+    if (!d || secili == null) return null
+    const temel = { kelime: d.kelimeId[secili], metin: d.metin[secili], yer: `${d.sureAd[d.sure[secili]]} ${d.ayet[secili]}`, sekme }
+    if (sekme === "harf") return hSonuc ? { ...temel, harf, birlestir, toplam: hSonuc.kapsamlar[hSonuc.kapsamlar.length - 1].toplam } : null
+    if (sekme === "vakif") return { ...temel, kapsam: vKapsam, kip: vKip, toplam: vakifSay(d, secili, vKapsam, vKip).toplam.toplam }
+    if (!kSonuc) return null
+    const k = { ...temel, bicim, toplam: kSonuc.toplam }
+    if (bicim === "ozel") Object.assign(k, { form: ozelForm, kip: ozelKip, genis: ozelGenis, hazir: hazirKayit?.id, siniflar: [...sinifDahil], secimler: [...ozelSecimler] })
+    return k
+  }, [d, secili, sekme, harf, birlestir, hSonuc, kSonuc, bicim, ozelForm, ozelKip, ozelGenis, hazirKayit, sinifDahil, ozelSecimler, vKapsam, vKip])
+  const kayitZaman = useRef(null)
+  useEffect(() => {
+    if (!kayit) return
+    kayitZaman.current = setTimeout(() => setGecmis(g => gecmisEkle(g, kayit)), 1500)
+    return () => clearTimeout(kayitZaman.current)
+  }, [kayit])
+  // Silince bekleyen kayıt iptal edilir; yoksa silinen inceleme hemen geri gelirdi
+  const gecmisSil = (anahtar) => { clearTimeout(kayitZaman.current); setGecmis(g => gecmisYaz(anahtar ? g.filter(x => x.anahtar !== anahtar) : [])) }
+  const gecmisAc = (x) => {
+    const j = d.kimlik.get(x.kelime)
+    if (j == null) return
+    sekmeSec(x.sekme)
+    if (x.sekme === "harf") { setHarf(x.harf); birlestirYaz(x.birlestir !== false); setTumHarfler(!kelimeHarfleri(d.metin[j]).includes(x.harf)) }
+    else if (x.sekme === "vakif") { setVKapsam(x.kapsam || "kuran"); setVKip(x.kip || "isaret") }
+    else {
+      bicimSec(x.bicim)
+      if (x.bicim === "ozel") {
+        bekleyen.current = { form: x.form, secimler: x.secimler || [] }
+        setOzelYazi(x.form); setOzelSecim(null); setHazir(x.hazir || null)
+        setOzelKip(x.kip || "icinde"); setOzelGenis(!!x.genis)
+        sinifDahilYaz(new Set(x.siniflar || VARSAYILAN_SINIF)); setOzelSecimler(new Map(x.secimler || []))
+      }
+    }
+    setSecili(j); setGecmisAcik(false)
+  }
 
   const sekmeSec = (s) => { setSekme(s); yaz("vukuf-inceleme-sekme", s) }
   const bicimSec = (b) => { setBicim(b); yaz("vukuf-inceleme-bicim", b) }
@@ -116,7 +177,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
   const yer = d && secili != null ? `${d.sureAd[d.sure[secili]]} · ${d.ayet[secili]}. âyet · ${d.sayfa[secili]}. sayfa · ${d.cuz[secili]}. cüz` : ""
 
   return (
-    <AltSayfa kapat={kapat} theme={theme} baslik="İNCELEME" maxYukseklik="88vh">
+    <AltSayfa kapat={kapat} theme={theme} baslik="İNCELEME" maxYukseklik="88vh" gizli={gizli}>
       {hata && <div style={{ fontSize: "13px", color: theme.textSecondary, padding: "10px 2px" }}>Mushaf verisi alınamadı; bağlantı denetlenip yeniden denenebilir.</div>}
       {!hata && !d && <div style={{ fontSize: "13px", color: theme.textSecondary, padding: "10px 2px" }}>Hazırlanıyor…</div>}
       {d && secili == null && <div style={{ fontSize: "13px", color: theme.textSecondary, padding: "10px 2px" }}>Bu kelime veride bulunamadı.</div>}
@@ -130,10 +191,10 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
         {/* Sekmeler */}
         <div style={{ display: "flex", gap: "6px", padding: "3px", borderRadius: "12px", border: `1px solid ${theme.border}`, marginBottom: "12px" }}>
-          {[["kelime", "Kelime", Type], ["harf", "Harf", Hash], ["olcu", "Ölçü", Ruler]].map(([id, ad, Ikon]) => (
+          {[["kelime", "Kelime", Type], ["harf", "Harf", Hash], ["olcu", "Ölçü", Ruler], ["vakif", "Vakıf", CirclePause]].map(([id, ad, Ikon]) => (
             <button key={id} onClick={() => sekmeSec(id)} aria-pressed={sekme === id}
               style={{
-                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "8px", borderRadius: "9px",
+                flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", padding: "8px 4px", borderRadius: "9px",
                 border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "13px",
                 background: sekme === id ? `${ac}22` : "transparent", color: sekme === id ? ac : theme.textSecondary,
               }}><Ikon size={14} /> {ad}</button>
@@ -148,16 +209,22 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
             {BICIMLER.find(b => b.id === bicim)?.aciklama}
           </div>
 
-          {/* HAZIR İNCELEMELER — bilinen sayımlar tek dokunuşla; kural açıklamasıyla */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", margin: "0 0 10px" }}>
-            <span style={{ fontSize: "11.5px", color: theme.textSecondary }}>Hazır incelemeler:</span>
-            {HAZIR.map(h => <button key={h.id} onClick={() => hazirSec(h)} style={cip(hazirKayit?.id === h.id)}>{h.ad}</button>)}
-          </div>
+          {/* HAZIR İNCELEMELER çekmecesi — bilinen sayımlar tek dokunuşla; kural açıklamasıyla */}
+          <Cekmece theme={theme} Ikon={BookMarked} baslik="Hazır incelemeler" acik={hazirAcik} onAc={() => setHazirAcik(v => !v)}
+            ozet={hazirKayit ? `Seçili: ${hazirKayit.ad} (${hazirKayit.anlam})` : `${HAZIR.length} inceleme · yaygın yayınlardaki sayımlar`}>
+            <HazirListesi theme={theme} sayilar={hazirSayilari} secili={hazirKayit?.id} onSec={hazirSec} />
+          </Cekmece>
           {hazirKayit && (
             <div style={{ ...kutu, marginBottom: "10px", fontSize: "12px", color: theme.textSecondary, lineHeight: 1.55 }}>
-              <div style={{ color: ac, fontWeight: 600, marginBottom: "2px" }}>{hazirKayit.ad} <span dir="rtl" style={{ fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "18px", fontWeight: 400 }}>{hazirKayit.form}</span></div>
+              <div style={{ color: ac, fontWeight: 600, marginBottom: "2px" }}>{hazirKayit.ad} <span style={{ fontWeight: 400 }}>({hazirKayit.anlam})</span> <span dir="rtl" style={{ fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "18px", fontWeight: 400 }}>{hazirKayit.form}</span></div>
               {hazirKayit.kural}
-              <div style={{ fontSize: "11px", marginTop: "4px", opacity: 0.9 }}>Sayı bu kurala göre mushaf verisinden hesaplanır; farklı sayım kuralları farklı sonuç verebilir. Aşağıdaki "Bulunan yazılışlar"dan değiştirilebilir.</div>
+              {kSonuc && (
+                <div style={{ marginTop: "6px", color: theme.text }}>
+                  Bu kurala göre <b style={{ color: ac }}>{sayi(kSonuc.toplam)}</b> · kaynaklarda {sayi(hazirKayit.kaynak)}
+                  {kSonuc.toplam === hazirKayit.kaynak ? " — aynı" : " — farklı"}
+                </div>
+              )}
+              <div style={{ fontSize: "11px", marginTop: "4px", opacity: 0.9 }}>Sayı mushaf verisinden hesaplanır; farklı sayım kuralları farklı sonuç verebilir. Aşağıdaki "Bulunan yazılışlar"dan değiştirilebilir.</div>
             </div>
           )}
 
@@ -171,7 +238,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
           {bicim === "ozel" && kSonuc?.bicimler?.length > 0 && (
             <YazilisListesi theme={theme} bicimler={kSonuc.bicimler} toplam={kSonuc.toplam} ham={kSonuc.hamToplam}
               sinifDahil={sinifDahil} onSinif={sinifDegis} onYazilis={yazilisDegis}
-              onSifirla={() => { sinifDahilYaz(new Set(VARSAYILAN_SINIF)); setOzelSecimler(new Map()) }} cip={cip} />
+              onSifirla={() => { if (hazirKayit) { sinifDahilYaz(new Set(hazirKayit.siniflar || VARSAYILAN_SINIF)); setOzelSecimler(new Map(hazirSecimleri(hazirKayit))) } else { sinifDahilYaz(new Set(VARSAYILAN_SINIF)); setOzelSecimler(new Map()) } }} cip={cip} />
           )}
 
           {!kSonuc && <div style={{ ...kutu, fontSize: "12.5px", color: theme.textSecondary, marginBottom: "10px" }}>Aranacak biçimde en az bir harf olmalı.</div>}
@@ -201,6 +268,15 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
           <IlkSonGecis d={d} sonuc={kSonuc} secili={secili} theme={theme} />
 
+          {/* GEÇTİĞİ YERLER — sayımın dayanağı: her geçiş, konumu ve mushafta gösterme köprüsüyle */}
+          <div style={{ marginTop: "12px" }}>
+            <Cekmece theme={theme} Ikon={MapPin} baslik="Geçtiği yerler" acik={yerlerAcik} onAc={() => setYerlerAcik(v => !v)}
+              ozet={`${sayi(kSonuc.yerler.length)} geçiş · dokununca konumu yazılır, mushafta gösterilebilir`}>
+              <YerListesi theme={theme} d={d} yerler={kSonuc.yerler} secili={secili} arapcaFont={arapcaFont}
+                onGit={onGit && gitVeGizle} onIncele={setSecili} />
+            </Cekmece>
+          </div>
+
           {kSonuc.sureler.length > 1 && (
             <div style={{ marginTop: "12px" }}>
               <div style={{ fontSize: "12px", color: theme.textSecondary, margin: "0 2px 6px" }}>En çok geçtiği sûreler</div>
@@ -228,6 +304,11 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
           </div>
           <OlcuBolumu d={d} secili={secili} kendi={kSonuc.kendiJ ?? secili} yerler={kSonuc.yerler} theme={theme} />
         </>)}
+
+        {sekme === "vakif" && (
+          <VakifBolumu theme={theme} d={d} secili={secili} kapsam={vKapsam} onKapsam={setVKapsam} kip={vKip} onKip={setVKip}
+            cip={cip} arapcaFont={arapcaFont} onGit={onGit && gitVeGizle} onIncele={setSecili} />
+        )}
 
         {sekme === "harf" && (<>
           <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
@@ -271,6 +352,14 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
             <IosSwitch acik={modu} theme={theme} />
           </button>
         )}
+
+        {/* GEÇMİŞ İNCELEMELER çekmecesi — dokununca inceleme kurulur; tek tek ya da toplu silinir */}
+        <div style={{ marginTop: "14px" }}>
+          <Cekmece theme={theme} Ikon={History} baslik="Geçmiş incelemeler" acik={gecmisAcik} onAc={() => setGecmisAcik(v => !v)}
+            ozet={gecmis.length ? `${gecmis.length} inceleme kayıtlı` : "Henüz kayıt yok"}>
+            <GecmisListesi theme={theme} liste={gecmis} onAc={gecmisAc} onSil={gecmisSil} />
+          </Cekmece>
+        </div>
 
         <div style={{ display: "flex", gap: "7px", alignItems: "flex-start", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.55, margin: "14px 2px 0" }}>
           <Info size={12} style={{ flexShrink: 0, marginTop: "2px" }} />
@@ -739,13 +828,284 @@ function YazilisListesi({ theme, bicimler, toplam, ham, sinifDahil, onSinif, onY
   )
 }
 
-/* Varsayılan sayılan sınıflar ve hazır incelemeler (20 Aralık 2026). Hazır incelemeler bilinen
-   sayımları tek dokunuşla kurar; kural metni ne sayıldığını açıklar. Sayılar kodda yazılı
-   değildir, her seferinde veriden hesaplanır. */
+/* Varsayılan sayılan sınıflar (20 Aralık 2026). Hazır incelemeler data/hazirIncelemeler.js'te. */
 const VARSAYILAN_SINIF = ["yalin", "onekli", "arasi"]
-const HAZIR = [
-  { id: "yevm", ad: "Yevm (gün)", form: "يوم", kural: "Tekil \"gün\" kelimesi; başındaki ekler (ve, ile, için, el-) sayılır. يومئذ \"o gün\", ikil يومين \"iki gün\", zamirli biçimler (\"gününüz\", \"günleri\") ve başka bir kelime olan القيوم (el-Kayyûm) sayılmaz." },
-  { id: "sehr", ad: "Şehr (ay)", form: "شهر", kural: "Tekil \"ay\" kelimesi; başındaki ekler sayılır. Çoğul أشهر \"aylar\" ve ikil شهرين \"iki ay\" sayılmaz." },
-  { id: "dunya", ad: "Dünyâ", form: "دنيا", kural: "الدنيا \"dünya\" kelimesi; başındaki ekler sayılır." },
-  { id: "ahiret", ad: "Âhiret", form: "اخرة", kural: "الآخرة \"âhiret\" kelimesi; başındaki ekler (ve, ile, için) sayılır." },
-]
+
+const ARAP = "'Scheherazade New', 'Amiri', serif"
+const sayiTr = (n) => (n ?? 0).toLocaleString("tr-TR")
+
+/* ÇEKMECE — panel içindeki açılır bölüm (hazır incelemeler, geçmiş, geçtiği yerler) */
+function Cekmece({ theme, Ikon, baslik, ozet, acik, onAc, children }) {
+  const ac = theme.accent
+  return (
+    <div style={{ border: `1px solid ${acik ? `${ac}55` : theme.border}`, borderRadius: "12px", marginBottom: "10px", overflow: "hidden" }}>
+      <button onClick={onAc} aria-expanded={acik}
+        style={{ width: "100%", display: "flex", alignItems: "center", gap: "10px", padding: "9px 12px", background: acik ? `${ac}0a` : "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: acik ? ac : theme.text }}>
+        {Ikon && <Ikon size={15} style={{ flexShrink: 0, color: acik ? ac : theme.textSecondary }} />}
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: "13px" }}>{baslik}</span>
+          {ozet && <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, marginTop: "1px" }}>{ozet}</span>}
+        </span>
+        <ChevronRight size={15} className="vk-cok" data-acik={acik ? "1" : "0"} style={{ flexShrink: 0, transform: acik ? "rotate(90deg)" : "none", transition: "transform .2s" }} />
+      </button>
+      {acik && <div style={{ borderTop: `1px solid ${theme.border}`, padding: "10px 12px" }}>{children}</div>}
+    </div>
+  )
+}
+
+/* HAZIR İNCELEMELER — hesap çekmece açılınca bir kez yapılır; kaynaktaki sayıyla karşılaştırılır */
+let hazirOnbellek = null
+function hazirHesapla(d) {
+  if (hazirOnbellek?.d === d) return hazirOnbellek.m
+  const m = new Map()
+  for (const h of HAZIR) {
+    const dahil = new Set(h.siniflar || VARSAYILAN_SINIF)
+    const ov = new Map([...(h.haric || []).map(b => [b, false]), ...(h.dahil || []).map(b => [b, true])])
+    const r = ozelSay(d, 0, h.form, "icinde", false, (b, s) => (ov.has(b) ? !ov.get(b) : !dahil.has(s)), h.ayir ? new RegExp(h.ayir) : null)
+    m.set(h.id, r?.toplam ?? 0)
+  }
+  hazirOnbellek = { d, m }
+  return m
+}
+
+function HazirListesi({ theme, sayilar, secili, onSec }) {
+  const ac = theme.accent
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.55 }}>{KAYNAK_NOTU}</div>
+      {HAZIR_GRUPLAR.map(g => (
+        <div key={g.id}>
+          <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 0 5px", letterSpacing: ".3px" }}>{g.ad}</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            {g.ogeler.map(h => {
+              const n = sayilar?.get(h.id)
+              const ayni = n === h.kaynak
+              const sec = secili === h.id
+              return (
+                <button key={h.id} onClick={() => onSec(h)} aria-pressed={sec}
+                  style={{
+                    display: "flex", alignItems: "center", gap: "10px", padding: "7px 10px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
+                    border: `1px solid ${sec ? `${ac}88` : theme.border}`, background: sec ? `${ac}14` : "transparent", color: theme.text,
+                  }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: "13px", color: sec ? ac : theme.text }}>{h.ad}</span>
+                    <span style={{ fontSize: "11.5px", color: theme.textSecondary }}> · {h.anlam}</span>
+                    <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, marginTop: "1px" }}>
+                      {n == null ? "Hesaplanıyor…" : `Bu kurala göre ${sayiTr(n)} · kaynaklarda ${sayiTr(h.kaynak)}${ayni ? "" : " (farklı)"}`}
+                    </span>
+                  </span>
+                  <span dir="rtl" style={{ fontFamily: ARAP, fontSize: "20px", lineHeight: 1.4, color: theme.text }}>{h.form}</span>
+                  <span style={{ minWidth: "38px", textAlign: "right", fontSize: "15px", fontVariantNumeric: "tabular-nums", color: n == null ? theme.textSecondary : ayni ? ac : theme.text }}>{n == null ? "…" : sayiTr(n)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* GEÇMİŞ — cihazda saklanır (en çok 60 kayıt, yenisi üstte) */
+const GECMIS_ANAHTAR = "vukuf-inceleme-gecmis"
+function gecmisOku() { try { const v = JSON.parse(localStorage.getItem(GECMIS_ANAHTAR) || "[]"); return Array.isArray(v) ? v : [] } catch { return [] } }
+function gecmisYaz(l) { try { localStorage.setItem(GECMIS_ANAHTAR, JSON.stringify(l)) } catch { /* yoksay */ } return l }
+function gecmisEkle(l, k) {
+  const anahtar = [k.kelime, k.sekme, k.bicim, k.form, k.kip, k.genis, k.harf, k.kapsam].join("|")
+  const eski = l.find(x => x.anahtar === anahtar)
+  if (eski && eski.toplam === k.toplam && JSON.stringify(eski.secimler) === JSON.stringify(k.secimler) && JSON.stringify(eski.siniflar) === JSON.stringify(k.siniflar) && l[0] === eski) return l
+  return gecmisYaz([{ ...k, anahtar, t: Date.now() }, ...l.filter(x => x.anahtar !== anahtar)].slice(0, 60))
+}
+const SEKME_AD = { kelime: "Kelime", harf: "Harf", olcu: "Ölçü", vakif: "Vakıf" }
+const VKAPSAM = [["kuran", "Kur'ân"], ["sure", "Sûre"], ["cuz", "Cüz"], ["sayfa", "Sayfa"], ["ayet", "Âyet"]]
+
+function GecmisListesi({ theme, liste, onAc, onSil }) {
+  const ac = theme.accent
+  const [onay, setOnay] = useState(false)
+  useEffect(() => { if (!onay) return; const z = setTimeout(() => setOnay(false), 3500); return () => clearTimeout(z) }, [onay])
+  if (!liste.length) return <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.5 }}>Yapılan incelemeler burada birikir; dokunarak kaldığınız yerden açabilirsiniz.</div>
+  const tarih = (t) => new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  const ayrinti = (x) => {
+    const h = x.hazir && HAZIR.find(z => z.id === x.hazir)
+    if (x.sekme === "harf") return `Harf ${x.harf}`
+    if (x.sekme === "vakif") return `${VKAPSAM.find(k => k[0] === x.kapsam)?.[1] || "Kur'ân"} · ${x.kip === "ayet" ? "işaretli âyet" : "işaret sayısı"}`
+    if (x.bicim === "ozel") return h ? `Hazır: ${h.ad} (${h.anlam})` : `Özel biçim ${x.form}`
+    return BICIMLER.find(b => b.id === x.bicim)?.ad || ""
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+      {liste.map(x => (
+        <div key={x.anahtar} style={{ display: "flex", alignItems: "stretch", border: `1px solid ${theme.border}`, borderRadius: "10px", overflow: "hidden" }}>
+          <button onClick={() => onAc(x)}
+            style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "10px", padding: "6px 10px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text }}>
+            <span dir="rtl" style={{ fontFamily: ARAP, fontSize: "20px", lineHeight: 1.4, flexShrink: 0, maxWidth: "35%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.sekme === "kelime" && x.bicim === "ozel" ? x.form : x.metin}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: "12.5px" }}>{SEKME_AD[x.sekme]} · {ayrinti(x)}</span>
+              <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary }}>{x.yer} · {tarih(x.t)}</span>
+            </span>
+            <span style={{ fontSize: "14px", color: ac, fontVariantNumeric: "tabular-nums" }}>{sayiTr(x.toplam)}</span>
+          </button>
+          <button onClick={() => onSil(x.anahtar)} aria-label="Bu kaydı sil" title="Sil" data-sus="yok"
+            style={{ width: "38px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", borderLeft: `1px solid ${theme.border}`, color: theme.textSecondary, cursor: "pointer" }}>
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <button onClick={() => (onay ? (onSil(null), setOnay(false)) : setOnay(true))}
+        style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: "6px", marginTop: "4px", padding: "6px 11px", borderRadius: "999px", fontSize: "12px", fontFamily: "inherit", cursor: "pointer",
+          border: `1px solid ${onay ? "#c0392b" : theme.border}`, background: onay ? "#c0392b18" : "transparent", color: onay ? "#c0392b" : theme.textSecondary }}>
+        <Trash2 size={13} /> {onay ? "Silmek için yeniden dokunun" : `Tümünü sil (${liste.length})`}
+      </button>
+    </div>
+  )
+}
+
+/* YER LİSTESİ — geçişler; dokunulan geçişin konumu üstte yazılır, mushafta gösterilebilir.
+   Uzun listeler 80'er 80'er açılır. */
+function YerListesi({ theme, d, yerler, secili, arapcaFont, onGit, onIncele }) {
+  const ac = theme.accent
+  const [aktif, setAktif] = useState(null)
+  const [adet, setAdet] = useState(80)
+  useEffect(() => { setAktif(null); setAdet(80) }, [yerler])
+  const sureAd = (j) => d.sureAd[d.sure[j]]
+  const baglam = (j) => {
+    const b = d.kapsam.ayet.bas[j], s = d.kapsam.ayet.son[j]
+    return [j - 1 >= b ? d.metin[j - 1] : null, d.metin[j], j + 1 < s ? d.metin[j + 1] : null]
+  }
+  if (!yerler.length) return <div style={{ fontSize: "12px", color: theme.textSecondary }}>Geçiş yok.</div>
+  const kj = aktif != null ? konum(d, aktif) : null
+  const btn = { display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 11px", borderRadius: "999px", fontSize: "12px", fontFamily: "inherit", cursor: "pointer", border: `1px solid ${ac}88`, background: `${ac}14`, color: ac }
+  return (
+    <div>
+      {/* Seçilen geçişin konumu */}
+      <div style={{ border: `1px solid ${aktif != null ? `${ac}66` : theme.border}`, borderRadius: "10px", padding: "8px 10px", marginBottom: "8px", fontSize: "12px", color: theme.textSecondary, lineHeight: 1.55, background: theme.background }}>
+        {aktif == null ? "Bir geçişe dokunulduğunda konumu burada yazılır." : (<>
+          <div dir="rtl" style={{ fontFamily: arapcaFont, fontSize: "22px", lineHeight: 1.7, color: theme.text, textAlign: "right" }}>
+            {baglam(aktif).map((w, n) => w && <span key={n} style={{ color: n === 1 ? ac : theme.textSecondary, margin: "0 3px" }}>{w}</span>)}
+          </div>
+          <div style={{ color: theme.text }}>{sureAd(aktif)} {d.sure[aktif]}:{d.ayet[aktif]} · {d.sayfa[aktif]}. sayfa · {d.cuz[aktif]}. cüz</div>
+          <div>Kur'ân'ın başından {sayiTr(kj.ayet)}. âyet · {sayiTr(kj.kelime)}. kelime · {sayiTr(kj.harf)}. harf</div>
+          <div>Sûrenin {sayiTr(kj.sureKelime)}. kelimesi · âyetin {sayiTr(kj.ayetKelime)}. kelimesi · listede {sayiTr(yerler.indexOf(aktif) + 1)}. sırada</div>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+            {onGit && <button onClick={() => onGit(aktif)} style={btn}><MapPin size={13} /> Mushafta göster</button>}
+            {aktif !== secili && <button onClick={() => onIncele(aktif)} style={{ ...btn, borderColor: theme.border, background: "transparent", color: theme.textSecondary }}><ScanSearch size={13} /> Bu kelimeyi incele</button>}
+          </div>
+        </>)}
+      </div>
+      <div style={{ border: `1px solid ${theme.border}`, borderRadius: "10px", maxHeight: "300px", overflowY: "auto", overscrollBehavior: "contain" }}>
+        {yerler.slice(0, adet).map((j, n) => {
+          const [o, w, s] = baglam(j)
+          const sec = j === aktif
+          return (
+            <button key={j} onClick={() => setAktif(j)} aria-pressed={sec}
+              style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "5px 10px", border: "none", borderTop: n ? `1px solid ${theme.border}` : "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
+                background: sec ? `${ac}18` : j === secili ? `${ac}0a` : "transparent", color: theme.text }}>
+              <span style={{ width: "30px", flexShrink: 0, fontSize: "11px", color: theme.textSecondary, fontVariantNumeric: "tabular-nums" }}>{n + 1}.</span>
+              <span style={{ flexShrink: 0, fontSize: "12px", minWidth: "92px" }}>{sureAd(j)} <span style={{ color: theme.textSecondary }}>{d.sure[j]}:{d.ayet[j]}</span></span>
+              <span dir="rtl" style={{ flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", fontFamily: ARAP, fontSize: "18px", lineHeight: 1.5, textAlign: "right" }}>
+                {o && <span style={{ color: theme.textSecondary }}>{o} </span>}<span style={{ color: ac }}>{w}</span>{s && <span style={{ color: theme.textSecondary }}> {s}</span>}
+              </span>
+            </button>
+          )
+        })}
+        {yerler.length > adet && (
+          <button onClick={() => setAdet(a => a + 80)} style={{ width: "100%", padding: "8px", border: "none", borderTop: `1px solid ${theme.border}`, background: "none", color: ac, cursor: "pointer", fontFamily: "inherit", fontSize: "12px" }}>
+            Daha fazla göster ({sayiTr(yerler.length - adet)} kaldı)
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* VAKIF — işaretlerin sayımı (toplam / âyet sonunda / âyet içinde), işarete dokununca geçtiği
+   yerler; Kur'ân kapsamında âyet sayısı farklılığını açıklamaya yarayan hesap. */
+function VakifBolumu({ theme, d, secili, kapsam, onKapsam, kip, onKip, cip, arapcaFont, onGit, onIncele }) {
+  const ac = theme.accent
+  const [isaret, setIsaret] = useState(null)        // listesi açılan işaretin kodu ("*": hepsi)
+  const [yer, setYer] = useState("hepsi")
+  const r = useMemo(() => vakifSay(d, secili, kapsam, kip), [d, secili, kapsam, kip])
+  const yerler = useMemo(() => (isaret ? vakifYerleri(d, secili, kapsam, isaret === "*" ? null : isaret, yer) : []), [d, secili, kapsam, isaret, yer])
+  const kendi = useMemo(() => kelimeVakiflari(d, secili), [d, secili])
+  const hucre = { padding: "7px 5px", textAlign: "center", fontVariantNumeric: "tabular-nums" }
+  const satir = (x, kod, kalin) => {
+    const acik = isaret === kod
+    return (
+      <tr key={kod} onClick={() => { setIsaret(acik ? null : kod); setYer("hepsi") }} style={{ cursor: "pointer", borderTop: `1px solid ${theme.border}`, background: acik ? `${ac}14` : "transparent" }}>
+        <td style={{ padding: "5px 8px", textAlign: "left" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {x.harf && <span dir="rtl" style={{ fontFamily: ARAP, fontSize: "18px", color: ac, minWidth: "24px", textAlign: "center", lineHeight: 1.3 }}>{x.harf}</span>}
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: "12.5px", fontWeight: kalin ? 600 : 400 }}>{x.ad}</span>
+              {x.aciklama && <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary, lineHeight: 1.35 }}>{x.aciklama}</span>}
+            </span>
+          </span>
+        </td>
+        <td style={{ ...hucre, fontWeight: kalin ? 600 : 400 }}>{sayiTr(x.toplam)}</td>
+        <td style={hucre}>{sayiTr(x.son)}</td>
+        <td style={hucre}>{sayiTr(x.ic)}</td>
+      </tr>
+    )
+  }
+  const tablo = (satirlar, sonSatir) => (
+    <div style={{ border: `1px solid ${theme.border}`, borderRadius: "12px", overflow: "hidden" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", color: theme.text }}>
+        <thead><tr style={{ background: theme.background, color: theme.textSecondary, fontSize: "11px" }}>
+          <th style={{ padding: "6px 8px", textAlign: "left", fontWeight: 500 }}>İşaret</th>
+          <th style={{ ...hucre, fontWeight: 500 }}>Toplam</th><th style={{ ...hucre, fontWeight: 500 }}>Âyet sonunda</th><th style={{ ...hucre, fontWeight: 500 }}>Âyet içinde</th>
+        </tr></thead>
+        <tbody>{satirlar}{sonSatir}</tbody>
+      </table>
+    </div>
+  )
+  const acikAd = isaret === "*" ? "Bütün vakıf işaretleri" : [...r.satirlar, ...r.diger].find(x => x.kod === isaret)?.ad
+  const la = r.laIc
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
+        {VKAPSAM.map(([id, ad]) => <button key={id} onClick={() => onKapsam(id)} style={cip(kapsam === id)}>{ad}</button>)}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
+        <button onClick={() => onKip("isaret")} style={cip(kip === "isaret")}>İşaret sayısı</button>
+        <button onClick={() => onKip("ayet")} style={cip(kip === "ayet")}>İşaretli âyet sayısı</button>
+      </div>
+      <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 10px", lineHeight: 1.5 }}>
+        {kip === "ayet" ? "İşareti taşıyan âyetler sayılır; bir âyette birden çok kez geçse de bir sayılır. Bir âyet hem içinde hem sonunda işaret taşıyabilir." : "Her işaret ayrı sayılır."}
+        {" "}Satıra dokununca geçtiği yerler açılır.
+        {kendi.length > 0 && <> Seçili kelimede: {kendi.map(v => v.ad).join(", ")}.</>}
+      </div>
+
+      {tablo(r.satirlar.map(x => satir(x, x.kod)), satir({ ad: kip === "ayet" ? "Vakıf işaretli âyetler" : "Bütün vakıf işaretleri", ...r.toplam }, "*", true))}
+
+      <div style={{ fontSize: "12px", color: theme.textSecondary, margin: "12px 2px 6px" }}>Diğer işaretler (vakıf toplamına katılmaz)</div>
+      {tablo(r.diger.map(x => satir(x, x.kod)))}
+
+      {isaret && (
+        <div style={{ marginTop: "12px" }}>
+          <div style={{ fontSize: "12px", color: theme.text, margin: "0 2px 6px" }}>{acikAd} — geçtiği yerler ({sayiTr(yerler.length)} kelime)</div>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
+            {[["hepsi", "Tümü"], ["son", "Âyet sonunda"], ["ic", "Âyet içinde"]].map(([id, ad]) => <button key={id} onClick={() => setYer(id)} style={cip(yer === id)}>{ad}</button>)}
+          </div>
+          <YerListesi theme={theme} d={d} yerler={yerler} secili={secili} arapcaFont={arapcaFont} onGit={onGit} onIncele={onIncele} />
+        </div>
+      )}
+
+      {kapsam === "kuran" && r.besmele != null && (
+        <div style={{ border: `1px solid ${theme.border}`, borderRadius: "12px", background: theme.background, padding: "10px 12px", marginTop: "12px", fontSize: "12px", color: theme.textSecondary, lineHeight: 1.6 }}>
+          <div style={{ color: ac, fontWeight: 600, marginBottom: "4px" }}>Âyet sayısı farklılığı üzerine bir hesap</div>
+          Halk arasında anılan 6.666 sayısının açıklamalarından biri, sûre başlarındaki besmelelerin ve لا işaretli yerlerin ayrıca âyet sayılmasıdır. Bu mushaftan hesaplanan sayılar:
+          <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "2px 14px", margin: "8px 0", color: theme.text, fontVariantNumeric: "tabular-nums" }}>
+            <span>Âyet (Kûfe sayımı)</span><span style={{ textAlign: "right" }}>{sayiTr(r.ayetSayisi)}</span><span style={{ textAlign: "right" }}>{sayiTr(r.ayetSayisi)}</span>
+            <span>+ Sûre başı besmeleler</span><span style={{ textAlign: "right" }}>{sayiTr(r.besmele)}</span><span style={{ textAlign: "right" }}>{sayiTr(r.besmele)}</span>
+            <span>+ Âyet içindeki لا</span><span style={{ textAlign: "right" }}>{sayiTr(la.isaret)}</span><span style={{ textAlign: "right" }}>{sayiTr(la.ayet)}</span>
+            <span style={{ borderTop: `1px solid ${theme.border}`, paddingTop: "2px" }}>Toplam</span>
+            <b style={{ textAlign: "right", borderTop: `1px solid ${theme.border}`, paddingTop: "2px", color: ac }}>{sayiTr(r.ayetSayisi + r.besmele + la.isaret)}</b>
+            <b style={{ textAlign: "right", borderTop: `1px solid ${theme.border}`, paddingTop: "2px", color: ac }}>{sayiTr(r.ayetSayisi + r.besmele + la.ayet)}</b>
+            <span /><span style={{ textAlign: "right", fontSize: "10.5px", color: theme.textSecondary }}>işaret</span><span style={{ textAlign: "right", fontSize: "10.5px", color: theme.textSecondary }}>âyet</span>
+          </div>
+          Fâtiha'nın besmelesi zaten âyet sayıldığı ve Tevbe sûresi besmelesiz olduğu için sûre başı besmeleleri {sayiTr(r.besmele)} tanedir. "İşaret" sütunu her لا işaretini, "âyet" sütunu içinde لا bulunan âyetleri sayar. Vakıf işaretlerinin yeri ve sayısı mushaf baskılarına göre değişebilir; buradaki sayılar bu uygulamadaki mushaf verisinden hesaplanır.
+        </div>
+      )}
+    </div>
+  )
+}

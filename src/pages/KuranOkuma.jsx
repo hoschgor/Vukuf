@@ -1012,6 +1012,7 @@ export default function KuranOkuma({ kitap }) {
   usePanelKilidi()
   const [popup, setPopup] = useState(null)
   const [inceleme, setInceleme] = useState(null)   // incelenen kelimenin kimliği ("s:a:k")
+  const [incelemeGizli, setIncelemeGizli] = useState(false)   // "Mushafta göster" ile gizlendi; durum korunuyor
   // İNCELEME MODU (19 Aralık 2026): açıkken kelimeye dokunmak doğrudan İnceleme panelini açar
   const [incelemeModu, setIncelemeModu] = useState(() => { try { return localStorage.getItem("vukuf-inceleme-modu") === "1" } catch { return false } })
   const incelemeModuRef = useRef(incelemeModu); incelemeModuRef.current = incelemeModu
@@ -3428,7 +3429,7 @@ function donuseGit(i) {
     }
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
-    if ((incelemeSecimRef.current || incelemeModuRef.current) && kelime.id) { setIncelemeSecim(false); setInceleme(String(kelime.id)); return }
+    if ((incelemeSecimRef.current || incelemeModuRef.current) && kelime.id) { setIncelemeSecim(false); setIncelemeGizli(false); setInceleme(String(kelime.id)); return }
     if (dokunlaCalRef.current(sure, ayet?.no)) return
     /* HIFZ MODU: kelime anlamı yerine İPUCU. Perdeli kelimeye dokununca yalnız
        o kelime açılıyor; sınıf DOM'a doğrudan yazılıyor çünkü React durumunda
@@ -3903,7 +3904,7 @@ function donuseGit(i) {
     // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, yeni pencere açmaz (5 Kasım 2026)
     if (pencereKapatmaDokunusu()) { panelleriKapatRef.current(); return }
     if (gorselModuRef.current) { gorselAcRef.current?.(sure, ayetNo); return }
-    if (incelemeSecimRef.current && sure && ayetNo) { setIncelemeSecim(false); setInceleme(`${sure.id}:${ayetNo}:1`); return }
+    if (incelemeSecimRef.current && sure && ayetNo) { setIncelemeSecim(false); setIncelemeGizli(false); setInceleme(`${sure.id}:${ayetNo}:1`); return }
     if (!paylasModuRef.current && dokunlaCalRef.current(sure, ayetNo)) return
     if (paylasModuRef.current) {
       setPaylasModu(false)
@@ -5211,8 +5212,9 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
 
       {inceleme && (
         <Suspense fallback={null}>
-          <IncelemePaneli theme={theme} kelimeId={inceleme} arapcaFont={aktifArapcaFont.style} kapat={() => setInceleme(null)}
-            modu={incelemeModu} onModu={incelemeModuYaz} />
+          <IncelemePaneli theme={theme} kelimeId={inceleme} arapcaFont={aktifArapcaFont.style} kapat={() => { setInceleme(null); setIncelemeGizli(false) }}
+            modu={incelemeModu} onModu={incelemeModuYaz} gizli={incelemeGizli}
+            onGit={(id) => { const [s, a] = String(id).split(":").map(Number); setIncelemeGizli(true); if (s && a) sureGit(s, a) }} />
         </Suspense>
       )}
 
@@ -5709,6 +5711,28 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             onClick={() => setPaylasModu(false)}
             style={{ background: "transparent", border: "none", color: theme.textSecondary, cursor: "pointer", padding: "2px", display: "flex" }}
             aria-label="Vazgeç"
+          ><X size={14} /></button>
+        </div>
+      )}
+      {/* İNCELEMEYE DEVAM — "Mushafta göster" sonrası panel gizli; durum korunduğu için kaldığı yerden açılır */}
+      {inceleme && incelemeGizli && !incelemeSecim && (
+        <div style={{
+          position: "fixed",
+          top: barKonum === "ust" ? `${(barGorunur ? barYuksekligi : 0) + 12}px` : "auto",
+          bottom: barKonum === "ust" ? "auto" : `${altBarDolu + 12}px`,
+          left: "50%", transform: "translateX(-50%)",
+          background: theme.surface, border: `1px solid ${theme.accent}`, borderRadius: "12px",
+          padding: "6px 8px 6px 6px", fontSize: `${Math.round((isMobile ? 12 : 13) * barUiOlcegi)}px`, color: theme.text,
+          zIndex: 499, display: "flex", alignItems: "center", gap: "6px",
+          boxShadow: "0 4px 20px rgba(0,0,0,0.18)", maxWidth: "92vw",
+        }}>
+          <button onClick={() => setIncelemeGizli(false)}
+            style={{ display: "flex", alignItems: "center", gap: "8px", background: `${theme.accent}18`, border: "none", borderRadius: "9px", color: theme.accent, cursor: "pointer", padding: "7px 12px", fontFamily: "inherit", fontSize: "inherit", whiteSpace: "nowrap" }}>
+            <ScanSearch size={15} /> İncelemeye devam et
+          </button>
+          <button onClick={() => { setInceleme(null); setIncelemeGizli(false) }}
+            style={{ background: "transparent", border: "none", color: theme.textSecondary, cursor: "pointer", padding: "4px", display: "flex" }}
+            aria-label="İncelemeyi kapat" title="İncelemeyi kapat"
           ><X size={14} /></button>
         </div>
       )}

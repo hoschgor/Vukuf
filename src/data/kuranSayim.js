@@ -35,13 +35,14 @@ export function dizinYukle() {
   if (dizin) return Promise.resolve(dizin)
   if (!soz) {
     soz = mushafYukle().then((veri) => {
-      const metin = [], sure = [], ayet = [], sayfa = [], cuz = [], kimlik = new Map()
-      const sureAd = {}
+      const metin = [], sure = [], ayet = [], sayfa = [], cuz = [], kimlik = new Map(), kelimeId = []
+      const sureAd = {}, besmele = {}
       for (const s of veri) {
         sureAd[s.id] = s.isim
+        besmele[s.id] = s.besmele
         for (const a of s.ayetler) {
           for (const k of a.kelimeler) {
-            kimlik.set(k.id, metin.length)
+            kimlik.set(k.id, metin.length); kelimeId.push(k.id)
             metin.push(k.arabic || ""); sure.push(s.id); ayet.push(a.no); sayfa.push(a.sayfa); cuz.push(a.cuz)
           }
         }
@@ -57,7 +58,7 @@ export function dizinYukle() {
         return { bas, son }
       }
       dizin = {
-        n, metin, sure, ayet, sayfa, cuz, kimlik, sureAd,
+        n, metin, sure, ayet, sayfa, cuz, kimlik, kelimeId, sureAd, besmele,
         kapsam: {
           ayet: aralik(null, (i) => sure[i] * 1000 + ayet[i]),
           sayfa: aralik(sayfa), sure: aralik(sure), cuz: aralik(cuz),
@@ -156,8 +157,9 @@ const akisKur = (d, genis) => {
    • ikil    : sonunda ين ان ات ون (ikil ya da çoğul eki)
    • birlesik: إذ ile birleşmiş (ör. يومئذ "o gün")
    • farkli  : başında ya da sonunda başka harfler — büyük olasılıkla başka bir kelime (ör. القيوم) */
-const ONEK = /^(و|ف)?(ب|ل|ك|س)?(ال)?$/
+const ONEK = /^(و|ف)?(يا)?(ب|ل|ك|س)?(ال)?$/        // يا: nidâ (ör. ياادم "Ey Âdem")
 const ONEK_LL = /^(و|ف)?لل$/
+const ONEK_AL_L = /^(و|ف)?(ب|ك)?ا$/                // ل ile başlayan kelimede ال'ın lâmı yazılmıyor (اليل)
 const ZAMIR = /^(ه|ها|هم|هما|هن|كم|كما|كن|ك|ي|نا|ني)$/
 export const SINIFLAR = [
   { id: "yalin", ad: "Yalın", aciklama: "Kelimenin kendisi" },
@@ -172,7 +174,7 @@ export function bicimSinifi(w, F) {
   const i = w.indexOf(F)
   if (i < 0) return "arasi"                       // kelime sınırı gözetmeden: biçim iki kelimeye yayılıyor
   const P = w.slice(0, i), S = w.slice(i + F.length)
-  if (!(ONEK.test(P) || ONEK_LL.test(P))) return "farkli"
+  if (!(ONEK.test(P) || ONEK_LL.test(P) || (F[0] === "ل" && ONEK_AL_L.test(P)))) return "farkli"
   if (S === "" || S === "ا") return P ? "onekli" : "yalin"
   if (/^ئذ/.test(S)) return "birlesik"
   if (S === "ين" || S === "ان" || S === "ات" || S === "ون") return "ikil"
@@ -182,7 +184,9 @@ export function bicimSinifi(w, F) {
 
 // haric: sayılmayacak yazılışlar — Set ya da (bicim, sinif) => true işlevi. Sonuçta bütün
 // yazılışlar sayıları ve sınıflarıyla döner (bicimler); hariç tutulanlar da işaretli.
-export function ozelSay(d, i, form, kip = "icinde", genis = false, haric = null) {
+// ayir: harekeli metni bu desene uyan kelimeler, harekesiz yazılışı aynı olsa da harekeli
+// yazılışıyla ayrı tutulur ve "farklı kelime" sayılır (ör. جَنَّة "cennet" yanında جِنَّة "cin").
+export function ozelSay(d, i, form, kip = "icinde", genis = false, haric = null, ayir = null) {
   const hedef = ozelHarfler(form || "", genis)
   if (!hedef) return null
   const a = akisKur(d, genis)
@@ -205,13 +209,19 @@ export function ozelSay(d, i, form, kip = "icinde", genis = false, haric = null)
     if (eslesir(a.kel[i])) kendiJ = i
   }
   // Yazılışlar (eşleşmenin başladığı kelimenin harfleri) ve hariç tutulanların ayıklanması
-  const adet = new Map()
-  for (const j of bulunan) adet.set(a.kel[j], (adet.get(a.kel[j]) || 0) + 1)
-  const sinifi = new Map([...adet.keys()].map(b => [b, bicimSinifi(b, hedef)]))
+  const anahtar = ayir ? (j) => (ayir.test(d.metin[j]) ? d.metin[j].replace(/[\u06D6-\u06ED]/g, "") : a.kel[j]) : (j) => a.kel[j]
+  const adet = new Map(), harekeli = new Set()
+  for (const j of bulunan) {
+    const b = anahtar(j)
+    if (b !== a.kel[j]) harekeli.add(b)
+    adet.set(b, (adet.get(b) || 0) + 1)
+  }
+  const sinifi = new Map([...adet.keys()].map(b => [b, harekeli.has(b) ? "farkli" : bicimSinifi(b, hedef)]))
   const disi = typeof haric === "function" ? (b) => haric(b, sinifi.get(b)) : (b) => !!haric?.has(b)
-  const bicimler = [...adet.entries()].sort((x, y) => y[1] - x[1]).map(([bicim, n]) => ({ bicim, adet: n, sinif: sinifi.get(bicim), haric: disi(bicim) }))
-  const kalan = bicimler.some(b => b.haric) ? bulunan.filter(j => !disi(a.kel[j])) : bulunan
-  if (kendiJ != null && disi(a.kel[kendiJ])) kendiJ = null
+  const bicimler = [...adet.entries()].sort((x, y) => y[1] - x[1])
+    .map(([bicim, n]) => ({ bicim, adet: n, sinif: sinifi.get(bicim), haric: disi(bicim), harekeli: harekeli.has(bicim) }))
+  const kalan = bicimler.some(b => b.haric) ? bulunan.filter(j => !disi(anahtar(j))) : bulunan
+  if (kendiJ != null && disi(anahtar(kendiJ))) kendiJ = null
   return { ...sonucKur(d, i, hedef, kalan, kendiJ), bicimler, hamToplam: bulunan.length }
 }
 
@@ -363,4 +373,74 @@ export function sureKonumu(d, i) {
     son: { ayet: ks.ayet, kelime: ks.kelime, harf: ks.harfSon },
     sayi: { ayet: ks.ayet - kb.ayet + 1, kelime: s - b + 1, harf: ks.harfSon - kb.harf + 1 },
   }
+}
+
+/* VAKIF İŞARETLERİ (20 Aralık 2026) — mushaf verisindeki vakıf işaretlerinin sayımı: toplam,
+   âyet sonundaki ve âyet içindeki. İşaretler kelimenin harekeli metnine bitişik yazılı
+   (Unicode küçük harfleri); ع (rükû) vakıf işareti olmadığı için ayrı tutulur.
+   "ayet" kipinde işaret yerine o işareti taşıyan âyetler sayılır (bir âyette iki kez geçse de bir). */
+export const VAKIFLAR = [
+  { kod: "\u06D8", harf: "م", ad: "Vakf-ı lâzım", aciklama: "Durulması gerekir" },
+  { kod: "\u0615", harf: "ط", ad: "Vakf-ı mutlak", aciklama: "Durulması iyi olur" },
+  { kod: "\u06DA", harf: "ج", ad: "Vakf-ı câiz", aciklama: "Durulabilir de geçilebilir de; durmak daha iyi" },
+  { kod: "\u0617", harf: "ز", ad: "Vakf-ı mücevvez", aciklama: "Durulabilir; geçmek daha iyi" },
+  { kod: "\u08D5", harf: "ص", ad: "Vakf-ı murahhas", aciklama: "Nefes için durulmasına izin var" },
+  { kod: "\u08D7", harf: "ق", ad: "Kîle aleyhi'l-vakf", aciklama: "Durulabileceği söylenmiş; geçmek daha iyi" },
+  { kod: "\u08DE", harf: "قف", ad: "Kıf", aciklama: "Durulması istenir" },
+  { kod: "\u06D9", harf: "لا", ad: "Adem-i vakf (lâ)", aciklama: "Durulmaz; âyet sonundaysa durulabilir" },
+  { kod: "\u06DB", harf: "∴", ad: "Muânaka", aciklama: "Çift gelir; ikisinden birinde durulur" },
+  { kod: "\u06DC", harf: "س", ad: "Sekte", aciklama: "Nefes almadan kısa bir duruş" },
+]
+export const VAKIF_DIGER = [{ kod: "\u08D6", harf: "ع", ad: "Rükû işareti", aciklama: "Konu sonunu gösterir; vakıf işareti değildir" }]
+const VAKIF_KODLARI = new Set([...VAKIFLAR, ...VAKIF_DIGER].map(v => v.kod))
+
+// Her kelimenin taşıdığı işaretler (bir kez kurulur; işaretsiz kelime için "")
+const vakifDizisi = (d) => {
+  if (!d.vakif) d.vakif = d.metin.map(t => { let r = ""; for (const h of t) if (VAKIF_KODLARI.has(h)) r += h; return r })
+  return d.vakif
+}
+export const kelimeVakiflari = (d, i) => [...vakifDizisi(d)[i]].map(k => [...VAKIFLAR, ...VAKIF_DIGER].find(v => v.kod === k))
+
+// kapsam: "kuran" | "sure" | "cuz" | "sayfa" | "ayet" (i. kelimenin) · kip: "isaret" | "ayet"
+export function vakifSay(d, i, kapsam = "kuran", kip = "isaret") {
+  const v = vakifDizisi(d)
+  const [a, b] = kapsamAraligi(d, kapsam, i)
+  const { bas, son } = d.kapsam.ayet
+  const say = new Map([...VAKIFLAR, ...VAKIF_DIGER].map(x => [x.kod, { toplam: 0, son: 0, ic: 0, ayetler: new Set(), sonA: new Set(), icA: new Set() }]))
+  const hepsi = { toplam: 0, son: 0, ic: 0, ayetler: new Set(), sonA: new Set(), icA: new Set() }
+  for (let j = a; j < b; j++) {
+    if (!v[j]) continue
+    const sonda = son[j] === j + 1, ay = bas[j]
+    for (const k of v[j]) {
+      const s = say.get(k)
+      s.toplam++; s.ayetler.add(ay)
+      if (sonda) { s.son++; s.sonA.add(ay) } else { s.ic++; s.icA.add(ay) }
+      if (k === VAKIF_DIGER[0].kod) continue
+      hepsi.toplam++; hepsi.ayetler.add(ay)
+      if (sonda) { hepsi.son++; hepsi.sonA.add(ay) } else { hepsi.ic++; hepsi.icA.add(ay) }
+    }
+  }
+  const cevir = (s) => (kip === "ayet" ? { toplam: s.ayetler.size, son: s.sonA.size, ic: s.icA.size } : { toplam: s.toplam, son: s.son, ic: s.ic })
+  let ayetSayisi = 0
+  for (let j = a; j < b; j++) if (bas[j] === j) ayetSayisi++
+  // Besmeleler yalnız Kur'ân kapsamında: Fâtiha'da âyet olarak zaten sayılı, Tevbe'de yok (besmele: 0)
+  const besmele = kapsam === "kuran" ? Object.values(d.besmele).filter(x => x === 1).length : null
+  return {
+    satirlar: VAKIFLAR.map(x => ({ ...x, ...cevir(say.get(x.kod)) })),
+    diger: VAKIF_DIGER.map(x => ({ ...x, ...cevir(say.get(x.kod)) })),
+    toplam: cevir(hepsi), ayetSayisi, besmele,
+    laIc: { isaret: say.get("\u06D9").ic, ayet: say.get("\u06D9").icA.size },
+  }
+}
+
+
+// Bir işaretin geçtiği kelimeler (kapsam içinde) · yer: "hepsi" | "son" (âyet sonunda) | "ic"
+export function vakifYerleri(d, i, kapsam, kod, yer = "hepsi") {
+  const v = vakifDizisi(d), [a, b] = kapsamAraligi(d, kapsam, i), son = d.kapsam.ayet.son, l = []
+  for (let j = a; j < b; j++) {
+    if (!v[j] || (kod ? !v[j].includes(kod) : ![...v[j]].some(k => k !== VAKIF_DIGER[0].kod))) continue
+    const sonda = son[j] === j + 1
+    if (yer === "hepsi" || (yer === "son") === sonda) l.push(j)
+  }
+  return l
 }

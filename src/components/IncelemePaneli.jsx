@@ -450,6 +450,11 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
   }
 
   const satir = (ad, k) => [ad, sayi(sonuc.fark[k]), sayi(sonuc.arada[k]), sayi(sonuc.dahil[k])]
+  // Geçişler listesi: her geçiş tek dokunuşla A ya da B yapılır (elle seçimin yerine)
+  const [listeAcik, setListeAcik] = useState(false)
+  const [hepsi, setHepsi] = useState(false)
+  const ucYap = (harf, j) => degis({ [harf]: { tur: "elle", sure: d.sure[j], ayet: d.ayet[j], kelime: String(j - d.kapsam.ayet.bas[j] + 1) } })
+  const ucMu = (U, j) => U && !U.butun && U.bas === j
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -466,6 +471,42 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
         </span>
       </div>
 
+      {/* GEÇİŞLER — sıra, yer ve Kur'ân'ın kaçıncı âyeti; A / B düğmeleriyle uç seçilir */}
+      <div style={{ border: `1px solid ${theme.border}`, borderRadius: "12px", overflow: "hidden" }}>
+        <button onClick={() => setListeAcik(v => !v)} aria-expanded={listeAcik}
+          style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 12px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: listeAcik ? ac : theme.text, fontSize: "12.5px" }}>
+          <span style={{ flex: 1 }}>Geçişlerin listesi <span style={{ color: theme.textSecondary }}>({sayi(liste.length)})</span></span>
+          <ChevronRight size={15} style={{ transform: listeAcik ? "rotate(90deg)" : "none", transition: "transform .2s" }} />
+        </button>
+        {listeAcik && (
+          <div style={{ borderTop: `1px solid ${theme.border}`, maxHeight: "260px", overflowY: "auto", overscrollBehavior: "contain" }}>
+            {(hepsi ? liste : liste.slice(0, 60)).map((j, n) => {
+              const kj = konum(d, j)
+              return (
+                <div key={j} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 12px", borderTop: n ? `1px solid ${theme.border}` : "none", fontSize: "12px", background: j === secili ? `${ac}0c` : "transparent" }}>
+                  <span style={{ width: "28px", color: theme.textSecondary, fontVariantNumeric: "tabular-nums" }}>{n + 1}.</span>
+                  <span style={{ flex: 1, minWidth: 0, color: theme.text }}>
+                    {sureler[d.sure[j] - 1]?.ad} {d.sure[j]}:{d.ayet[j]}
+                    <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary }}>Kur'ân'ın {sayi(kj.ayet)}. âyeti · {sayi(kj.kelime)}. kelime</span>
+                  </span>
+                  {["A", "B"].map(h => {
+                    const sec = ucMu(h === "A" ? A : B, j)
+                    return <button key={h} onClick={() => ucYap(h, j)} aria-pressed={sec} title={`${h} ucu yap`}
+                      style={{ width: "30px", height: "28px", borderRadius: "8px", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: 600,
+                        border: `1px solid ${sec ? ac : theme.border}`, background: sec ? `${ac}24` : "transparent", color: sec ? ac : theme.textSecondary }}>{h}</button>
+                  })}
+                </div>
+              )
+            })}
+            {!hepsi && liste.length > 60 && (
+              <button onClick={() => setHepsi(true)} style={{ width: "100%", padding: "8px", border: "none", borderTop: `1px solid ${theme.border}`, background: "none", color: ac, cursor: "pointer", fontFamily: "inherit", fontSize: "12px" }}>
+                Tümünü göster ({sayi(liste.length)})
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       {ucKarti("A", durum.A, A)}
       {ucKarti("B", durum.B, B)}
 
@@ -477,6 +518,17 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
           <Tablo theme={theme} hucre={{ padding: "7px 6px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}
             basliklar={["", "Fark", "Arada", "Uçlar dahil"]}
             satirlar={[satir("Âyet", "ayet"), satir("Kelime", "kelime"), satir("Harf", "harf")]} />
+          {/* İşlem: büyük sıra numarasından küçüğü çıkarılır */}
+          {(() => {
+            const ka = konum(d, sonuc.A.bas), kb = konum(d, sonuc.B.bas)
+            return (
+              <div style={{ marginTop: "8px", padding: "8px 12px", borderRadius: "10px", background: `${ac}0d`, fontSize: "12.5px", color: theme.text, lineHeight: 1.7, fontVariantNumeric: "tabular-nums" }}>
+                <div>Âyet: {sayi(kb.ayet)} − {sayi(ka.ayet)} = <b style={{ color: ac }}>{sayi(sonuc.fark.ayet)}</b></div>
+                <div>Kelime: {sayi(kb.kelime)} − {sayi(ka.kelime)} = <b style={{ color: ac }}>{sayi(sonuc.fark.kelime)}</b></div>
+                <div>Harf: {sayi(kb.harf)} − {sayi(ka.harf)} = <b style={{ color: ac }}>{sayi(sonuc.fark.harf)}</b></div>
+              </div>
+            )
+          })()}
           <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.55, margin: "6px 2px 0" }}>
             Fark: iki ucun sıra numaraları arasındaki fark. Arada: uçlar sayılmadan aradaki âyet, kelime ve harf. Uçlar dahil: iki ucu da içine alan bütün aralık.
             {sonuc.dahil.sure > 1 ? ` Aralık ${sayi(sonuc.dahil.sure)} sûreye yayılıyor.` : ""}

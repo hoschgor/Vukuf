@@ -47,6 +47,11 @@ function panelIcindeKaydirilabilir(el) {
       const ov = getComputedStyle(n).overflowY
       if (ov === "auto" || ov === "scroll") return true
     }
+    // Yana kayan şeritler (ör. Yazı panelinin sekme çubuğu) de parmakla kaysın (20 Aralık 2026)
+    if (n.scrollWidth > n.clientWidth + 2) {
+      const ox = getComputedStyle(n).overflowX
+      if (ox === "auto" || ox === "scroll") return true
+    }
     // Panel sınırına geldik: dışarısı (okuma konteyneri) sayılmaz
     if (n.classList && (n.classList.contains("vukuf-panel") || n.classList.contains("okuma-panel"))) return false
     n = n.parentElement

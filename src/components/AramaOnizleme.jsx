@@ -229,21 +229,26 @@ export default function AramaOnizleme({ theme, sayfalar, sonuc, bul, onKucult, o
     <div style={{ borderRadius: "12px", border: `1px solid ${theme.accent}55`, background: theme.surface, overflow: "hidden", boxShadow: "0 4px 18px rgba(0,0,0,0.08)",
       animation: girdi ? "vk-aro-gir .18s ease-out" : undefined }}>
       {girdi && <style>{`@keyframes vk-aro-gir { from { opacity: .55 } to { opacity: 1 } }`}</style>}
-      <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 10px", borderBottom: `1px solid ${theme.border}`, background: `${theme.accent}0d` }}>
-        {gecis && okDugme(-1, onOnceki)}
-        {gecis && sira != null && toplam != null && (
-          <span style={{ flexShrink: 0, fontSize: "11.5px", color: theme.accent, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{sira}/{toplam}</span>
-        )}
-        {gecis && okDugme(1, onSonraki)}
-        <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.accent, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          <b>{sonuc.kitapAd}</b> <span style={{ color: theme.textSecondary }}>· s. {ustSayfa}</span>
-        </span>
-        <button onClick={onKucult} style={gecis && isMobile ? { ...dugme(false), padding: "7px 9px" } : dugme(false)} title="Önizlemeyi küçült, sonuçlara devam" aria-label="Küçült">
-          <Minimize2 size={14} />{gecis && isMobile ? null : " Küçült"}
-        </button>
-        <button onClick={onAc} style={dugme(true)} title="Bu yere git">
-          <BookOpen size={14} /> {acEtiket}
-        </button>
+      {/* Başlık: dar yerde iki satıra iner (gezinme + başlık / düğmeler), sığarsa tek satır */}
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 8px", padding: "8px 10px", borderBottom: `1px solid ${theme.border}`, background: `${theme.accent}0d` }}>
+        <div style={{ flex: "1 1 170px", minWidth: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+          {gecis && okDugme(-1, onOnceki)}
+          {gecis && sira != null && toplam != null && (
+            <span style={{ flexShrink: 0, fontSize: "11.5px", color: theme.accent, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{sira}/{toplam}</span>
+          )}
+          {gecis && okDugme(1, onSonraki)}
+          <span style={{ flex: 1, minWidth: 0, fontSize: "12px", color: theme.accent, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            <b>{sonuc.kitapAd}</b> <span style={{ color: theme.textSecondary }}>· s. {ustSayfa}</span>
+          </span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: "auto" }}>
+          <button onClick={onKucult} style={dugme(false)} title="Önizlemeyi küçült, sonuçlara devam" aria-label="Küçült">
+            <Minimize2 size={14} /> Küçült
+          </button>
+          <button onClick={onAc} style={dugme(true)} title="Bu yere git">
+            <BookOpen size={14} /> {acEtiket}
+          </button>
+        </div>
       </div>
       <div ref={kutuRef} onScroll={kaydir}
         style={{

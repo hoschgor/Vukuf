@@ -4701,9 +4701,14 @@ const AramaPanel = aramaAcik && (
             {aramaEslesmeler.length}{aramaEslesmeler.length >= 300 ? "+" : ""} sonuç
           </div>
           {aramaOnizleme != null && aramaEslesmeler[aramaOnizleme] ? (
-            <AramaOnizleme theme={theme} isMobile={isMobile} sayfalar={kitapMetni}
+            <AramaOnizleme key={aramaOnizleme} theme={theme} isMobile={isMobile} sayfalar={kitapMetni}
               sonuc={{ kitapAd: (kitap && kitap.baslik) || "", sayfaNo: aramaEslesmeler[aramaOnizleme].sayfaNo, satirIdx: aramaEslesmeler[aramaOnizleme].satirIdx }}
-              bul={aramaBul} acEtiket="Oraya git" yukseklik="min(50vh, 440px)"
+              bul={aramaBul} acEtiket="Oraya git" yukseklik="min(50vh, 440px)" girdi
+              // Önizleme sağa sola çevrilerek önceki / sonraki sonuca geçer (20 Aralık 2026)
+              sira={aramaOnizleme + 1} toplam={aramaEslesmeler.length}
+              onOnceki={aramaOnizleme > 0 ? () => setAramaOnizleme(aramaOnizleme - 1) : null}
+              onSonraki={aramaOnizleme < aramaEslesmeler.length - 1 ? () => setAramaOnizleme(aramaOnizleme + 1) : null}
+              komsu={(yon) => { const e = aramaEslesmeler[aramaOnizleme + yon]; return e ? { kitapAd: (kitap && kitap.baslik) || "", sayfaNo: e.sayfaNo, onizleme: e.onizleme } : null }}
               onKucult={() => { const i = aramaOnizleme; setAramaOnizleme(null); requestAnimationFrame(() => document.getElementById(`okuma-arama-${i}`)?.scrollIntoView({ block: "nearest" })) }}
               onAc={() => aramaSonucunaGit(aramaEslesmeler[aramaOnizleme])} />
           ) : (

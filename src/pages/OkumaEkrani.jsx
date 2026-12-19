@@ -49,14 +49,17 @@ import { History as GecmisIkon } from "lucide-react"
 import { otoKurulduMu, otoKurulduYaz, OTO_ILK_IPUCU, useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim, OTO_EN_COK } from "../data/hooks/useOtoKaydirma"
 import OtoPopupTakip from "../components/OtoPopupTakip"
 import { useEkranUyanik } from "../data/ekranUyanik"
-import { useBarOlcegi } from "../data/arayuzOlcegi"
+import { useBarOlcegi, useBilgiOlcegi } from "../data/arayuzOlcegi"
 import KaydirmaMenusu from "../components/KaydirmaMenusu"
 import { useOkumaGecmisi, OKUMA_HEDEF_ANAHTAR } from "../data/gecmis"
 import { useDonusAyari, donusAcikMi, noktalariOku, noktaEkle, noktayaDon, noktalariTemizle } from "../data/donusNoktalari"
 import PanelAyirac, { PanelAcilir, panelBolumeHizala } from "../components/PanelAyirac"
 import GeriIkonu from "../components/GeriIkonu"
 import TemaSecici from "../components/TemaSecici"
-import { SekmeCubugu, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
+import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
+import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
+import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
+import { Scaling } from "lucide-react"
 import { ypDegisken } from "../components/yatayDuzen"
 import {
   ArrowLeft, BookOpen, Eye, EyeOff, Play, Pause,
@@ -1821,6 +1824,7 @@ const [seritYuk, setSeritYuk] = useState(0)           // şeridin ekran altında
 const seritPay = ortaSerit ? seritYuk : 0
 // Ortak depo (17 Kasım 2026, data/arayuzOlcegi.js) — Ayarlar → Düğme boyutu ile de değişir
 const [barUiOlcegi, setBarUiOlcegi] = useBarOlcegi()
+const [altBilgiOlcegi] = useBilgiOlcegi()   // alt bilgi şeridi (20 Aralık 2026): arayüzden ayrı ayarlanabilir
 const [bilgiOlcegi, setBilgiOlcegi] = useState(() => parseFloat(localStorage.getItem("vukuf-bilgi-olcegi") || "1"))
 // Menü/panel açıkken arka sayfa HİÇ kaymasın; onun yerine panel kısa bir sarsıntı yapsın
 usePanelKilidi()
@@ -1901,7 +1905,7 @@ useEffect(() => {
 // bayrak yerine tek durum: hangisi açıksa o. (Mushaf panelinde de aynı kural.)
 const [acikBolum, setAcikBolum] = useState(null)   // null | "boyut" | "font"  (eski açılır bölümler — artık sekme)
 // Yazı paneli SEKMESİ (açılır bölümlerin yerine) — son açılan hatırlanıyor
-const [aaSekme, setAaSekme] = useState(() => sekmeOku("vukuf-okuma-aa-sekme", "boyut", ["boyut", "aralik", "font", "sayfa", "renk"]))
+const [aaSekme, setAaSekme] = useState(() => sekmeOku("vukuf-okuma-aa-sekme", "boyut", ["boyut", "aralik", "font", "sayfa", "renk", "arayuz"]))
 const aaSekmeSec = (id) => { setAaSekme(id); sekmeYaz("vukuf-okuma-aa-sekme", id) }
 const yaziTipiBtnRef = useRef(null)
 const yaziTipiListeRef = useRef(null)
@@ -3899,7 +3903,7 @@ const AaPanel = aaAcik && (
         Üst dolguyu bloğun KENDİ dolgusuna taşıyınca sticky doğrudan `top: 0`a
         oturuyor; telafi edilecek bir sayı kalmadığı için yanlış da olamıyor. */}
     {/* YATAY TELEFON: yp-aa → önizleme solda sabit; hizalama, sekmeler ve ayarlar sağda */}
-    <div ref={aaPanelRef} className="okuma-panel yp-panel yp-genis yp-aa" style={{ ...panelStil("center", 660), padding: "0 16px 16px", width: olcekliEn(300), maxHeight: "80vh", overflowY: "auto" }}>
+    <div ref={aaPanelRef} className="okuma-panel yp-panel yp-genis yp-aa" style={{ ...panelStil("center", 660), padding: "0 16px 16px", width: olcekliEn(300), maxHeight: "80vh", overflowY: "auto", overflowX: "hidden" }}>
 
       {/* TEK ÖNİZLEME — panelin tepesinde SABİT durur; aşağıdaki BÜTÜN ayarlar
           (boyutlar, aralıklar, hizalama, yazı tipleri) onu anında değiştirir.
@@ -3999,17 +4003,11 @@ const AaPanel = aaAcik && (
         theme={theme}
         secili={aaSekme}
         onSec={aaSekmeSec}
-        esnek
-        sekmeler={[
-          { id: "boyut", etiket: "Boyut", Ikon: Type },
-          { id: "aralik", etiket: "Aralık", Ikon: MoveVertical },
-          { id: "font", etiket: "Yazı tipi", Ikon: Feather },
-          { id: "sayfa", etiket: "Sayfa", Ikon: UnfoldHorizontal },
-          { id: "renk", etiket: "Renklendirme", Ikon: Palette },
-        ]}
+        esnek kaydir
+        sekmeler={AA_SEKMELERI}
       />
       {/* İçerik alanı sabit en az yükseklikte — sekme değişince panel boyu zıplamasın */}
-      <div className="yp-aa-icerik" style={{ minHeight: "186px" }}>
+      <SekmeSayfasi theme={theme} sekmeler={AA_SEKMELERI} secili={aaSekme} onSec={aaSekmeSec} className="yp-aa-icerik" style={{ minHeight: "186px" }}>
 
       {aaSekme === "boyut" && (<>
         <Kaydirici theme={theme} etiket="YAZI BOYUTU" deger={yaziBoyutu} gosterim={(v) => `${v}px`}
@@ -4095,7 +4093,9 @@ const AaPanel = aaAcik && (
       </>)}
 
       {aaSekme === "renk" && renklendirmeIcerik()}
-      </div>
+
+      {aaSekme === "arayuz" && <ArayuzBoyutAyari theme={theme} />}
+      </SekmeSayfasi>
     </div>
   </>
 )
@@ -5234,7 +5234,7 @@ const OrtaMenu = ortaBar && (
 // Alt bilgi şeridi — içerik bar öğelerinin açık/kapalı ayarından
 // Sesli okuma açıkken de şerit durur; sesli okuma denetimi şeridin üstüne yerleşir (altPay)
 const BilgiSeridiOgesi = ortaSerit && (
-  <BilgiSeridi theme={theme} olcek={barUiOlcegi} onYukseklik={setSeritYuk} ogeler={[
+  <BilgiSeridi theme={theme} olcek={altBilgiOlcegi} onYukseklik={setSeritYuk} ogeler={[
     gorunurMu("kisim") && mevcutKisim ? (
       // Dokununca kısmın açıklaması açılır (bardaki kısım bilgisiyle aynı)
       <span role="button" title="Kısım bilgisi"
@@ -5333,6 +5333,10 @@ return (
 
     {SayfaGitPopup}
     {AaPanel}
+    {/* Ctrl + / parmakla yakınlaştırma 3 kez yapılırsa kendi yazı boyutunu önerir (20 Aralık 2026) */}
+    <YakinlastirmaOnerisi theme={theme}
+      onYazi={(o) => setYaziBoyutu(v => Math.min(40, Math.max(14, Math.round(v * o))))}
+      onArayuz={(o) => setBarUiOlcegi(v => v * o)} />
     {KayitPanel}
     <YerineKoySorusu
       acik={!!bekleyenKayit}
@@ -5928,3 +5932,13 @@ return (
   </div>
 )
 }
+
+// Yazı paneli sekmeleri (20 Aralık 2026: Arayüz eklendi; içerik sağa/sola çevrilebilir)
+const AA_SEKMELERI = [
+  { id: "boyut", etiket: "Boyut", Ikon: Type },
+  { id: "aralik", etiket: "Aralık", Ikon: MoveVertical },
+  { id: "font", etiket: "Yazı tipi", Ikon: Feather },
+  { id: "sayfa", etiket: "Sayfa", Ikon: UnfoldHorizontal },
+  { id: "renk", etiket: "Renklendirme", Ikon: Palette },
+  { id: "arayuz", etiket: "Arayüz", Ikon: Scaling },
+]

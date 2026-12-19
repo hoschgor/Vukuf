@@ -17,15 +17,24 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useState, useRef, useEffect } from "react"
+import { KitapSayfasi } from "./Katlanir"
 
 // sinif: dışarıdan sınıf (ör. yatay telefon düzeni için "yp-aa-ilk")
 // esnek: sekme genişliği etiketine göre (uzun etiketler kesilmesin)
-export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = false }) {
+// kaydir (20 Aralık 2026): sekmeler sığmazsa etiketler kısaltılmaz, çubuk yatay kayar; seçili sekme görünür alana getirilir
+export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = false, kaydir = false }) {
+  const kutu = useRef(null)
+  useEffect(() => {
+    if (!kaydir || !kutu.current) return
+    const el = kutu.current.querySelector('[aria-selected="true"]')
+    if (el && kutu.current.scrollWidth > kutu.current.clientWidth) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
+  }, [secili, kaydir])
   return (
-    <div role="tablist" className={sinif} style={{
+    <div role="tablist" ref={kutu} className={sinif} style={{
       display: "flex", gap: "3px", padding: "3px", borderRadius: "11px",
       background: theme.background, border: `1px solid ${theme.border}`,
       margin: "10px 0",
+      ...(kaydir ? { overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : null),
     }}>
       {sekmeler.map(({ id, etiket, Ikon }) => {
         const sec = secili === id
@@ -36,9 +45,9 @@ export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = fal
             aria-selected={sec}
             onClick={() => onSec(id)}
             style={{
-              flex: esnek ? "1 1 auto" : 1, minWidth: 0,
+              flex: kaydir ? "1 0 auto" : esnek ? "1 1 auto" : 1, minWidth: 0,
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "2px",
-              padding: "6px 2px", borderRadius: "8px", cursor: "pointer",
+              padding: kaydir ? "6px 9px" : "6px 2px", borderRadius: "8px", cursor: "pointer",
               fontSize: "10.5px", fontWeight: sec ? 600 : 400, fontFamily: "inherit",
               color: sec ? theme.accent : theme.textSecondary,
               background: sec ? theme.surface : "transparent",
@@ -128,4 +137,29 @@ export function sekmeOku(anahtar, varsayilan, gecerli) {
 }
 export function sekmeYaz(anahtar, v) {
   try { localStorage.setItem(anahtar, v) } catch {}
+}
+
+/* SEKME SAYFASI (20 Aralık 2026) — sekmelerin içeriği kitap sayfası gibi sağa / sola
+   sürüklenerek bir önceki / sonraki sekmeye çevrilir (Ayarlar'daki kitap düzeniyle aynı
+   davranış: komşu sekmenin adı yanında görünür, panel boyu yumuşakça değişir). Sekme
+   çubuğu ve içerik yerleşimi değişmez; dokunarak seçme de sürer. */
+export function SekmeSayfasi({ theme, sekmeler, secili, onSec, className, style, children }) {
+  const sira = sekmeler.findIndex(x => x.id === secili)
+  const onceki = useRef(secili), geri = useRef(false)
+  if (onceki.current !== secili) {
+    geri.current = sira < sekmeler.findIndex(x => x.id === onceki.current)
+    onceki.current = secili
+  }
+  const komsu = (yon) => {
+    const k = sekmeler[sira + yon]
+    return k ? { Ikon: k.Ikon, baslik: k.etiket } : null
+  }
+  return (
+    <KitapSayfasi key={secili} theme={theme} geri={geri.current} komsu={komsu} dar
+      onOnceki={sira > 0 ? () => onSec(sekmeler[sira - 1].id) : null}
+      onSonraki={sira < sekmeler.length - 1 ? () => onSec(sekmeler[sira + 1].id) : null}
+      className={className} style={style}>
+      {children}
+    </KitapSayfasi>
+  )
 }

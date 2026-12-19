@@ -37,14 +37,17 @@ import { useMealGorunum, mealGorunumYaz } from "../data/mealGorunum"
 import { otoKurulduMu, otoKurulduYaz, OTO_ILK_IPUCU, useOtoKaydirma, useOtoKaydirmaHizi, useOtoEtkilesim } from "../data/hooks/useOtoKaydirma"
 import OtoPopupTakip from "../components/OtoPopupTakip"
 import { useEkranUyanik } from "../data/ekranUyanik"
-import { useBarOlcegi } from "../data/arayuzOlcegi"
+import { useBarOlcegi, useBilgiOlcegi } from "../data/arayuzOlcegi"
 import KaydirmaMenusu from "../components/KaydirmaMenusu"
 import { useOrtaMenu, useOrtaBilgi, OrtaMenuCercevesi, OrtaIpucu, BilgiSeridi, BarKonumSecici, barKonumOku, barKonumYaz, ORTA_OLCEK, barEtiketle, OpaklikAyarlari, useOrtaOpaklik, yariSaydam } from "../components/OrtaMenu"
 import { AyarCekmecesi, AltCekmece, AltBaslik, AyarKitabi, AYAR_IKON } from "../components/AyarCekmecesi"
 import PanelAyirac, { PanelAcilir, panelBolumeHizala } from "../components/PanelAyirac"
 import GeriIkonu from "../components/GeriIkonu"
 import TemaSecici from "../components/TemaSecici"
-import { SekmeCubugu, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
+import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
+import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
+import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
+import { Scaling } from "lucide-react"
 import { ypDegisken } from "../components/yatayDuzen"
 import { useIzlemeAyar } from "../data/izlemeAyar"
 import { eslemeYukle, kelimeSesCal, kelimeSesDurdur } from "../data/kelimeSes"
@@ -1593,7 +1596,7 @@ const maxWidth = useMemo(() =>
   // indiriyor. İki ayrı bayrak yerine tek bir durum: hangisi açıksa o.
   const [acikBolum, setAcikBolum] = useState(null)   // null | "boyut" | "font"  (eski açılır bölümler — artık sekme)
   // Yazı paneli SEKMESİ (açılır bölümlerin yerine) — son açılan hatırlanıyor
-  const [aaSekme, setAaSekme] = useState(() => sekmeOku("vukuf-kuran-aa-sekme", "boyut", ["boyut", "font", "sayfa", "renk"]))
+  const [aaSekme, setAaSekme] = useState(() => sekmeOku("vukuf-kuran-aa-sekme", "boyut", ["boyut", "font", "sayfa", "renk", "arayuz"]))
   const aaSekmeSec = (id) => { setAaSekme(id); sekmeYaz("vukuf-kuran-aa-sekme", id) }
   const yaziTipiBtnRef = useRef(null)
   const yaziTipiListeRef = useRef(null)
@@ -1896,6 +1899,7 @@ useEffect(() => { if (player.durum === "kapali") setPlayerYuk(0) }, [player.duru
 // Arayüz ölçeği ortak depoda (17 Kasım 2026, data/arayuzOlcegi.js): Ayarlar → Düğme boyutu'ndan
 // da değişir, eser ekranıyla aynı değer; geniş ekranda (web) otomatik değer daha büyük.
 const [barUiOlcegi, setBarUiOlcegi] = useBarOlcegi()
+const [altBilgiOlcegi] = useBilgiOlcegi()   // alt bilgi şeridi (20 Aralık 2026): arayüzden ayrı ayarlanabilir
 
 // Bir bar öğesi sade modda görünür mü? (sade değilse hep görünür; sade modda sadeGizli'ye bağlı)
 const sadeGorunur = (key) => !(sadeMode && sadeGizli[key])
@@ -4261,7 +4265,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           dolgusuna taşıyınca sticky doğrudan `top: 0`a oturuyor — arada kaçacak
           boşluk kalmıyor. */}
       {/* YATAY TELEFON: yp-aa → önizleme solda sabit, sekmeler ve ayarlar sağda */}
-      <div ref={aaPanelRef} className="vukuf-panel yp-panel yp-genis yp-aa" style={{ ...panelStil("center", 640), padding: "0 12px 12px", width: olcekliEn(300), maxHeight: "80vh", overflowY: "auto", zIndex: 200 }}>
+      <div ref={aaPanelRef} className="vukuf-panel yp-panel yp-genis yp-aa" style={{ ...panelStil("center", 640), padding: "0 12px 12px", width: olcekliEn(300), maxHeight: "80vh", overflowY: "auto", overflowX: "hidden", zIndex: 200 }}>
 
         {/* TEK ÖNİZLEME — panelin üstünde sabit durur, aşağıdaki BÜTÜN ayarlar
             (boyut, satır aralığı, harf aralığı, yazı tipi) bunu anında değiştirir.
@@ -4301,16 +4305,11 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           theme={theme}
           secili={aaSekme}
           onSec={aaSekmeSec}
-          esnek
-          sekmeler={[
-            { id: "boyut", etiket: "Boyut · Aralık", Ikon: Type },
-            { id: "font", etiket: "Yazı tipi", Ikon: Feather },
-            { id: "sayfa", etiket: "Sayfa", Ikon: UnfoldHorizontal },
-            { id: "renk", etiket: "Renklendirme", Ikon: Palette },
-          ]}
+          esnek kaydir
+          sekmeler={AA_SEKMELERI}
         />
         {/* İçerik alanı sabit en az yükseklikte — sekme değişince panel boyu zıplamasın */}
-        <div className="yp-aa-icerik" style={{ minHeight: "186px" }}>
+        <SekmeSayfasi theme={theme} sekmeler={AA_SEKMELERI} secili={aaSekme} onSec={aaSekmeSec} className="yp-aa-icerik" style={{ minHeight: "186px" }}>
 
         {aaSekme === "boyut" && (<>
           <Kaydirici theme={theme} etiket="YAZI BOYUTU" deger={yaziBoyutu} gosterim={(v) => `${v}px`}
@@ -4397,7 +4396,9 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </>)}
 
         {aaSekme === "renk" && renklendirmeIcerik(() => setAaAcik(false))}
-        </div>
+
+        {aaSekme === "arayuz" && <ArayuzBoyutAyari theme={theme} />}
+        </SekmeSayfasi>
         </div>
 
     </>
@@ -5166,7 +5167,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
   const seritHizb = hizbBilgisiGoster && sadeGorunur("hizbBilgisi")
   // Oynatıcı açıkken şerit gizlenmez; oynatıcının üst kenarına yapışık sekme olur (BilgiSeridi)
   const BilgiSeridiOgesi = ortaSerit && (
-    <BilgiSeridi theme={theme} olcek={barUiOlcegi} onYukseklik={setSeritYuk}
+    <BilgiSeridi theme={theme} olcek={altBilgiOlcegi} onYukseklik={setSeritYuk}
       // Oynatıcı küçük yuvarlak düğmedeyken (ölçülen boy 0) şerit oynatıcı payı bırakmaz
       altPay={player.durum !== "kapali" ? (playerYuk || 0) : 0}
       ogeler={[
@@ -5203,6 +5204,10 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
 
       {/* Paneller */}
       {AaPanel}
+      {/* Ctrl + / parmakla yakınlaştırma 3 kez yapılırsa kendi yazı boyutunu önerir (20 Aralık 2026) */}
+      <YakinlastirmaOnerisi theme={theme}
+        onYazi={(o) => setYaziBoyutu(v => Math.min(100, Math.max(20, Math.round((v * o) / 5) * 5)))}
+        onArayuz={(o) => setBarUiOlcegi(v => v * o)} />
       {TemaPanel}
       
       {AyarlarPanel}
@@ -7073,3 +7078,12 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
     </div>
   )
 }
+
+// Yazı paneli sekmeleri (20 Aralık 2026: Arayüz eklendi; içerik sağa/sola çevrilebilir)
+const AA_SEKMELERI = [
+  { id: "boyut", etiket: "Boyut · Aralık", Ikon: Type },
+  { id: "font", etiket: "Yazı tipi", Ikon: Feather },
+  { id: "sayfa", etiket: "Sayfa", Ikon: UnfoldHorizontal },
+  { id: "renk", etiket: "Renklendirme", Ikon: Palette },
+  { id: "arayuz", etiket: "Arayüz", Ikon: Scaling },
+]

@@ -871,7 +871,7 @@ const BOLUMLER = [
   { id: "hutbe",   ad: "Cuma Hutbesi",                Ikon: ScrollText,  Bilesen: CumaHutbesi },
   { id: "dinle",   ad: "Kur'an Dinle",                Ikon: Headphones,  Bilesen: KuranDinleKarti },
   { id: "radyo",   ad: "Diyanet Radyoları",           Ikon: Radio,       Bilesen: Radyolar },
-  { id: "tv",      ad: "Diyanet TV",                  Ikon: Tv,          Bilesen: DiyanetTvKarti },   // 14 Kasım 2026
+  { id: "tv",      ad: "Canlı yayınlar",              Ikon: Tv,          Bilesen: DiyanetTvKarti },   // 14 Kasım 2026; 20 Aralık 2026 Kâbe ve Mescid-i Nebevî eklendi
   { id: "kible",   ad: "Kıble Pusulası",              Ikon: Compass,     Bilesen: KiblePusulasi },
   { id: "camiler", ad: "Yakındaki Camiler",           Ikon: MapPin,      Bilesen: YakinCamiler },
   { id: "zikir",   ad: "Zikirmatik",                  Ikon: Sparkles,    Bilesen: Zikirmatik },

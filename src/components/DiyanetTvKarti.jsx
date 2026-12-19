@@ -16,12 +16,14 @@
    components/TvKatmani.jsx). Bu kart yalnız YER tutar: oynatıcı kart açıkken buranın tam
    üstüne oturur; kart kapanınca ya da başka ekrana geçilince köşede küçük pencerede sürer.
    Masaüstü Chrome/Edge'de "Ekran içinde ekran" ile ayrı, hep üstte kalan pencereye alınır.
+   20 Aralık 2026 — bölüm "Canlı yayınlar" oldu: Diyanet TV, Kâbe ve Mescid-i Nebevî kanalları
+   üstteki seçicide; kanallar data/diyanetTv.jsx TV_KANALLARI'nda.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useCallback } from "react"
 import { Tv, Play, ExternalLink, RefreshCw, X, PictureInPicture2, Undo2 } from "lucide-react"
 import { Kart, useBolum } from "./EkstraKart"
-import { useDiyanetTv, pipDestekli, TV_RESMI_SITE } from "../data/diyanetTv"
+import { useDiyanetTv, pipDestekli, TV_KANALLARI } from "../data/diyanetTv"
 
 export default function DiyanetTvKarti({ theme }) {
   const bolum = useBolum("tv")
@@ -32,7 +34,8 @@ export default function DiyanetTvKarti({ theme }) {
   const setYuva = tv?.setYuva
   const yuvaRef = useCallback((el) => { if (setYuva) setYuva(el) }, [setYuva])
 
-  const ozet = acik ? (tv.pip ? "Ekran içinde ekranda oynuyor" : "Canlı yayın açık") : undefined
+  const k = tv?.kanalBilgi
+  const ozet = acik ? `${k.ad} · ${tv.pip ? "ekran içinde ekranda oynuyor" : "canlı yayın açık"}` : "Diyanet TV · Kâbe · Mescid-i Nebevî"
   const kucukDugme = {
     display: "inline-flex", alignItems: "center", gap: "5px", padding: "6px 10px", borderRadius: "999px",
     border: `1px solid ${theme.border}`, background: "transparent", color: theme.textSecondary,
@@ -41,13 +44,30 @@ export default function DiyanetTvKarti({ theme }) {
   if (!tv) return null
 
   return (
-    <Kart theme={theme} Ikon={Tv} sus="tv" baslik="Diyanet TV" alt="Canlı yayın" bolum={bolum} ozet={ozet}>
+    <Kart theme={theme} Ikon={Tv} sus="tv" baslik="Canlı yayınlar" alt={k.ad} bolum={bolum} ozet={ozet}>
+      {/* Kanal seçici — açıkken değiştirilirse yeni kanal hemen başlar */}
+      <div role="tablist" style={{ display: "grid", gridTemplateColumns: `repeat(${TV_KANALLARI.length}, minmax(0, 1fr))`, gap: "6px", marginBottom: "10px" }}>
+        {TV_KANALLARI.map(x => {
+          const sec = x.id === tv.kanal
+          return (
+            <button key={x.id} role="tab" aria-selected={sec} onClick={() => tv.setKanal(x.id)}
+              style={{
+                minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1px", padding: "6px 4px", borderRadius: "10px",
+                border: `1px solid ${sec ? `${ac}99` : theme.border}`, background: sec ? `${ac}1c` : "transparent",
+                color: sec ? ac : theme.text, fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
+              }}>
+              <span style={{ maxWidth: "100%", fontSize: "12.5px", lineHeight: 1.25, textAlign: "center", whiteSpace: "normal", fontWeight: sec ? 600 : 500 }}>{x.ad}</span>
+              <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", fontSize: "10px", color: theme.textSecondary }}>{x.alt}</span>
+            </button>
+          )
+        })}
+      </div>
       <div ref={yuvaRef} style={{
         position: "relative", width: "100%", aspectRatio: "16 / 9", borderRadius: "12px", overflow: "hidden",
         background: "#0b0b0b", border: `1px solid ${theme.border}`,
       }}>
         {!acik && (
-          <button onClick={tv.baslat} aria-label="Diyanet TV canlı yayını izle"
+          <button onClick={tv.baslat} aria-label={`${k.ad} canlı yayınını izle`}
             style={{
               position: "absolute", inset: 0, width: "100%", height: "100%", border: "none", padding: 0, cursor: "pointer",
               display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "10px",
@@ -90,16 +110,20 @@ export default function DiyanetTvKarti({ theme }) {
             <PictureInPicture2 size={13} /> Ekran içinde ekran
           </button>
         )}
-        <button onClick={() => { tv.setKaynak(tv.kaynak === "video" ? "kanal" : "video"); if (!acik) tv.baslat() }} style={kucukDugme}
-          title={tv.kaynak === "video" ? "Kanalın şu anki canlı yayınını aç" : "Resmî sitedeki yayını aç"}>
-          <RefreshCw size={13} /> {tv.kaynak === "video" ? "Açılmazsa: kanalın canlı yayını" : "Resmî sitedeki yayına dön"}
-        </button>
-        <a href={TV_RESMI_SITE} target="_blank" rel="noopener noreferrer" style={kucukDugme} title="diyanet.tv">
-          <ExternalLink size={13} /> Resmî site
+        {k.video && (
+          <button onClick={() => { tv.setKaynak(tv.kaynak === "video" ? "kanal" : "video"); if (!acik) tv.baslat() }} style={kucukDugme}
+            title={tv.kaynak === "video" ? "Kanalın şu anki canlı yayınını aç" : "Resmî sitedeki yayını aç"}>
+            <RefreshCw size={13} /> {tv.kaynak === "video" ? "Açılmazsa: kanalın canlı yayını" : "Resmî sitedeki yayına dön"}
+          </button>
+        )}
+        <a href={k.site} target="_blank" rel="noopener noreferrer" style={kucukDugme} title={k.site.replace(/^https:\/\/(www\.)?/, "")}>
+          <ExternalLink size={13} /> {k.siteAd}
         </a>
       </div>
       <div style={{ fontSize: "10.5px", color: theme.textSecondary, lineHeight: 1.45, margin: "8px 2px 0" }}>
-        Yayın, Diyanet TV'nin resmî YouTube kanalından ve resmî sitesindeki gibi YouTube oynatıcısıyla gösterilir; başlayınca öbür sesler duraklar.
+        {k.id === "diyanet"
+          ? "Yayın, Diyanet TV'nin resmî YouTube kanalından ve resmî sitesindeki gibi YouTube oynatıcısıyla gösterilir; başlayınca öbür sesler duraklar."
+          : `Yayın, Suudi Arabistan yayın kurumunun YouTube'daki sürekli canlı yayınından (${k.id === "kabe" ? "Mescid-i Harâm, Mekke" : "Mescid-i Nebevî, Medine"}) YouTube oynatıcısıyla gösterilir; başlayınca öbür sesler duraklar. Kanal o an yayında değilse ya da yerleştirmeye izin vermiyorsa "${k.siteAd}" ile izlenebilir.`}
         Kart kapatıldığında ya da başka bir bölüme geçildiğinde yayın köşedeki küçük pencerede sürer.
         {pipDestekli() ? " \"Ekran içinde ekran\" ile başka bir uygulamaya geçildiğinde de üstte kalır." : " Telefon kilitlenince ya da uygulama arka plana alınınca YouTube yayını durdurur."}
       </div>

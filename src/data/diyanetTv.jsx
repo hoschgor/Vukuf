@@ -22,15 +22,29 @@ import { useOynatici } from "./oynatici"
 import { useRadyo } from "./radyo"
 import { useKuranDinle } from "./kuranDinle"
 
-export const TV_VIDEO_KIMLIK = "8KOE6__ogN8"              // diyanet.tv/canli-izle'nin gömdüğü yayın (Kasım 2026)
-export const TV_KANAL_KIMLIK = "UC3d1AdmvAP6Jq16-WpD086g"  // YouTube · DiyanetTV (@diyanettv)
-export const TV_RESMI_SITE = "https://www.diyanet.tv/canli-izle/"
+/* KANALLAR (20 Aralık 2026) — Kâbe ve Mescid-i Nebevî yayınları eklendi. İkisi de Suudi
+   Arabistan yayın kurumunun YouTube'daki sürekli canlı yayınından (Kur'ân kanalı: Mescid-i
+   Harâm, Sünnet kanalı: Mescid-i Nebevî), Diyanet TV ile aynı yolla (gömme oynatıcı) gösterilir.
+   video: resmî sitenin gömdüğü yayın (varsa); kanal: kanalın o anki canlı yayını. */
+export const TV_KANALLARI = [
+  { id: "diyanet", ad: "Diyanet TV", alt: "Türkiye", video: "8KOE6__ogN8", kanal: "UC3d1AdmvAP6Jq16-WpD086g",
+    site: "https://www.diyanet.tv/canli-izle/", siteAd: "Resmî site" },
+  { id: "kabe", ad: "Kâbe", alt: "Mekke", kanal: "UCos52azQNBgW63_9uDJoPDA",
+    site: "https://www.youtube.com/@saudiqurantv/live", siteAd: "YouTube'da aç" },
+  { id: "nebevi", ad: "Mescid-i Nebevî", alt: "Medine", kanal: "UCROKYPep-UuODNwyipe6JMw",
+    site: "https://www.youtube.com/@saudisunnahtv/live", siteAd: "YouTube'da aç" },
+]
+export const tvKanali = (id) => TV_KANALLARI.find(k => k.id === id) || TV_KANALLARI[0]
 const KAYNAK_ANAHTAR = "vukuf-diyanet-tv-kaynak"
+const KANAL_ANAHTAR = "vukuf-tv-kanal"
 
 const ORTAK = "autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
-export const tvAdresi = (kaynak) => (kaynak === "kanal"
-  ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${TV_KANAL_KIMLIK}&${ORTAK}`
-  : `https://www.youtube-nocookie.com/embed/${TV_VIDEO_KIMLIK}?${ORTAK}`)
+export const tvAdresi = (kanalId, kaynak) => {
+  const k = tvKanali(kanalId)
+  return k.video && kaynak !== "kanal"
+    ? `https://www.youtube-nocookie.com/embed/${k.video}?${ORTAK}`
+    : `https://www.youtube-nocookie.com/embed/live_stream?channel=${k.kanal}&${ORTAK}`
+}
 
 export const pipDestekli = () => typeof window !== "undefined" && "documentPictureInPicture" in window
 
@@ -45,10 +59,14 @@ export function DiyanetTvSaglayici({ children }) {
   const [kaynak, setKaynakD] = useState(() => {
     try { return localStorage.getItem(KAYNAK_ANAHTAR) === "kanal" ? "kanal" : "video" } catch { return "video" }
   })
+  const [kanal, setKanalD] = useState(() => {
+    try { return tvKanali(localStorage.getItem(KANAL_ANAHTAR)).id } catch { return "diyanet" }
+  })
   const [yuva, setYuva] = useState(null)       // Ekstralar kartındaki yer (varsa yayın orada görünür)
   const [pip, setPip] = useState(null)         // açık ekran-içinde-ekran penceresi
   const cerceveRef = useRef(null)
   const pipRef = useRef(null); pipRef.current = pip
+  const kanalRef = useRef(kanal); kanalRef.current = kanal
 
   const digerleriSustur = useCallback(() => {
     try { if (player && player.durum === "caliyor") player.duraklat() } catch { /* yoksay */ }
@@ -68,13 +86,18 @@ export function DiyanetTvSaglayici({ children }) {
     try { localStorage.setItem(KAYNAK_ANAHTAR, k) } catch { /* yoksay */ }
   }, [])
 
+  const setKanal = useCallback((k) => {
+    setKanalD(k)
+    try { localStorage.setItem(KANAL_ANAHTAR, k) } catch { /* yoksay */ }
+  }, [])
+
   // Masaüstü: gerçek "ekran içinde ekran" penceresi (dokunuştan çağrılmalı)
   const pipAc = useCallback(async () => {
     if (!pipDestekli() || pipRef.current) return
     try {
       const w = await window.documentPictureInPicture.requestWindow({ width: 480, height: 270 })
       try {
-        w.document.title = "Diyanet TV"
+        w.document.title = tvKanali(kanalRef.current).ad
         w.document.body.style.cssText = "margin:0;background:#000;overflow:hidden"
       } catch { /* yoksay */ }
       w.addEventListener("pagehide", () => setPip(p => (p === w ? null : p)))
@@ -97,9 +120,9 @@ export function DiyanetTvSaglayici({ children }) {
   }, [acik, sesCaliyor])
 
   const deger = useMemo(() => ({
-    acik, kaynak, yuva, pip, cerceveRef,
-    baslat, kapat, setKaynak, setYuva, pipAc, pipKapat,
-  }), [acik, kaynak, yuva, pip, baslat, kapat, setKaynak, pipAc, pipKapat])
+    acik, kaynak, kanal, kanalBilgi: tvKanali(kanal), yuva, pip, cerceveRef,
+    baslat, kapat, setKaynak, setKanal, setYuva, pipAc, pipKapat,
+  }), [acik, kaynak, kanal, yuva, pip, baslat, kapat, setKaynak, setKanal, pipAc, pipKapat])
 
   return <Baglam.Provider value={deger}>{children}</Baglam.Provider>
 }

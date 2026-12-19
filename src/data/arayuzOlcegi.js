@@ -13,6 +13,9 @@
    • BAR ÖLÇEĞİ ("vukuf-bar-ui-olcegi", eskiden ekranların kendi durumuydu) — okuma
      ekranlarının barı, menüsü (orta menü), kaydırma menüsü. Okuma ekranlarındaki
      "Boyut ayarları → Arayüz" ile aynı değer; biri değişince öbürü de anında değişir.
+   • ALT BİLGİ ÖLÇEĞİ ("vukuf-alt-bilgi-olcegi", 20 Aralık 2026) — menü düzenindeki alt bilgi
+     şeridi. Arayüz büyütülünce şerit de aynı oranda büyüyor, ayrı ayarlanamıyordu; kayıt
+     yoksa bar ölçeğini izler, kaydedilince kendi değeri geçerli.
    OTOMATİK: değer kaydedilmemişse geniş ekranda (fare ile kullanılan, ≥ 900 px — web
    sürümü) daha büyük, telefonda/tablette 1. Bir kez seçilince seçilen değer geçerli;
    "Otomatik" düğmesi kaydı siler.
@@ -24,6 +27,7 @@ export const OLCEK_EN_AZ = 0.8
 export const OLCEK_EN_COK = 1.6
 const HAP_ANAHTAR = "vukuf-hap-olcegi"
 const BAR_ANAHTAR = "vukuf-bar-ui-olcegi"
+const BILGI_ANAHTAR = "vukuf-alt-bilgi-olcegi"
 const GOC_ANAHTAR = "vukuf-olcek-goc-1"
 const OTO = { hap: 1.3, bar: 1.2 }          // geniş ekranda otomatik değer
 
@@ -45,7 +49,7 @@ try {
   }
 } catch { /* yoksay */ }
 
-const ANAHTAR = { hap: HAP_ANAHTAR, bar: BAR_ANAHTAR }
+const ANAHTAR = { hap: HAP_ANAHTAR, bar: BAR_ANAHTAR, bilgi: BILGI_ANAHTAR }
 const dinleyiciler = new Set()
 let surum = 0
 function bildir() { surum++; for (const f of dinleyiciler) f() }
@@ -64,7 +68,7 @@ function abone(f) {
     }
   }
 }
-function depoDegisti(e) { if (!e.key || e.key === HAP_ANAHTAR || e.key === BAR_ANAHTAR) bildir() }
+function depoDegisti(e) { if (!e.key || e.key === HAP_ANAHTAR || e.key === BAR_ANAHTAR || e.key === BILGI_ANAHTAR) bildir() }
 
 /** { deger, oto } — oto: kayıt yok, otomatik değer kullanılıyor */
 export function olcekAyari(tur) {
@@ -72,6 +76,7 @@ export function olcekAyari(tur) {
   try { kayit = localStorage.getItem(ANAHTAR[tur]) } catch { kayit = null }
   const v = parseFloat(kayit)
   if (kayit != null && isFinite(v)) return { deger: sinirla(v), oto: false }
+  if (tur === "bilgi") return { deger: olcekAyari("bar").deger, oto: true }   // kayıt yoksa arayüzü izler
   return { deger: genisEkran() ? OTO[tur] : 1, oto: true }
 }
 /** v: sayı → kaydet · null → otomatiğe dön */
@@ -94,6 +99,11 @@ export const useHapOlcegi = () => useOlcek("hap")
 export function useBarOlcegi() {
   const v = useOlcek("bar")
   return [v, (y) => olcekYaz("bar", typeof y === "function" ? y(olcekAyari("bar").deger) : y)]
+}
+/** Alt bilgi şeridi için [ölçek, setÖlçek] — set(null): arayüzü izlemeye döner */
+export function useBilgiOlcegi() {
+  const v = useOlcek("bilgi")
+  return [v, (y) => olcekYaz("bilgi", y)]
 }
 /** Ayarlar ekranı için { deger, oto } */
 export function useOlcekAyari(tur) {

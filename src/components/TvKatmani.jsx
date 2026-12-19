@@ -116,7 +116,7 @@ function TvPencere({ tv }) {
   }
 
   const iframe = (
-    <iframe ref={tv.cerceveRef} key={tv.kaynak} src={tvAdresi(tv.kaynak)} title="Diyanet TV canlı yayın"
+    <iframe ref={tv.cerceveRef} key={`${tv.kanal}-${tv.kaynak}`} src={tvAdresi(tv.kanal, tv.kaynak)} title={`${tv.kanalBilgi.ad} canlı yayın`}
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }} />
@@ -167,7 +167,7 @@ function TvPencere({ tv }) {
           }}>
           <GripHorizontal size={Math.round(15 * o)} color={theme.textSecondary} style={{ flexShrink: 0 }} />
           <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", fontSize: `${(11.5 * o).toFixed(1)}px`, fontWeight: 700, color: theme.text, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden" }}>
-            Diyanet TV
+            {tv.kanalBilgi.ad}
             <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontSize: `${(9 * o).toFixed(1)}px`, letterSpacing: "0.08em", color: "#d64545" }}>
               <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: "#d64545" }} /> CANLI
             </span>

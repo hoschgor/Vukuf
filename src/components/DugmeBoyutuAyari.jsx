@@ -8,7 +8,7 @@
 
    İki sürgü (%80–%160), her birinin altında canlı örnek ve "Otomatik" düğmesi:
    • Yüzen düğmeler — oynatıcı hapları (radyo, Kur'ân dinle, sesli okuma, mini oynatıcı ve
-     küçük hâlleri), Geri dön / köprü düğmeleri, Diyanet TV şeridi, üst çubuktaki düğmeler.
+     küçük hâlleri), Geri dön / köprü düğmeleri, canlı yayın şeridi, üst çubuktaki düğmeler.
    • Okuma barı ve menüsü — okuma ekranlarındaki "Boyut ayarları → Arayüz" ile aynı değer.
    Değerler ve otomatik kural: data/arayuzOlcegi.js
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -100,7 +100,7 @@ export default function DugmeBoyutuAyari({ theme }) {
         "Otomatik"te geniş ekranda (bilgisayarda) daha büyük, telefonda normal boyut kullanılır. Ayar bu cihazda saklanır.
       </div>
       <Surgu theme={theme} tur="hap" baslik="Yüzen düğmeler"
-        aciklama="Radyo, Kur'ân dinleme, sesli okuma ve oynatıcı hapları; küçük hâlleri; Geri dön ve köprü düğmeleri; Diyanet TV penceresinin şeridi; en üstteki menü, yardım ve ayarlar düğmeleri."
+        aciklama="Radyo, Kur'ân dinleme, sesli okuma ve oynatıcı hapları; küçük hâlleri; Geri dön ve köprü düğmeleri; canlı yayın penceresinin şeridi; en üstteki menü, yardım ve ayarlar düğmeleri."
         ornek={hapOrnek} />
       <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "2px 0" }} />
       <Surgu theme={theme} tur="bar" baslik="Okuma barı ve menüsü"

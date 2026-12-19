@@ -47,6 +47,7 @@ import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
+import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import { Scaling } from "lucide-react"
 import { ypDegisken } from "../components/yatayDuzen"
 import { useIzlemeAyar } from "../data/izlemeAyar"
@@ -1589,6 +1590,16 @@ const maxWidth = useMemo(() =>
     }
   })
   const [aktifRenk, setAktifRenk] = useState(null)
+  // Renkler kaydetmeden uygulanır; kaydedince pencere açık kalır (components/OzelTemaTaslak.jsx)
+  const ozelTaslak = useTemaTaslagi({
+    acik: ozelTemaPanelAcik, taslak: ozelRenkler, setTaslak: setOzelRenkler,
+    kaydetFn: (t) => {
+      ozelTemaKaydetFromContext(t, t.id)
+      // Tema panelindeki tek tek renk ezmeleri temanın üstüne biner; kaydedilen renkler görünsün diye temizlenir
+      setYaziRengi(""); setAyetNoRengi("")
+    },
+    kapatFn: () => { setAktifRenk(null); setOzelTemaPanelAcik(false) },
+  })
 
   // ── Aa paneli: açılır bölümler
   // TEK AÇIK BÖLÜM. Panel çok uzamıştı; kaydırıcıları "boyut" bölümünün altına
@@ -4446,7 +4457,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
 
   const OzelTemaPanel = ozelTemaPanelAcik && (
     <>
-      <div onClick={() => setOzelTemaPanelAcik(false)}
+      <div onClick={ozelTaslak.kapatIste}
         style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 300 }} />
       {/* YATAY TELEFON: genişliyor, renk listesi iki sütun */}
       <div className="vukuf-panel yp-panel yp-genis" style={{
@@ -4459,7 +4470,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
           <h2 style={{ fontSize: `${Math.round((isMobile ? 11 : 12) * barUiOlcegi)}px`, color: theme.text }}>{ozelRenkler.name ? `${ozelRenkler.name} Tema` : "Özel Tema"}</h2>
-          <button onClick={() => setOzelTemaPanelAcik(false)} style={{ color: theme.textSecondary, background: "none", border: "none", cursor: "pointer" }}>
+          <button onClick={ozelTaslak.kapatIste} style={{ color: theme.textSecondary, background: "none", border: "none", cursor: "pointer" }}>
             <X size={Math.round((isMobile ? 18 : 21) * barUiOlcegi)} />
           </button>
         </div>
@@ -4516,25 +4527,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           <span style={{ fontSize: `${Math.round((isMobile ? 11 : 12) * barUiOlcegi)}px`, color: ozelRenkler.lugatHighlight, borderBottom: `1px dotted ${ozelRenkler.lugatHighlight}` }}>
           </span>
         </div>
-        <button
-          onClick={() => {
-            ozelTemaKaydetFromContext(ozelRenkler, ozelRenkler.id)
-            // Tema panelindeki tek tek renk ezmeleri TEMANIN ÜSTÜNE biner. Burada
-            // paletten seçilen yazı/âyet-no renkleri görünmezse kullanıcı sebebini
-            // anlayamaz → özel tema kaydedilirken ezmeler temizlenir.
-            setYaziRengi("")
-            setAyetNoRengi("")
-            setAktifRenk(null)
-            setOzelTemaPanelAcik(false)
-          }}
-          style={{
-            width: "100%", marginTop: "16px", padding: "12px", borderRadius: "10px",
-            background: theme.accent, color: "#fff", fontSize: "14px",
-            cursor: "pointer", border: "none",
-          }}
-        >
-          Temayı Kaydet
-        </button>
+        <TaslakDugmeleri theme={theme} tt={ozelTaslak} />
       </div>
     </>
   )
@@ -5204,10 +5197,10 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
 
       {/* Paneller */}
       {AaPanel}
-      {/* Ctrl + / parmakla yakınlaştırma 3 kez yapılırsa kendi yazı boyutunu önerir (20 Aralık 2026) */}
-      <YakinlastirmaOnerisi theme={theme}
-        onYazi={(o) => setYaziBoyutu(v => Math.min(100, Math.max(20, Math.round((v * o) / 5) * 5)))}
-        onArayuz={(o) => setBarUiOlcegi(v => v * o)} />
+      {/* Ctrl + / Ctrl − ya da parmakla yakınlaştırılınca altta yazı ve arayüz boyutu paneli açılır (20 Aralık 2026) */}
+      <YakinlastirmaOnerisi theme={theme} olcek={barUiOlcegi} altPay={altBarDolu}
+        yazi={{ deger: yaziBoyutu, set: setYaziBoyutu, min: 20, max: 100, adim: 5 }}
+        arayuz={{ deger: barUiOlcegi, set: setBarUiOlcegi }} />
       {TemaPanel}
       
       {AyarlarPanel}

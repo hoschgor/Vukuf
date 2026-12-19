@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import { useTemaTaslagi, TaslakDugmeleri } from "./OzelTemaTaslak"
 import { useRef, useState, useEffect, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { BookOpen, Search, Shuffle, Menu, X, Palette, Info, Type, Sparkles, Settings, HardDrive, Brain, History, HelpCircle, Library, Compass, Bookmark, Maximize2, CornerUpLeft, Link2, ScrollText } from "lucide-react"
@@ -327,11 +328,12 @@ export default function Navbar() {
     setOzelRenkler(prev => ({ ...prev, [key]: deger }))
   }
 
-  function kaydet() {
-    ozelTemaKaydet(ozelRenkler, ozelRenkler.id)
-    setOzelPanelAcik(false)
-    setAktifRenk(null)
-  }
+  // Renkler kaydetmeden uygulanır; kaydedince pencere açık kalır (components/OzelTemaTaslak.jsx)
+  const ozelTaslak = useTemaTaslagi({
+    acik: ozelPanelAcik, taslak: ozelRenkler, setTaslak: setOzelRenkler,
+    kaydetFn: (t) => ozelTemaKaydet(t, t.id),
+    kapatFn: () => { setAktifRenk(null); setOzelPanelAcik(false) },
+  })
 
   return (
     <>
@@ -732,7 +734,7 @@ export default function Navbar() {
       {ozelPanelAcik && (
         <>
           <div
-            onClick={() => setOzelPanelAcik(false)}
+            onClick={ozelTaslak.kapatIste}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 300 }}
           />
           {/* YATAY TELEFON: genişliyor, renk listesi iki sütun (yatayDuzen.js) */}
@@ -756,7 +758,7 @@ export default function Navbar() {
               <h2 style={{ fontSize: "16px", color: theme.text, fontFamily: "PlayfairDisplay, serif" }}>
                 {ozelRenkler.name ? `${ozelRenkler.name} Tema` : "Özel Tema"}
               </h2>
-              <button onClick={() => setOzelPanelAcik(false)} style={{ color: theme.textSecondary }}>
+              <button onClick={ozelTaslak.kapatIste} style={{ color: theme.textSecondary }}>
                 <X size={18} />
               </button>
             </div>
@@ -859,23 +861,7 @@ export default function Navbar() {
               </span>
             </div>
 
-            <button
-              onClick={kaydet}
-              style={{
-                width: "100%",
-                marginTop: "16px",
-                padding: "12px",
-                borderRadius: "10px",
-                background: theme.accent,
-                color: "#fff",
-                fontSize: "14px",
-                cursor: "pointer",
-                border: "none",
-                fontFamily: "PlayfairDisplay, serif",
-              }}
-            >
-              Temayı Kaydet
-            </button>
+            <TaslakDugmeleri theme={theme} tt={ozelTaslak} yazi="PlayfairDisplay, serif" />
           </div>
         </>
       )}

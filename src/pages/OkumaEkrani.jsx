@@ -58,6 +58,7 @@ import GeriIkonu from "../components/GeriIkonu"
 import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
+import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { Scaling } from "lucide-react"
 import { ypDegisken } from "../components/yatayDuzen"
@@ -2141,6 +2142,15 @@ const sureSayacRef = useRef(null)
 const [ozelTemaPanelAcik, setOzelTemaPanelAcik] = useState(false)
 const [ozelRenkler, setOzelRenkler] = useState(customTheme || {})
 const [aktifRenk, setAktifRenk]     = useState(null)
+// Renkler kaydetmeden uygulanır; kaydedince pencere açık kalır (components/OzelTemaTaslak.jsx)
+const ozelTaslak = useTemaTaslagi({
+  acik: ozelTemaPanelAcik, taslak: ozelRenkler, setTaslak: setOzelRenkler,
+  kaydetFn: (t) => {
+    ozelTemaKaydet(t, t.id)
+    setArapcaRenk(""); setLugatRenkOzel("")   // eski ezmeler paletteki seçimi gölgelemesin
+  },
+  kapatFn: () => { setAktifRenk(null); setOzelTemaPanelAcik(false) },
+})
 
 const dokunusBaslangicRef = useRef(null)
 
@@ -4514,7 +4524,7 @@ const AyarlarPanel = ayarlarAcik && (
 const OzelTemaPanel = ozelTemaPanelAcik && (
   <>
     <div
-      onClick={() => setOzelTemaPanelAcik(false)}
+      onClick={ozelTaslak.kapatIste}
       style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 300 }}
     />
     {/* YATAY TELEFON: genişliyor, renk listesi iki sütun */}
@@ -4538,7 +4548,7 @@ const OzelTemaPanel = ozelTemaPanelAcik && (
         <h2 style={{ fontSize: "16px", color: theme.text, fontFamily: "PlayfairDisplay, serif" }}>
           {ozelRenkler.name ? `${ozelRenkler.name} Tema` : "Özel Tema"}
         </h2>
-        <button onClick={() => setOzelTemaPanelAcik(false)} style={{ color: theme.textSecondary }}>
+        <button onClick={ozelTaslak.kapatIste} style={{ color: theme.textSecondary }}>
           <X size={18} />
         </button>
       </div>
@@ -4643,28 +4653,7 @@ const OzelTemaPanel = ozelTemaPanelAcik && (
         </span>
       </div>
 
-      <button
-        onClick={() => { 
-          ozelTemaKaydet(ozelRenkler, ozelRenkler.id);
-          setArapcaRenk(""); setLugatRenkOzel("");   // eski ezmeler paletteki seçimi gölgelemesin
-          setAktifRenk(null); 
-          setOzelTemaPanelAcik(false);
-        }}
-        style={{
-          width: "100%",
-          marginTop: "16px",
-          padding: "12px",
-          borderRadius: "10px",
-          background: theme.accent,
-          color: "#fff",
-          fontSize: "14px",
-          cursor: "pointer",
-          border: "none",
-          fontFamily: "PlayfairDisplay, serif",
-        }}
-      >
-        Temayı Kaydet
-      </button>
+      <TaslakDugmeleri theme={theme} tt={ozelTaslak} yazi="PlayfairDisplay, serif" />
     </div>
   </>
 )
@@ -5333,10 +5322,10 @@ return (
 
     {SayfaGitPopup}
     {AaPanel}
-    {/* Ctrl + / parmakla yakınlaştırma 3 kez yapılırsa kendi yazı boyutunu önerir (20 Aralık 2026) */}
-    <YakinlastirmaOnerisi theme={theme}
-      onYazi={(o) => setYaziBoyutu(v => Math.min(40, Math.max(14, Math.round(v * o))))}
-      onArayuz={(o) => setBarUiOlcegi(v => v * o)} />
+    {/* Ctrl + / Ctrl − ya da parmakla 3 kez yakınlaştırılırsa altta yazı ve arayüz boyutu paneli açılır (20 Aralık 2026) */}
+    <YakinlastirmaOnerisi theme={theme} olcek={barUiOlcegi} altPay={(barKonum === "alt" && barGorunur ? barYuk : 0) + seritPay}
+      yazi={{ deger: yaziBoyutu, set: setYaziBoyutu, min: 14, max: 40, adim: 1 }}
+      arayuz={{ deger: barUiOlcegi, set: setBarUiOlcegi }} />
     {KayitPanel}
     <YerineKoySorusu
       acik={!!bekleyenKayit}

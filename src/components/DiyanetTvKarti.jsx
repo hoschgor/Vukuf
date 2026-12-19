@@ -112,8 +112,8 @@ export default function DiyanetTvKarti({ theme }) {
         )}
         {k.video && (
           <button onClick={() => { tv.setKaynak(tv.kaynak === "video" ? "kanal" : "video"); if (!acik) tv.baslat() }} style={kucukDugme}
-            title={tv.kaynak === "video" ? "Kanalın şu anki canlı yayınını aç" : "Resmî sitedeki yayını aç"}>
-            <RefreshCw size={13} /> {tv.kaynak === "video" ? "Açılmazsa: kanalın canlı yayını" : "Resmî sitedeki yayına dön"}
+            title={tv.kaynak === "video" ? "Kanalın şu anki canlı yayınını aç" : "Önce açılan yayını aç"}>
+            <RefreshCw size={13} /> {tv.kaynak === "video" ? "Açılmazsa: kanalın canlı yayını" : k.id === "diyanet" ? "Resmî sitedeki yayına dön" : "İlk yayına dön"}
           </button>
         )}
         <a href={k.site} target="_blank" rel="noopener noreferrer" style={kucukDugme} title={k.site.replace(/^https:\/\/(www\.)?/, "")}>

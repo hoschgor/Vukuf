@@ -285,9 +285,10 @@ const KONULAR = [
     nerede: "Kur'ân-ı Kerîm → bardaki kuş tüyü simgesi",
     metin: [
       "Arapça yazı tipi, yazı boyutu ve satır aralığının yanı sıra yazı ve âyet numarası renkleri buradan ayarlanabilir. Değişiklikler önizlemede hemen görünür.",
-      "Sekmeler arasında dokunarak ya da içerik sağa sola sürüklenerek (kitap sayfası çevirir gibi) geçilebilir; bilgisayarda ← → tuşları da çevirir. Sekmeler sığmazsa sekme çubuğu yana kayar.",
+      "Sekmeler arasında dokunarak ya da içerik sağa sola sürüklenerek (kitap sayfası çevirir gibi) geçilebilir; bilgisayarda ← → tuşları da çevirir. Sekmeler sığmazsa sekme çubuğu parmakla, farede sürükleyerek ya da tekerlekle yana kaydırılır.",
+      "Özel temada seçilen renk kaydetmeden bütün uygulamaya hemen uygulanır; kaydedince pencere açık kalır ve düğme \"Kaydedildi\" olur. \"Geri al\" son kaydedilen renklere döner; kaydedilmemiş değişiklikle kapatılırken sorulur.",
       "\"Arayüz\" sekmesinde bar, menü ve kaydırma menüsünün boyutu ile alt bilgi şeridinin boyutu ayrı ayrı ayarlanır. Alt bilgi şeridi ayrı ayarlanmadıkça arayüz boyutunu izler; \"Arayüzle aynı olsun\" ile yeniden bağlanır. Aynı ayarlar eser okuma ekranında da vardır.",
-      "Sayfa tarayıcıda (bilgisayarda Ctrl + ile ya da telefonda iki parmakla) kısa sürede üç kez yakınlaştırılırsa yazıyı, istenirse arayüzü de uygulamanın kendi ayarıyla büyütmek önerilir; böylece düzen ekrandan taşmaz. Öneri \"Bir daha sorma\" ile kapatılabilir.",
+      "Sayfa tarayıcıda yakınlaştırılınca ya da uzaklaştırılınca (bilgisayarda Ctrl + / Ctrl −, telefonda iki parmakla) ekranın altında, kaydırma menüsü gibi bir boyut paneli açılır. \"Yazı\" ve \"Arayüz\" seçilir; tek sürgü seçilenlerin hepsini birlikte büyütür ya da küçültür. Sürgüdeki ince çizgi önerilen oranı gösterir; \"Eski hâli\" ilk değerlere döner. Panel sürüklenebilir; \"Bir daha sorma\" ile öneri kapatılabilir.",
     ],
     anahtar: "font yazı tipi boyut büyüt küçült renk satır aralığı arayüz alt bilgi şeridi yakınlaştır zoom ctrl",
   },

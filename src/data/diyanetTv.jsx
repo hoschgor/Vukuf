@@ -25,12 +25,13 @@ import { useKuranDinle } from "./kuranDinle"
 /* KANALLAR (20 Aralık 2026) — Kâbe ve Mescid-i Nebevî yayınları eklendi. İkisi de Suudi
    Arabistan yayın kurumunun YouTube'daki sürekli canlı yayınından (Kur'ân kanalı: Mescid-i
    Harâm, Sünnet kanalı: Mescid-i Nebevî), Diyanet TV ile aynı yolla (gömme oynatıcı) gösterilir.
-   video: resmî sitenin gömdüğü yayın (varsa); kanal: kanalın o anki canlı yayını. */
+   video: önce açılan yayın (Diyanet'te resmî sitenin gömdüğü; Kâbe'de kanalın "o an" yayını
+   gömmede açılmadığı için belirli canlı yayın); kanal: kanalın o anki canlı yayını. */
 export const TV_KANALLARI = [
   { id: "diyanet", ad: "Diyanet TV", alt: "Türkiye", video: "8KOE6__ogN8", kanal: "UC3d1AdmvAP6Jq16-WpD086g",
     site: "https://www.diyanet.tv/canli-izle/", siteAd: "Resmî site" },
-  { id: "kabe", ad: "Kâbe", alt: "Mekke", kanal: "UCos52azQNBgW63_9uDJoPDA",
-    site: "https://www.youtube.com/@saudiqurantv/live", siteAd: "YouTube'da aç" },
+  { id: "kabe", ad: "Kâbe", alt: "Mekke", video: "IsJTAdC3-Jw", kanal: "UCos52azQNBgW63_9uDJoPDA",
+    site: "https://www.youtube.com/live/IsJTAdC3-Jw", siteAd: "YouTube'da aç" },
   { id: "nebevi", ad: "Mescid-i Nebevî", alt: "Medine", kanal: "UCROKYPep-UuODNwyipe6JMw",
     site: "https://www.youtube.com/@saudisunnahtv/live", siteAd: "YouTube'da aç" },
 ]

@@ -142,9 +142,12 @@ export function AppProvider({ children }) {
     } catch { return {} }
   })
 
-  const theme = ozelMi(currentTheme)
+  // ÖNİZLEME (20 Aralık 2026): özel tema düzenlenirken taslak renkler kaydedilmeden bütün
+  // uygulamaya uygulanır; panel kapanınca (null) kayıtlı tema geri gelir.
+  const [onizleme, setOnizleme] = useState(null)
+  const theme = onizleme || (ozelMi(currentTheme)
     ? (ozelTemalar.find(t => t.id === currentTheme) || ozelTemalar[0] || defaultCustomTheme)
-    : (themes[currentTheme] || themes[defaultTheme])
+    : (themes[currentTheme] || themes[defaultTheme]))
   // Geriye dönük: tek "customTheme" bekleyenler için seçili özel tema (yoksa 1.)
   const customTheme = (ozelMi(currentTheme) && ozelTemalar.find(t => t.id === currentTheme)) || ozelTemalar[0] || defaultCustomTheme
 
@@ -327,6 +330,7 @@ export function AppProvider({ children }) {
         ozelTemaSil,
         temaRenkYaz,
         temaTabanRengi,
+        temaOnizle: setOnizleme,
         // Ton seçici
         tonModu,
         tonSec,

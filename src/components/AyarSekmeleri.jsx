@@ -29,12 +29,40 @@ export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = fal
     const el = kutu.current.querySelector('[aria-selected="true"]')
     if (el && kutu.current.scrollWidth > kutu.current.clientWidth) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" })
   }, [secili, kaydir])
+  // Farede de sağa sola sürükleyerek ve tekerlekle kaydırılır (dokunmatikte tarayıcı kendisi kaydırır).
+  // Sürükleme 6 px'i geçerse bırakıştaki tıklama sekme seçmez.
+  useEffect(() => {
+    const el = kutu.current
+    if (!kaydir || !el) return
+    let bas = null, suruklendi = false
+    const asagi = (e) => { if (e.pointerType !== "mouse" || e.button !== 0) return; bas = { x: e.clientX, sl: el.scrollLeft }; suruklendi = false }
+    const hareket = (e) => {
+      if (!bas) return
+      const dx = e.clientX - bas.x
+      if (!suruklendi && Math.abs(dx) > 6) { suruklendi = true; try { el.setPointerCapture(e.pointerId) } catch { /* yoksay */ } el.style.cursor = "grabbing" }
+      if (suruklendi) el.scrollLeft = bas.sl - dx
+    }
+    const yukari = () => { bas = null; el.style.cursor = ""; setTimeout(() => { suruklendi = false }, 0) }
+    const tik = (e) => { if (suruklendi) { e.stopPropagation(); e.preventDefault() } }
+    const teker = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      el.scrollLeft += e.deltaY; e.preventDefault()
+    }
+    el.addEventListener("pointerdown", asagi); el.addEventListener("pointermove", hareket)
+    el.addEventListener("pointerup", yukari); el.addEventListener("pointercancel", yukari)
+    el.addEventListener("click", tik, true); el.addEventListener("wheel", teker, { passive: false })
+    return () => {
+      el.removeEventListener("pointerdown", asagi); el.removeEventListener("pointermove", hareket)
+      el.removeEventListener("pointerup", yukari); el.removeEventListener("pointercancel", yukari)
+      el.removeEventListener("click", tik, true); el.removeEventListener("wheel", teker)
+    }
+  }, [kaydir])
   return (
     <div role="tablist" ref={kutu} className={sinif} style={{
       display: "flex", gap: "3px", padding: "3px", borderRadius: "11px",
       background: theme.background, border: `1px solid ${theme.border}`,
       margin: "10px 0",
-      ...(kaydir ? { overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : null),
+      ...(kaydir ? { overflowX: "auto", scrollbarWidth: "none", overscrollBehaviorX: "contain", touchAction: "pan-x" } : null),
     }}>
       {sekmeler.map(({ id, etiket, Ikon }) => {
         const sec = secili === id

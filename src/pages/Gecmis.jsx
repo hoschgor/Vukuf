@@ -35,6 +35,7 @@
    • Gün başlıklarında "3 okuma · 22 dk · 5 sayfa"; kayıt satırında süre rozetinin
      yanında o oturumda okunan sayfa ("22 dk · 12 s.").  */
 
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
@@ -670,7 +671,9 @@ export default function Gecmis() {
                             padding: "9px 4px", borderRadius: "11px", cursor: "pointer", fontFamily: "inherit",
                             border: `1px solid ${secili ? ac : theme.border}`, background: secili ? `${ac}14` : "transparent",
                             color: theme.text, minWidth: 0,
+                            ...secimCerceve(theme, secili),
                           }}>
+                            <SecimSusu sec={secili} theme={theme} dal={false} />
                             {/* Ana sayı: sayfa (kapalıysa süre); süre ikinci satırda */}
                             <span style={{ fontSize: sayfaAcik ? "20px" : "15px", fontWeight: 700, lineHeight: 1.2, color: secili ? ac : theme.text, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
                               {sayfaAcik ? r.toplam : sureOzet(r.sure)}

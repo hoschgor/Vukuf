@@ -20,6 +20,7 @@
    Marka logoları çizilmedi: düğmeler genel simge + uygulamanın adı + tanıdık rengiyle.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { X, Link2, Copy, Check, Share2, MessageCircle, Send, ThumbsUp, AtSign, Mail, MessageSquare, Smartphone, BookOpen, Headphones, Timer } from "lucide-react"
 import { paylasimMesaji, PAYLASIM_HEDEFLERI, panoyaKopyala, dakikaSaniye } from "../data/paylasim"
@@ -190,7 +191,9 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
               style={{
                 display: "flex", alignItems: "center", gap: "10px", padding: "9px 12px", borderRadius: "11px", cursor: "pointer",
                 border: `1px solid ${zamanli ? ac : theme.border}`, background: zamanli ? `${ac}10` : theme.background, marginBottom: "10px",
+                ...secimCerceve(theme, zamanli),
               }}>
+              <SecimSusu sec={zamanli} theme={theme} yaricap={11} />
               <Timer size={16} color={zamanli ? ac : theme.textSecondary} style={{ flexShrink: 0 }} />
               <span style={{ flex: 1, minWidth: 0, fontSize: "13px", lineHeight: 1.3 }}>
                 Dinlediğim yerden başlasın

@@ -12,6 +12,7 @@
    PWA'ya taşınırken ikisi birlikte alınır, tek bağımlılığı `theme` nesnesi.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useMemo } from "react"
 import {
   X, Plus, Pencil, Trash2, Bell, BellOff, Check, ChevronLeft, AlertTriangle,
@@ -568,7 +569,9 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
                           border: `1px solid ${s ? theme.accent : theme.border}`,
                           background: s ? `${theme.accent}20` : "transparent",
                           color: s ? theme.accent : theme.textSecondary,
+                          ...secimCerceve(theme, s),
                         }}>
+                        <SecimSusu sec={s} theme={theme} dal={false} />
                         {ad}
                       </button>
                     )

@@ -9,6 +9,7 @@
      • "kaydirma" — aşağı kaydırınca gizlenir, yukarı kaydırınca görünür; en üstte hep görünür
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useRef, useSyncExternalStore } from "react"
 
 const ANAHTAR = "vukuf-oto-gizleme-tip"
@@ -64,7 +65,9 @@ export default function BarGizlemeSekli({ theme, yazi = 13, altYazi = 11, childr
       <button key={k} onClick={() => yaz(k)} aria-pressed={sec} style={{
         flex: "1 1 0", minWidth: 0, padding: "7px 8px", borderRadius: "9px", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
         border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? `${theme.accent}14` : "transparent",
+        ...secimCerceve(theme, sec),
       }}>
+        <SecimSusu sec={sec} theme={theme} />
         <span style={{ display: "block", fontSize: `${yazi - 0.5}px`, fontWeight: sec ? 700 : 500, color: sec ? theme.accent : theme.text }}>{ad}</span>
         <span style={{ display: "block", fontSize: `${altYazi - 0.5}px`, color: theme.textSecondary, lineHeight: 1.35, marginTop: "2px" }}>{aciklama}</span>
       </button>

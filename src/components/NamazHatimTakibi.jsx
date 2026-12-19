@@ -18,6 +18,7 @@
    Kayıtlar yalnız bu cihazda; yedeğe girer (data/vukufVeri.js → "takip").
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
@@ -206,7 +207,9 @@ function Gunluk({ theme, gunluk, setGunluk, setKaza }) {
                 borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "13.5px", fontWeight: 600,
                 border: `1px solid ${ok ? theme.accent : theme.border}`, background: ok ? `${theme.accent}1f` : "transparent",
                 color: ok ? theme.accent : n.vacip ? theme.textSecondary : theme.text,
+                ...secimCerceve(theme, ok),
               }}>
+              <SecimSusu sec={ok} theme={theme} dal={false} />
               <span style={{
                 width: "18px", height: "18px", borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
                 border: `1.5px solid ${ok ? theme.accent : theme.border}`, background: ok ? theme.accent : "transparent",

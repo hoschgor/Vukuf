@@ -58,6 +58,7 @@ import GeriIkonu from "../components/GeriIkonu"
 import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { Scaling } from "lucide-react"
@@ -4066,8 +4067,10 @@ const AaPanel = aaAcik && (
           cursor: "pointer", color: theme.text,
           background: tamGenislik ? `${theme.accent}12` : "transparent",
           border: `1px solid ${tamGenislik ? `${theme.accent}44` : theme.border}`,
+          ...secimCerceve(theme, tamGenislik),
         }}
       >
+        <SecimSusu sec={tamGenislik} theme={theme} yaricap={9} />
         <UnfoldHorizontal size={16} color={theme.accent} style={{ flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: "12px", fontWeight: 600 }}>Tam Genişlik</span>
@@ -4089,8 +4092,10 @@ const AaPanel = aaAcik && (
           cursor: "pointer", color: theme.text,
           background: kenarBosluk ? `${theme.accent}12` : "transparent",
           border: `1px solid ${kenarBosluk ? `${theme.accent}44` : theme.border}`,
+          ...secimCerceve(theme, kenarBosluk),
         }}
       >
+        <SecimSusu sec={kenarBosluk} theme={theme} yaricap={9} />
         <FoldHorizontal size={16} color={theme.accent} style={{ flexShrink: 0 }} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: "12px", fontWeight: 600 }}>Kenar Boşluğu</span>
@@ -4345,7 +4350,9 @@ const AyarlarPanel = ayarlarAcik && (
           cursor: "pointer", color: theme.text,
           background: kitapModu ? `${theme.accent}12` : "transparent",
           border: `1px solid ${kitapModu ? `${theme.accent}44` : theme.border}`,
+          ...secimCerceve(theme, kitapModu),
         }}>
+          <SecimSusu sec={kitapModu} theme={theme} yaricap={9} />
           <BookOpen size={16} color={theme.accent} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Kitap modu</span>
@@ -4363,7 +4370,9 @@ const AyarlarPanel = ayarlarAcik && (
             cursor: "pointer", color: theme.text,
             background: altAnlamAcik ? `${theme.accent}12` : "transparent",
             border: `1px solid ${altAnlamAcik ? `${theme.accent}44` : theme.border}`,
+            ...secimCerceve(theme, altAnlamAcik),
           }}>
+            <SecimSusu sec={altAnlamAcik} theme={theme} yaricap={9} />
             <BookA size={16} color={theme.accent} style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Kelime altında anlam</span>
@@ -4762,7 +4771,8 @@ const SayfaGitPopup = sayfaGitAcik && (
               style={{ display: "flex", alignItems: "center", gap: "6px", padding: "7px 10px", borderRadius: "8px",
                 border: `1px solid ${sayfaGosterim === o.id ? theme.accent : theme.border}`,
                 background: sayfaGosterim === o.id ? `${theme.accent}12` : "transparent",
-                color: theme.text, cursor: "pointer", fontSize: "13px" }}>
+                color: theme.text, cursor: "pointer", fontSize: "13px", ...secimCerceve(theme, sayfaGosterim === o.id) }}>
+              <SecimSusu sec={sayfaGosterim === o.id} theme={theme} dal={false} />
               <BookOpen size={13} color={theme.accent} />
               {o.on && <span>{o.on}</span>}
               {sayfaGosterim === o.id && <Check size={13} style={{ marginLeft: "auto", color: theme.accent }} />}

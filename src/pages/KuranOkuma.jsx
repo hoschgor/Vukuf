@@ -46,6 +46,7 @@ import GeriIkonu from "../components/GeriIkonu"
 import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import { Scaling } from "lucide-react"
@@ -4134,7 +4135,8 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
               style={{ display: "flex", alignItems: "center", gap: "6px", padding: "7px 10px", borderRadius: "8px",
                 border: `1px solid ${sayfaGosterim === o.id ? theme.accent : theme.border}`,
                 background: sayfaGosterim === o.id ? `${theme.accent}12` : "transparent",
-                color: theme.text, cursor: "pointer", fontSize: "13px" }}>
+                color: theme.text, cursor: "pointer", fontSize: "13px", ...secimCerceve(theme, sayfaGosterim === o.id) }}>
+              <SecimSusu sec={sayfaGosterim === o.id} theme={theme} dal={false} />
               <BookOpen size={13} color={theme.accent} />
               {o.on && <span>{o.on}</span>}
               {sayfaGosterim === o.id && <Check size={13} style={{ marginLeft: "auto", color: theme.accent }} />}
@@ -4343,8 +4345,10 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                     border: `1px solid ${arapcaFontId === font.id ? theme.accent : theme.border}`,
                     background: arapcaFontId === font.id ? `${theme.accent}12` : theme.background,
                     cursor: "pointer", transition: "all 0.15s",
+                    ...secimCerceve(theme, arapcaFontId === font.id),
                   }}
                 >
+                  <SecimSusu sec={arapcaFontId === font.id} theme={theme} dal={false} />
                   <span style={{ fontSize: "12px", color: theme.textSecondary }}>{font.label}</span>
                   <span style={{
                     fontFamily: font.style,
@@ -4370,8 +4374,10 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             cursor: "pointer", color: theme.text,
             background: tamGenislik ? `${theme.accent}12` : "transparent",
             border: `1px solid ${tamGenislik ? `${theme.accent}44` : theme.border}`,
+            ...secimCerceve(theme, tamGenislik),
           }}
         >
+          <SecimSusu sec={tamGenislik} theme={theme} yaricap={9} />
           <UnfoldHorizontal size={16} color={theme.accent} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: "12px", fontWeight: 600 }}>Tam Genişlik</span>
@@ -4393,8 +4399,10 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             cursor: "pointer", color: theme.text,
             background: kenarBosluk ? `${theme.accent}12` : "transparent",
             border: `1px solid ${kenarBosluk ? `${theme.accent}44` : theme.border}`,
+            ...secimCerceve(theme, kenarBosluk),
           }}
         >
+          <SecimSusu sec={kenarBosluk} theme={theme} yaricap={9} />
           <FoldHorizontal size={16} color={theme.accent} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: "12px", fontWeight: 600 }}>Kenar Boşluğu</span>
@@ -4570,7 +4578,9 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             cursor: "pointer", color: theme.text,
             background: kitapModu ? `${theme.accent}12` : "transparent",
             border: `1px solid ${kitapModu ? `${theme.accent}44` : theme.border}`,
+            ...secimCerceve(theme, kitapModu),
           }}>
+            <SecimSusu sec={kitapModu} theme={theme} yaricap={9} />
             <BookOpen size={16} color={theme.accent} style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: `${ayarYazi}px`, fontWeight: 600 }}>Kitap modu</span>

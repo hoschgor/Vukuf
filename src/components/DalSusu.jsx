@@ -530,7 +530,8 @@ export function dalPaleti(renk, sayfa) {
   return { dal: hslHex(h, s2, l2), koyu }
 }
 
-export default function DalSusu({ en, boy, renk, zemin, sayfa, yaricap = 14, yogunluk = 1 }) {
+// cicekRengi (20 Aralık 2026): verilirse çiçeklerin ve goncaların dolgusu bu renkte (seçim süsünde altın)
+export default function DalSusu({ en, boy, renk, zemin, sayfa, yaricap = 14, yogunluk = 1, cicekRengi }) {
   const kimlik = useId().replace(/:/g, "")
   const maskeId = `dal-kart-${kimlik}`
   const icMaskeId = `dal-ic-${kimlik}`
@@ -607,7 +608,7 @@ export default function DalSusu({ en, boy, renk, zemin, sayfa, yaricap = 14, yog
             )
           })}
           {c.cicekler.map((ck, j) => ck.gonca ? (
-            <circle key={`c${j}`} cx={ck.x} cy={ck.y} r={ck.r} fill={dal} fillOpacity={op.gonca} />
+            <circle key={`c${j}`} cx={ck.x} cy={ck.y} r={ck.r} fill={cicekRengi || dal} fillOpacity={cicekRengi ? 0.95 : op.gonca} />
           ) : (
             <g key={`c${j}`} transform={`translate(${f2(ck.x)} ${f2(ck.y)}) rotate(${f2(ck.don)})`}>
               {[0, 72, 144, 216, 288].map(d => (
@@ -617,9 +618,9 @@ export default function DalSusu({ en, boy, renk, zemin, sayfa, yaricap = 14, yog
               ))}
               {[0, 72, 144, 216, 288].map(d => (
                 <ellipse key={`i${d}`} cx="0" cy={-ck.r * 0.95} rx={ck.r * 0.55} ry={ck.r * 0.95}
-                  transform={`rotate(${d})`} fill={dal} fillOpacity={koyu ? 0.3 : 0.22} />
+                  transform={`rotate(${d})`} fill={cicekRengi || dal} fillOpacity={cicekRengi ? (koyu ? 0.7 : 0.6) : (koyu ? 0.3 : 0.22)} />
               ))}
-              <circle r={ck.r * 0.38} fill={dal} fillOpacity="0.9" />
+              <circle r={ck.r * 0.38} fill={cicekRengi || dal} fillOpacity="0.9" />
             </g>
           ))}
         </g>

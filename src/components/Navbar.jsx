@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useTemaTaslagi, TaslakDugmeleri } from "./OzelTemaTaslak"
 import { useRef, useState, useEffect, lazy, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
@@ -551,7 +552,9 @@ export default function Navbar() {
                       borderRadius: "12px", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
                       border: `1.5px solid ${secili ? theme.accent : theme.border}`,
                       background: secili ? `${theme.accent}12` : "transparent",
+                      ...secimCerceve(theme, secili),
                     }}>
+                    <SecimSusu sec={secili} theme={theme} yaricap={12} />
                     <img src={s.src} alt="" width={40} height={40} style={{
                       width: "40px", height: "40px", borderRadius: "10px", flexShrink: 0,
                       boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
@@ -585,7 +588,9 @@ export default function Navbar() {
                       borderRadius: "12px", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
                       border: `1.5px solid ${secili ? theme.accent : theme.border}`,
                       background: secili ? `${theme.accent}12` : "transparent",
+                      ...secimCerceve(theme, secili),
                     }}>
+                    <SecimSusu sec={secili} theme={theme} yaricap={12} />
                     {/* küçük telefon üstü önizlemesi */}
                     <span aria-hidden="true" style={{
                       width: "30px", height: "40px", borderRadius: "7px", flexShrink: 0, overflow: "hidden", position: "relative",

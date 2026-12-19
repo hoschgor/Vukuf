@@ -26,6 +26,7 @@
      ve "geri yükleme çalışmadı" sanılır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Download, Upload, Copy, Check, AlertTriangle, Trash2, FileText, X, HardDrive, Wifi, Loader, CloudOff, BookOpen, Search, Music, RotateCw, PackageOpen, AudioLines } from "lucide-react"
 import Katlanir from "./Katlanir"
@@ -1108,7 +1109,8 @@ export default function VeriAyarlari({ theme }) {
                       border: `1px solid ${sesSekme === id ? theme.accent : theme.border}`,
                       background: sesSekme === id ? `${theme.accent}15` : "transparent",
                       color: sesSekme === id ? theme.accent : theme.textSecondary,
-                    }}>{et}</button>
+                      ...secimCerceve(theme, sesSekme === id),
+                    }}><SecimSusu sec={sesSekme === id} theme={theme} dal={false} />{et}</button>
                 ))}
               </div>
 

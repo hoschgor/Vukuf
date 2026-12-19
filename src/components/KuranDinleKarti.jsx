@@ -15,6 +15,7 @@
    Ses uygulama kökünde (data/kuranDinle.jsx); sayfadan çıkınca küçük hap görünür.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { DalSarma, HizbYildizi } from "./HoverSus"
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -1069,7 +1070,9 @@ export default function KuranDinleKarti({ theme }) {
               padding: "7px 10px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: 600,
               border: `1.5px solid ${acik ? ac : theme.border}`, background: acik ? `${ac}22` : "transparent",
               color: acik ? ac : theme.text, boxShadow: acik ? `0 0 0 3px ${ac}33` : "none",
+              ...secimCerceve(theme, acik),
             }}>
+            <SecimSusu sec={acik} theme={theme} dal={false} />
             {simge} {yazi}
           </button>
         )
@@ -1148,7 +1151,9 @@ export default function KuranDinleKarti({ theme }) {
                   padding: "7px 10px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: 600,
                   border: `1.5px solid ${lt.kalan ? ac : theme.border}`, background: lt.kalan ? `${ac}22` : "transparent",
                   color: lt.kalan ? ac : theme.text, boxShadow: lt.kalan ? `0 0 0 3px ${ac}33` : "none",
+                  ...secimCerceve(theme, lt.kalan),
                 }}>
+                <SecimSusu sec={lt.kalan} theme={theme} dal={false} />
                 {lt.kalan ? <Check size={14} /> : <ListPlus size={14} />} Kalanını sıraya göre ekle
               </button>
               {secmeli(lt.dongu, <Repeat size={14} />, "Döngü",

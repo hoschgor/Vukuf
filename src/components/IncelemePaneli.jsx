@@ -6,6 +6,7 @@
    kapsamlarda bu kelimeden önce / bu kelimede / sonra kaç kez geçiyor; kapsamların kelime ve
    harf sayıları. Âyetin kelimeleri üstte: panel kapanmadan başka kelimeye geçilebilir.
    Hesap yalnız panel açıkken ve seçim değişince yapılıyor; sonuçlar bellekte tutulmuyor. */
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Hash, Type, Info, ChevronLeft, ChevronRight, Ruler, BookMarked, History, X, Trash2, CirclePause, MapPin, ScanSearch } from "lucide-react"
 import AltSayfa from "./AltSayfa"
@@ -342,7 +343,9 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
               width: "100%", display: "flex", alignItems: "center", gap: "12px", marginTop: "14px", padding: "10px 12px",
               borderRadius: "12px", border: `1px solid ${modu ? `${ac}66` : theme.border}`, background: modu ? `${ac}10` : "transparent",
               cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text,
+              ...secimCerceve(theme, modu),
             }}>
+            <SecimSusu sec={modu} theme={theme} yaricap={12} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: "13.5px", color: modu ? ac : theme.text }}>İnceleme modu</span>
               <span style={{ display: "block", fontSize: "11.5px", color: theme.textSecondary, marginTop: "2px", lineHeight: 1.45 }}>

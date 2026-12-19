@@ -15,6 +15,7 @@
                       "yerine koy" (ad korunur, konum yenilenir). Hiç kayıt yoksa yalnız ad + Kaydet.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useRef, useState } from "react"
 import { Bookmark, ChevronRight, Pencil, Trash2, Check, X, Plus, RefreshCw } from "lucide-react"
 
@@ -229,7 +230,9 @@ export function YerineKoySorusu({ acik, yeniEtiket, kayitlar = [], etiket, theme
                   display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", borderRadius: "12px",
                   border: `1.5px solid ${s ? ac : theme.border}`, background: s ? `${ac}12` : "transparent",
                   color: theme.text, fontFamily: "inherit", cursor: "pointer", textAlign: "left",
+                  ...secimCerceve(theme, s),
                 }}>
+                <SecimSusu sec={s} theme={theme} dal={false} />
                 <span aria-hidden="true" style={{
                   width: "16px", height: "16px", borderRadius: "50%", flexShrink: 0, boxSizing: "border-box",
                   border: `2px solid ${s ? ac : theme.textSecondary + "88"}`, display: "flex", alignItems: "center", justifyContent: "center",

@@ -147,8 +147,41 @@ const akisKur = (d, genis) => {
   }
   return d[anahtar]
 }
-// haric: sayılmayacak yazılışlar (Set; ör. يومئذ, القيوم). Sonuçta bütün yazılışlar
-// sayılarıyla döner (bicimler), hariç tutulanlar da işaretli — liste yeniden açılabilsin.
+/* YAZILIŞ SINIFI (20 Aralık 2026) — aranan harfler (F) bulunduğu kelimede başına ve sonuna
+   gelenlere göre sınıflanır; Arapça bilmeyen biri de neyin sayıldığını anlayabilsin ve
+   "farklı" olanlar kendiliğinden ayıklanabilsin diye. Kurala dayalı bir tahmindir:
+   • yalin   : kelimenin kendisi (sonunda yalnız tenvin elifi ا olabilir)
+   • onekli  : başında و ف ب ل ك س ve/veya ال (لل dahil)
+   • zamir   : sonunda iyelik zamiri (ه ها هم كم ك ي نا …)
+   • ikil    : sonunda ين ان ات ون (ikil ya da çoğul eki)
+   • birlesik: إذ ile birleşmiş (ör. يومئذ "o gün")
+   • farkli  : başında ya da sonunda başka harfler — büyük olasılıkla başka bir kelime (ör. القيوم) */
+const ONEK = /^(و|ف)?(ب|ل|ك|س)?(ال)?$/
+const ONEK_LL = /^(و|ف)?لل$/
+const ZAMIR = /^(ه|ها|هم|هما|هن|كم|كما|كن|ك|ي|نا|ني)$/
+export const SINIFLAR = [
+  { id: "yalin", ad: "Yalın", aciklama: "Kelimenin kendisi" },
+  { id: "onekli", ad: "Ön ekli", aciklama: "Başında ve, ile, için, el- (belirlilik) gibi ekler" },
+  { id: "zamir", ad: "Zamirli", aciklama: "Sonunda iyelik eki: -ı, -leri, -niz gibi" },
+  { id: "ikil", ad: "İkil / çoğul eki", aciklama: "Sonunda ين, ان, ات, ون: iki ya da çok anlamı" },
+  { id: "birlesik", ad: "Birleşik", aciklama: "إذ ile birleşmiş; ör. يومئذ \"o gün\"" },
+  { id: "arasi", ad: "Kelimeler arası", aciklama: "Biçim iki kelimeye yayılıyor (kelime sınırı gözetmeden aramada)" },
+  { id: "farkli", ad: "Farklı kelime", aciklama: "Başında ya da sonunda kelimeye ait başka harfler var; büyük olasılıkla başka bir kelime" },
+]
+export function bicimSinifi(w, F) {
+  const i = w.indexOf(F)
+  if (i < 0) return "arasi"                       // kelime sınırı gözetmeden: biçim iki kelimeye yayılıyor
+  const P = w.slice(0, i), S = w.slice(i + F.length)
+  if (!(ONEK.test(P) || ONEK_LL.test(P))) return "farkli"
+  if (S === "" || S === "ا") return P ? "onekli" : "yalin"
+  if (/^ئذ/.test(S)) return "birlesik"
+  if (S === "ين" || S === "ان" || S === "ات" || S === "ون") return "ikil"
+  if (ZAMIR.test(S)) return "zamir"
+  return "farkli"
+}
+
+// haric: sayılmayacak yazılışlar — Set ya da (bicim, sinif) => true işlevi. Sonuçta bütün
+// yazılışlar sayıları ve sınıflarıyla döner (bicimler); hariç tutulanlar da işaretli.
 export function ozelSay(d, i, form, kip = "icinde", genis = false, haric = null) {
   const hedef = ozelHarfler(form || "", genis)
   if (!hedef) return null
@@ -174,9 +207,11 @@ export function ozelSay(d, i, form, kip = "icinde", genis = false, haric = null)
   // Yazılışlar (eşleşmenin başladığı kelimenin harfleri) ve hariç tutulanların ayıklanması
   const adet = new Map()
   for (const j of bulunan) adet.set(a.kel[j], (adet.get(a.kel[j]) || 0) + 1)
-  const bicimler = [...adet.entries()].sort((x, y) => y[1] - x[1]).map(([bicim, n]) => ({ bicim, adet: n, haric: !!haric?.has(bicim) }))
-  const kalan = haric && haric.size ? bulunan.filter(j => !haric.has(a.kel[j])) : bulunan
-  if (kendiJ != null && haric?.has(a.kel[kendiJ])) kendiJ = null
+  const sinifi = new Map([...adet.keys()].map(b => [b, bicimSinifi(b, hedef)]))
+  const disi = typeof haric === "function" ? (b) => haric(b, sinifi.get(b)) : (b) => !!haric?.has(b)
+  const bicimler = [...adet.entries()].sort((x, y) => y[1] - x[1]).map(([bicim, n]) => ({ bicim, adet: n, sinif: sinifi.get(bicim), haric: disi(bicim) }))
+  const kalan = bicimler.some(b => b.haric) ? bulunan.filter(j => !disi(a.kel[j])) : bulunan
+  if (kendiJ != null && disi(a.kel[kendiJ])) kendiJ = null
   return { ...sonucKur(d, i, hedef, kalan, kendiJ), bicimler, hamToplam: bulunan.length }
 }
 

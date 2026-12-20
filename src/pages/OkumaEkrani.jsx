@@ -59,7 +59,8 @@ import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import SecimSusu, { secimCerceve } from "../components/SecimSusu"
-import DalliCizgi, { useDalAnimasyonu } from "../components/DalliCizgi"
+import DalliCizgi from "../components/DalliCizgi"
+import { useSayfaNoOlcegi } from "../data/arayuzOlcegi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { Scaling } from "lucide-react"
@@ -1755,7 +1756,7 @@ const [donusAcik, setDonusAcik] = useDonusAyari()
 const [donusNoktalari, setDonusNoktalari] = useState(() => noktalariOku(donusKapsam))
 useEffect(() => { setDonusNoktalari(noktalariOku(donusKapsam)) }, [donusKapsam])
 const [mevcutSayfa, setMevcutSayfa] = useState(1)
-const [dalAnim, setDalAnim] = useDalAnimasyonu()
+const sayfaNoOlcegi = useSayfaNoOlcegi()   // Ayarlar → Düğme boyutu → Sayfa numarası
 const mevcutSayfaRef = useRef(1)
 mevcutSayfaRef.current = mevcutSayfa
 const [maxSayfa, setMaxSayfa] = useState(1)   // ulaşılan en derin sayfa (üstü hafif render edilir)
@@ -4571,18 +4572,6 @@ const AyarlarPanel = ayarlarAcik && (
           <IosSwitch acik={kitapModu} theme={theme} boyut={0.82} />
         </div>
 
-        {/* SAYFA SONU DALI — dal her zaman çizgi olarak durur; açılma canlandırması isteğe bağlı */}
-        <div onClick={() => setDalAnim(!dalAnim)} role="button" aria-pressed={dalAnim} style={{
-          display: "flex", alignItems: "center", gap: "9px", padding: "9px 4px", marginTop: "4px", cursor: "pointer", color: theme.text,
-        }}>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Sayfa sonu dal canlandırması</span>
-            <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
-              Sayfa numarasının yanındaki dal, ilk görününce rakamdan dışa doğru açılır. Kapalıyken dal hareketsiz durur.
-            </span>
-          </span>
-          <IosSwitch acik={dalAnim} theme={theme} boyut={0.82} />
-        </div>
 
         {/* KELİME ALTINDA ANLAM — Risale'de eşleme verisinden, öbür eserlerde genel lügatten */}
         {(anlamVar || (genelLugat && !lugatYok)) && (
@@ -5918,9 +5907,9 @@ return (
               {index < kitapMetni.length - 1 && (
                 <div data-secim-disi="" style={{ display: "flex", alignItems: "center", gap: "12px", margin: "32px 0", userSelect: "none", WebkitUserSelect: "none" }}>
                   {/* Çizgiler ekrana ilk girdiğinde üzerlerinden dal geçer (components/DalliCizgi) */}
-                  <DalliCizgi yon="sol" cizgi={theme.border} renk={theme.accent} zemin={theme.background} />
-                  <span style={{ fontSize: "11px", color: theme.textSecondary, opacity: 0.6 }}>{sayfa.sayfa}</span>
-                  <DalliCizgi yon="sag" cizgi={theme.border} renk={theme.accent} zemin={theme.background} />
+                  <DalliCizgi yon="sol" cizgi={theme.border} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
+                  <span style={{ fontSize: `${Math.round(11 * sayfaNoOlcegi * 10) / 10}px`, color: theme.textSecondary, opacity: 0.6 }}>{sayfa.sayfa}</span>
+                  <DalliCizgi yon="sag" cizgi={theme.border} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
                 </div>
               )}
             </div>

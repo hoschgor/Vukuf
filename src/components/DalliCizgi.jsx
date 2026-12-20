@@ -100,7 +100,8 @@ function birak() {
   clearInterval(yedek)
 }
 
-export default function DalliCizgi({ yon = "sag", renk, zemin, cizgi, style }) {
+// olcek: sayfa numarası ölçeği (Ayarlar → Düğme boyutu → Sayfa numarası); dal da onunla büyür
+export default function DalliCizgi({ yon = "sag", renk, zemin, cizgi, style, olcek = 1 }) {
   const ref = useRef(null)
   const [animasyon] = useDalAnimasyonu()
   const dal = useMemo(() => (renk ? dalPaleti(renk, zemin).dal : null), [renk, zemin])
@@ -138,10 +139,10 @@ export default function DalliCizgi({ yon = "sag", renk, zemin, cizgi, style }) {
   const sol = zemin && /^#[0-9a-f]{6}$/i.test(zemin) ? `linear-gradient(${dis}, ${zemin} 0, ${zemin}00 38%), ` : ""
   return (
     <div ref={ref} style={{
-      flex: 1, height: "16px", position: "relative", overflow: "hidden",
+      flex: 1, height: `${Math.round(16 * olcek)}px`, position: "relative", overflow: "hidden",
       ...(dal ? {
         backgroundImage: sol + dalDeseni(dal, yon), backgroundRepeat: "no-repeat, repeat-x",
-        backgroundSize: sol ? "100% 100%, 52px 16px" : "52px 16px",
+        backgroundSize: sol ? `100% 100%, ${52 * olcek}px ${16 * olcek}px` : `${52 * olcek}px ${16 * olcek}px`,
         // Desen rakamın yanından başlar (iç uç)
         backgroundPosition: sol ? `0 0, ${yon === "sol" ? "right" : "left"} center` : `${yon === "sol" ? "right" : "left"} center`,
       } : { height: "1px", background: cizgi }),

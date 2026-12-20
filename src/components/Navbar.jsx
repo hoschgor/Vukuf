@@ -111,7 +111,7 @@ export default function Navbar() {
   // Düğme boyutu (17 Kasım 2026): üst çubuk düğmeleri yüzen düğmelerle birlikte büyür; çubuğun
   // yüksekliği (42 px) bozulmasın diye en çok %130
   const dO = Math.min(1.3, useHapOlcegi())
-  const hapAyar = useOlcekAyari("hap"), barAyar = useOlcekAyari("bar")
+  const hapAyar = useOlcekAyari("hap"), barAyar = useOlcekAyari("bar"), sayfaNoAyar = useOlcekAyari("sayfaNo")
   const [menuAcik, setMenuAcik] = useState(false)
   const [ayarlarAcik, setAyarlarAcik] = useState(false)
   // YARDIM (8 Ekim 2026) — ayarların yanındaki (?) düğmesi; kullanım rehberi (YardimPaneli.jsx)
@@ -668,7 +668,7 @@ export default function Navbar() {
           {/* ── DÜĞME BOYUTU — 17 Kasım 2026 (data/arayuzOlcegi.js) ───── */}
           <Katlanir
             theme={theme} ikon={Maximize2} baslik="Düğme boyutu"
-            ozet={`Yüzen ${hapAyar.oto ? "otomatik" : `%${Math.round(hapAyar.deger * 100)}`} · Bar ${barAyar.oto ? "otomatik" : `%${Math.round(barAyar.deger * 100)}`}`}
+            ozet={`Yüzen ${hapAyar.oto ? "otomatik" : `%${Math.round(hapAyar.deger * 100)}`} · Bar ${barAyar.oto ? "otomatik" : `%${Math.round(barAyar.deger * 100)}`} · Sayfa no %${Math.round(sayfaNoAyar.deger * 100)}`}
             {...kapak("dugmeBoyutu")}
           >
             <DugmeBoyutuAyari theme={theme} />

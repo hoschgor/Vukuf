@@ -1,6 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
 import DalliCizgi from "./DalliCizgi"
+import { useSayfaNoOlcegi } from "../data/arayuzOlcegi"
 import MushafKelime from "./MushafKelime"
 import AyetRozeti from "./AyetRozeti"
 import KitapAyraci from "./KitapAyraci"
@@ -121,6 +122,7 @@ function MushafSayfa({
   // DONME_SAYAC.sayfa++   // ⏸ dönme teşhisi (yorumda)
 
   const fontSize = isMobile ? yaziBoyutu : yaziBoyutu + 2
+  const sayfaNoOlcegi = useSayfaNoOlcegi()
   const lineHeight = satirAraligi || (isMobile ? 2.2 : 2.0) // Azaltıldı
   const kelimeAlt = mealAltinda.includes("k")
   const ayetAlt = mealAltinda.includes("a")
@@ -325,10 +327,10 @@ function MushafSayfa({
         marginBottom: isMobile ? 1 : 2,
         paddingTop: isMobile ? 1 : 2,
       }}>
-        <DalliCizgi yon="sol" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} />
+        <DalliCizgi yon="sol" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
         <span style={{
           fontFamily: "'Scheherazade New', serif",
-          fontSize: isMobile ? "8px" : "10px", // Azaltıldı
+          fontSize: `${Math.round((isMobile ? 8 : 10) * sayfaNoOlcegi * 10) / 10}px`,   // Ayarlar → Düğme boyutu → Sayfa numarası
           color: theme.accent,
           opacity: 0.4,
           padding: "0 6px",
@@ -336,7 +338,7 @@ function MushafSayfa({
         }}>
           {sayfaNo}
         </span>
-        <DalliCizgi yon="sag" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} />
+        <DalliCizgi yon="sag" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
       </div>}
 
       {/* CÜZ / HİZB işareti — sayfa yeni bir cüz/hizb başlatıyorsa ortalı Arapça başlık.

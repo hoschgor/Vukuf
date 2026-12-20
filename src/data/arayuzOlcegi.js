@@ -16,6 +16,8 @@
    • ALT BİLGİ ÖLÇEĞİ ("vukuf-alt-bilgi-olcegi", 20 Aralık 2026) — menü düzenindeki alt bilgi
      şeridi. Arayüz büyütülünce şerit de aynı oranda büyüyor, ayrı ayarlanamıyordu; kayıt
      yoksa bar ölçeğini izler, kaydedilince kendi değeri geçerli.
+   • SAYFA NUMARASI ÖLÇEĞİ ("vukuf-sayfa-no-olcegi", 21 Aralık 2026) — okuma ekranlarında sayfa
+     sonundaki numara ve yanındaki dal (%80–%250, otomatik %100).
    OTOMATİK: değer kaydedilmemişse geniş ekranda (fare ile kullanılan, ≥ 900 px — web
    sürümü) daha büyük, telefonda/tablette 1. Bir kez seçilince seçilen değer geçerli;
    "Otomatik" düğmesi kaydı siler.
@@ -28,10 +30,12 @@ export const OLCEK_EN_COK = 1.6
 const HAP_ANAHTAR = "vukuf-hap-olcegi"
 const BAR_ANAHTAR = "vukuf-bar-ui-olcegi"
 const BILGI_ANAHTAR = "vukuf-alt-bilgi-olcegi"
+const SAYFA_NO_ANAHTAR = "vukuf-sayfa-no-olcegi"
+export const SAYFA_NO_EN_COK = 2.5
 const GOC_ANAHTAR = "vukuf-olcek-goc-1"
 const OTO = { hap: 1.3, bar: 1.2 }          // geniş ekranda otomatik değer
 
-const sinirla = (v) => Math.min(OLCEK_EN_COK, Math.max(OLCEK_EN_AZ, Math.round(v * 100) / 100))
+const sinirla = (v, tur) => Math.min(tur === "sayfaNo" ? SAYFA_NO_EN_COK : OLCEK_EN_COK, Math.max(OLCEK_EN_AZ, Math.round(v * 100) / 100))
 
 let genisMq = null
 export function genisEkran() {
@@ -49,7 +53,7 @@ try {
   }
 } catch { /* yoksay */ }
 
-const ANAHTAR = { hap: HAP_ANAHTAR, bar: BAR_ANAHTAR, bilgi: BILGI_ANAHTAR }
+const ANAHTAR = { hap: HAP_ANAHTAR, bar: BAR_ANAHTAR, bilgi: BILGI_ANAHTAR, sayfaNo: SAYFA_NO_ANAHTAR }
 const dinleyiciler = new Set()
 let surum = 0
 function bildir() { surum++; for (const f of dinleyiciler) f() }
@@ -68,22 +72,23 @@ function abone(f) {
     }
   }
 }
-function depoDegisti(e) { if (!e.key || e.key === HAP_ANAHTAR || e.key === BAR_ANAHTAR || e.key === BILGI_ANAHTAR) bildir() }
+function depoDegisti(e) { if (!e.key || Object.values(ANAHTAR).includes(e.key)) bildir() }
 
 /** { deger, oto } — oto: kayıt yok, otomatik değer kullanılıyor */
 export function olcekAyari(tur) {
   let kayit = null
   try { kayit = localStorage.getItem(ANAHTAR[tur]) } catch { kayit = null }
   const v = parseFloat(kayit)
-  if (kayit != null && isFinite(v)) return { deger: sinirla(v), oto: false }
+  if (kayit != null && isFinite(v)) return { deger: sinirla(v, tur), oto: false }
   if (tur === "bilgi") return { deger: olcekAyari("bar").deger, oto: true }   // kayıt yoksa arayüzü izler
+  if (tur === "sayfaNo") return { deger: 1, oto: true }
   return { deger: genisEkran() ? OTO[tur] : 1, oto: true }
 }
 /** v: sayı → kaydet · null → otomatiğe dön */
 export function olcekYaz(tur, v) {
   try {
     if (v == null) localStorage.removeItem(ANAHTAR[tur])
-    else localStorage.setItem(ANAHTAR[tur], String(sinirla(v)))
+    else localStorage.setItem(ANAHTAR[tur], String(sinirla(v, tur)))
   } catch { /* yoksay */ }
   bildir()
 }
@@ -95,6 +100,7 @@ export function useOlcek(tur) {
   return olcekAyari(tur).deger
 }
 export const useHapOlcegi = () => useOlcek("hap")
+export const useSayfaNoOlcegi = () => useOlcek("sayfaNo")
 /** Okuma ekranları için [ölçek, setÖlçek] — eski useState imzasıyla aynı */
 export function useBarOlcegi() {
   const v = useOlcek("bar")

@@ -74,6 +74,22 @@
   font-weight: normal;
   font-style: normal;
   font-display: swap;
+  /* 21 Aralık 2026 — font, desteklemediği 141 karakteri (؟ ؛ Farsça/Urduca harfler, Farsça rakamlar,
+     ٪ ٫ ٬ ٭ …) boş bırakmak yerine noktalı daire yer tutucusuna bağlamış; tarayıcı bu yüzden yedek
+     fonta geçmiyor, ؟ yerine daire çıkıyordu. Bu karakterler aralık dışı bırakıldı; aynı aile adıyla
+     aşağıda Vukuf (Klasik) fontundan verilir — me_quran'dan köşeli duruyordu, Klasik daha yakın
+     (141 karakterin 140'ı Vukuf'ta var). Birleşen işaretler (0610–061A vb.) bilerek aralıkta: işaret
+     ayrı fonttan gelirse harfin üstüne oturmuyor (onlar başka yerde ele alınıyor). */
+  unicode-range: U+0000-0600, U+060C, U+0610-061A, U+0621-063A, U+0640-0669, U+066E, U+0670-0671, U+067E, U+0686, U+0698, U+06A9, U+06AD, U+06AF, U+06CC, U+06D6-06ED, U+0700-10FFFF;
+}
+/* KFGQPC'nin desteklemediği karakterler (yukarıdaki not) Vukuf (Klasik) fontundan */
+@font-face {
+  font-family: 'KFGQPC Uthmanic';
+  src: url('/fonts/Vukuf.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0601-060B, U+060D-060F, U+061B-0620, U+063B-063F, U+066A-066D, U+066F, U+0672-067D, U+067F-0685, U+0687-0697, U+0699-06A8, U+06AA-06AC, U+06AE, U+06B0-06CB, U+06CD-06D5, U+06EE-06FF;
 }
 /*  Vakıf Fontları */
 @font-face {

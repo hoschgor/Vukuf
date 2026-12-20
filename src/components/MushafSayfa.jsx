@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import DalliCizgi from "./DalliCizgi"
 import MushafKelime from "./MushafKelime"
 import AyetRozeti from "./AyetRozeti"
 import KitapAyraci from "./KitapAyraci"
@@ -324,7 +325,7 @@ function MushafSayfa({
         marginBottom: isMobile ? 1 : 2,
         paddingTop: isMobile ? 1 : 2,
       }}>
-        <div style={{ flex: 1, height: "1px", background: `linear-gradient(to right, transparent, ${theme.accent}40, transparent)` }} />
+        <DalliCizgi yon="sol" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} />
         <span style={{
           fontFamily: "'Scheherazade New', serif",
           fontSize: isMobile ? "8px" : "10px", // Azaltıldı
@@ -335,7 +336,7 @@ function MushafSayfa({
         }}>
           {sayfaNo}
         </span>
-        <div style={{ flex: 1, height: "1px", background: `linear-gradient(to right, transparent, ${theme.accent}40, transparent)` }} />
+        <DalliCizgi yon="sag" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} />
       </div>}
 
       {/* CÜZ / HİZB işareti — sayfa yeni bir cüz/hizb başlatıyorsa ortalı Arapça başlık.

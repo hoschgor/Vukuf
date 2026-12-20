@@ -2,6 +2,7 @@
    وَبِهِ نَسْتَعِينُ * */
 import { createContext, useContext, useEffect, useRef, useState } from "react"
 import { themes, defaultTheme, defaultCustomTheme, ESKI_TEMALAR } from "./styles/themes"
+import { rastgeleTema, RASTGELE_AD } from "./styles/rastgeleTema"
 
 const AppContext = createContext()
 
@@ -80,8 +81,27 @@ function ozelleriOku() {
   return [{ ...ilk, id: "custom", name: "Özel" }]
 }
 
+/* RASTGELE (20 Aralık 2026): "rastgele" kimlikli tema — her seçilişte yeni, okunur renkler
+   (styles/rastgeleTema.js). Son üretilen cihazda saklanır, yeniden açılışta aynı renkler gelir. */
+export const RASTGELE = "rastgele"
+const RASTGELE_ANAHTAR = "vukuf-rastgele-tema"
+let rastgeleRef = { current: null }
+
+/* ÖZEL TEMA SEÇİLİ HAZIR TEMAYI İZLER (20 Aralık 2026): 1. özel tema ("custom") kullanıcı
+   kaydetmedikçe (oto) seçili hazır temanın kopyasıdır; düzenleme hazır setin üzerinden başlar.
+   Kaydedilince (oto: false) kullanıcınındır, artık değişmez. Eski kayıtlarda oto alanı yok:
+   renkleri türetildiği hazır temayla ya da ilk varsayılanla aynıysa oto sayılır. */
+const RENK_ALANLARI = ["background", "surface", "text", "textSecondary", "accent", "border"]
+function ozelOtoMu(t) {
+  if (!t) return true
+  if (typeof t.oto === "boolean") return t.oto
+  const ayni = (b) => b && RENK_ALANLARI.every(k => (t[k] || "").toLowerCase() === (b[k] || "").toLowerCase())
+  return ayni(defaultCustomTheme) || ayni(t.taban && themes[t.taban])
+}
+
 let ozelListeRef = { current: [] }   // temaVarMi/temaNesnesi için en güncel liste (aşağıda bağlanır)
 function temaVarMi(id) {
+  if (id === RASTGELE) return !!rastgeleRef.current
   if (ozelMi(id)) return ozelListeRef.current.some(t => t.id === id)
   return Object.prototype.hasOwnProperty.call(themes, id)
 }
@@ -98,8 +118,11 @@ export function AppProvider({ children }) {
   // çağrılınca state henüz güncellenmemiş olur; ref olur).
   const ozelRef = useRef(ozelTemalar)
   ozelListeRef = ozelRef
+  const [rastgele, setRastgele] = useState(() => { try { const t = JSON.parse(oku(RASTGELE_ANAHTAR) || "null"); return t ? { ...t, name: RASTGELE_AD } : null } catch { return null } })
+  const rRef = useRef(rastgele); rRef.current = rastgele
+  rastgeleRef = rRef
 
-  const temaNesnesi = (id) => (ozelMi(id) ? ozelRef.current.find(t => t.id === id) : themes[id])
+  const temaNesnesi = (id) => (id === RASTGELE ? rRef.current : ozelMi(id) ? ozelRef.current.find(t => t.id === id) : themes[id])
 
   // Kayıtlı tema (eski anahtar, aynen). Geçersizse varsayılan.
   // (lazy state: localStorage her çizimde değil, yalnız ilk açılışta okunur)
@@ -145,7 +168,7 @@ export function AppProvider({ children }) {
   // ÖNİZLEME (20 Aralık 2026): özel tema düzenlenirken taslak renkler kaydedilmeden bütün
   // uygulamaya uygulanır; panel kapanınca (null) kayıtlı tema geri gelir.
   const [onizleme, setOnizleme] = useState(null)
-  const theme = onizleme || (ozelMi(currentTheme)
+  const theme = onizleme || (currentTheme === RASTGELE && rastgele ? rastgele : ozelMi(currentTheme)
     ? (ozelTemalar.find(t => t.id === currentTheme) || ozelTemalar[0] || defaultCustomTheme)
     : (themes[currentTheme] || themes[defaultTheme]))
   // Geriye dönük: tek "customTheme" bekleyenler için seçili özel tema (yoksa 1.)
@@ -169,6 +192,16 @@ export function AppProvider({ children }) {
   // doğrudan favoriyle başladığı için temaUygula hiç çağrılmayabiliyor; bu
   // olmasa `vukuf-tema` eski değerde kalırdı (yedekte yanlış tema görünürdü).
   useEffect(() => { yaz("vukuf-tema", currentTheme) }, [currentTheme])
+
+  // Hazır tema seçilince oto durumdaki 1. özel tema onun kopyası olur
+  useEffect(() => {
+    if (!themes[currentTheme]) return
+    const ilk = ozelRef.current.find(t => t.id === "custom")
+    if (ilk && !ozelOtoMu(ilk)) return
+    if (ilk && ilk.taban === currentTheme && ozelOtoMu(ilk) && RENK_ALANLARI.every(k => ilk[k] === themes[currentTheme][k])) return
+    const kopya = { ...themes[currentTheme], id: "custom", name: OZEL_ADLAR.custom, taban: currentTheme, aciklama: undefined, oto: true }
+    ozelleriYaz(ilk ? ozelRef.current.map(t => (t.id === "custom" ? kopya : t)) : [kopya, ...ozelRef.current])
+  }, [currentTheme]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Cihazın açık/koyu ayarını izle ─────────────────────────────────────────
   useEffect(() => {
@@ -232,7 +265,7 @@ export function AppProvider({ children }) {
   function ozelTemaKaydet(yeniTema, id) {
     const hedef = id || (ozelMi(currentTheme) ? currentTheme : (yeniTema && ozelMi(yeniTema.id) ? yeniTema.id : "custom"))
     const eski = ozelRef.current.find(t => t.id === hedef)
-    const kaydedilen = { ...(eski || {}), ...yeniTema, id: hedef, name: OZEL_ADLAR[hedef] }
+    const kaydedilen = { ...(eski || {}), ...yeniTema, id: hedef, name: OZEL_ADLAR[hedef], oto: false }
     const liste = eski
       ? ozelRef.current.map(t => (t.id === hedef ? kaydedilen : t))
       : [...ozelRef.current, kaydedilen]
@@ -240,17 +273,29 @@ export function AppProvider({ children }) {
     temaDegistir(hedef)
   }
 
-  /* "Yeni tema": şu an görünen temanın renkleriyle yeni bir özel tema (en çok 3) — seçilir.
-     Dönüş: yeni tema nesnesi (doluysa null). */
+  /* "Yeni tema": şu an görünen temanın renkleriyle yeni bir özel tema TASLAĞI (en çok 3).
+     Kaydedilmez ve seçilmez; düzenleme penceresinde ilk "Temayı kaydet"le eklenir (yeni: true).
+     Dönüş: taslak nesnesi (doluysa null). */
+  // 1. özel tema henüz oto ise (kullanıcı kaydetmemiş) yeni tema ONA yazılır — ilk eklenen
+  // "Özel 2" olmasın. Rastgele temadayken görünen rastgele renkler alınır.
   function ozelTemaEkle() {
-    const bos = OZEL_IDLER.find(i => !ozelRef.current.some(t => t.id === i))
+    const ilk = ozelRef.current.find(t => t.id === "custom")
+    const bos = !ilk || ozelOtoMu(ilk) ? "custom" : OZEL_IDLER.find(i => !ozelRef.current.some(t => t.id === i))
     if (!bos) return null
     const kaynak = theme
-    const taban = ozelMi(currentTheme) ? (kaynak.taban || null) : currentTheme
-    const yeni = { ...kaynak, id: bos, name: OZEL_ADLAR[bos], taban }
-    ozelleriYaz([...ozelRef.current, yeni])
-    temaDegistir(bos)
-    return yeni
+    const taban = currentTheme === RASTGELE ? (kaynak.taban || null) : ozelMi(currentTheme) ? (kaynak.taban || null) : currentTheme
+    return { ...kaynak, id: bos, name: OZEL_ADLAR[bos], taban, aciklama: undefined, oto: false, yeni: true }
+  }
+
+  /* Rastgele: her çağrıda yeni renkler; o anki tonda (Otomatik'te cihazın tonu) üretilir */
+  function rastgeleUret() {
+    const ton = tonModu === "oto" ? sistemTonu : tonModu
+    const t = { ...rastgeleTema(ton), id: RASTGELE }
+    rRef.current = t
+    setRastgele(t)
+    yaz(RASTGELE_ANAHTAR, JSON.stringify(t))
+    temaDegistir(RASTGELE)
+    return t
   }
 
   function ozelTemaSil(id) {
@@ -274,12 +319,12 @@ export function AppProvider({ children }) {
      renkleri + bu değişiklikle yeniden kurar ve seçer. */
   function temaRenkYaz(alan, deger) {
     if (ozelMi(currentTheme) && ozelRef.current.some(t => t.id === currentTheme)) {
-      const liste = ozelRef.current.map(t => (t.id === currentTheme ? { ...t, [alan]: deger } : t))
+      const liste = ozelRef.current.map(t => (t.id === currentTheme ? { ...t, [alan]: deger, oto: false } : t))
       ozelleriYaz(liste)
       return
     }
     const kaynak = themes[currentTheme] || theme
-    const ilk = { ...kaynak, [alan]: deger, id: "custom", name: OZEL_ADLAR.custom, taban: currentTheme, aciklama: undefined }
+    const ilk = { ...kaynak, [alan]: deger, id: "custom", name: OZEL_ADLAR.custom, taban: currentTheme === RASTGELE ? (kaynak.taban || null) : currentTheme, aciklama: undefined, oto: false }
     const liste = ozelRef.current.some(t => t.id === "custom")
       ? ozelRef.current.map(t => (t.id === "custom" ? ilk : t))
       : [ilk, ...ozelRef.current]
@@ -331,6 +376,9 @@ export function AppProvider({ children }) {
         temaRenkYaz,
         temaTabanRengi,
         temaOnizle: setOnizleme,
+        rastgeleTema: rastgele,
+        rastgeleUret,
+        ozelOtoMu,
         // Ton seçici
         tonModu,
         tonSec,

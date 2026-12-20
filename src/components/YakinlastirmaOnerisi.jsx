@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X, Type, Scaling } from "lucide-react"
+import SecimSusu from "./SecimSusu"
 import { useHapKonumu } from "./DonusDugmesi"
 
 const KAPALI_ANAHTAR = "vukuf-yakinlastirma-oneri"
@@ -132,7 +133,9 @@ function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
   const cip = (aktif) => ({
     display: "inline-flex", alignItems: "center", gap: px(5), padding: `${px(6)} ${px(11)}`, borderRadius: "999px", flexShrink: 0,
     fontSize: px(12.5), fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
-    border: `1.5px solid ${aktif ? ac : theme.border}`, background: aktif ? `${ac}22` : "transparent", color: aktif ? ac : theme.textSecondary,
+    // Seçilide dolgu ve renkli kenar yok; köşe filizi (SecimSusu) gösterir
+    border: `1.5px solid ${theme.border}`, background: "transparent", position: "relative", isolation: "isolate",
+    color: aktif ? ac : theme.textSecondary, fontWeight: aktif ? 600 : 400,
   })
 
   return createPortal(
@@ -164,8 +167,8 @@ function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
                 style={{
                   display: "inline-flex", alignItems: "center", gap: px(4), padding: `${px(5)} ${px(10)}`, borderRadius: "999px", border: "none",
                   fontSize: px(12.5), fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap", fontWeight: s ? 600 : 400,
-                  background: s ? ac : "transparent", color: s ? "#fff" : theme.textSecondary,
-                }}>{Ik && <Ik size={Math.round(13 * olcek)} />}{ad}</button>
+                  background: "transparent", color: s ? ac : theme.textSecondary, position: "relative", isolation: "isolate",
+                }}><SecimSusu sec={s} theme={theme} dal={false} />{Ik && <Ik size={Math.round(13 * olcek)} />}{ad}</button>
             )
           })}
         </div>
@@ -189,7 +192,7 @@ function Panel({ theme, yazi, arayuz, olcek = 1, altPay = 0, oneri, kapat }) {
           }} />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: px(8), flexWrap: "wrap" }}>
-        <button onClick={() => sec(oneri.oran)} style={cip(Math.abs(oran - oneri.oran) < 0.001)}>Önerilen %{Math.round(oneri.oran * 100)}</button>
+        <button onClick={() => sec(oneri.oran)} style={cip(Math.abs(oran - oneri.oran) < 0.001)}><SecimSusu sec={Math.abs(oran - oneri.oran) < 0.001} theme={theme} dal={false} />Önerilen %{Math.round(oneri.oran * 100)}</button>
         <button onClick={() => sec(1)} style={cip(false)}>Eski hâli</button>
         <span style={{ flex: 1 }} />
         {oneri.tur === "masaustu" && <span title="Tarayıcının yakınlaştırmasını %100'e döndürür" style={{ fontSize: px(11), color: theme.textSecondary, whiteSpace: "nowrap" }}>Ctrl + 0</span>}

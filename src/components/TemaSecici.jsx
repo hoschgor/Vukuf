@@ -2,7 +2,8 @@
    وَبِهِ نَسْتَعِينُ * */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
-import { Sun, Moon, Pencil, Plus, Trash2, X } from "lucide-react"
+import { Sun, Moon, Pencil, Plus, Trash2, X, Droplets } from "lucide-react"
+import { rastgeleTema } from "../styles/rastgeleTema"
 import { useApp, temaTonu, ozelMi, OZEL_EN_COK } from "../AppContext"
 import { themes } from "../styles/themes"
 import { mushafYukle, mushafHazirMi } from "../data/mushafVerisi"
@@ -523,13 +524,14 @@ const onizDinleyici = new Set()
 function onizYaz(v) { if (onizDurum === v) return; onizDurum = v; onizDinleyici.forEach(f => f()) }
 const onizAbone = (f) => { onizDinleyici.add(f); return () => onizDinleyici.delete(f) }
 function useGosterilenTema(theme) {
-  const { currentTheme, customTheme, ozelTemalar = [] } = useApp()
+  const { currentTheme, customTheme, ozelTemalar = [], rastgeleTema: rt, ozelOtoMu } = useApp()
   const onizId = useSyncExternalStore(onizAbone, () => onizDurum, () => onizDurum)
   const ozelBul = (id) => ozelTemalar.find(t => t.id === id)
   const gosterilen = onizId || currentTheme
-  const gt = ozelMi(gosterilen) ? (ozelBul(gosterilen) || customTheme) : (themes[gosterilen] || theme)
+  const gt = gosterilen === "rastgele" && rt ? rt : ozelMi(gosterilen) ? (ozelBul(gosterilen) || customTheme) : (themes[gosterilen] || theme)
   const gAd = ozelMi(gosterilen) ? (gt.name || "Özel") : gt.name
-  const gAciklama = ozelMi(gosterilen) ? "Kişisel renk ayarları" : (gt.aciklama || "")
+  const gAciklama = gosterilen === "rastgele" ? "Her dokunuşta yeni renkler · beğenirseniz + ile özel tema olarak kaydedilebilir"
+    : ozelMi(gosterilen) ? (ozelOtoMu && ozelOtoMu(gt) ? "Seçili temanın kopyası · düzenlenebilir" : "Kişisel renk ayarları") : (gt.aciklama || "")
   const bekleyenTon = onizId ? temaTonu(gt) : null
   return { gt, gAd, gAciklama, bekleyenTon }
 }
@@ -566,8 +568,10 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
   const {
     currentTheme, setCurrentTheme, customTheme,
     tonModu, tonSec, tonFavori, sistemTonu,
-    ozelTemalar = [], ozelTemaEkle, ozelTemaSil,
+    ozelTemalar = [], ozelTemaEkle, ozelTemaSil, rastgeleTema: rt, rastgeleUret, ozelOtoMu,
   } = useApp()
+  // Henüz rastgele üretilmediyse rozette gösterilecek örnek (her tonda bir kez)
+  const [ornekRastgele] = useState(() => ({ acik: rastgeleTema("acik"), koyu: rastgeleTema("koyu") }))
   const setOnizId = onizYaz
   const dar = duzen === "satir"
   const oto = tonModu === "oto"
@@ -585,10 +589,18 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
     // Özel: Otomatik'te yalnız kendi tonunun grubunda (iki kez görünmesin);
     // elle seçilmiş tonda her zaman sonda — oluşturma/düzenleme kapısı kaybolmasın.
     for (const ot of ozelTemalar) {
-      if (!oto || temaTonu(ot) === ton) liste.push({ id: ot.id, aciklama: "Kişisel renk ayarları", t: ot, ozel: true })
+      const otom = ozelOtoMu && ozelOtoMu(ot)
+      if (!oto || temaTonu(ot) === ton) liste.push({ id: ot.id, aciklama: otom ? "Seçili temanın kopyası" : "Kişisel renk ayarları", t: ot, ozel: true })
     }
-    // "Yeni tema" — elle seçilmiş tonda sonda; Otomatik'te yalnız şu anki tonun grubunda
-    if (ozelTemalar.length < OZEL_EN_COK && (!oto || ton === sistemTonu)) liste.push({ id: "__yeni", yeni: true })
+    // RASTGELE (20 Aralık 2026) — o anki tonda üretilir; Otomatik'te yalnız şu anki tonun grubunda
+    if (!oto || ton === sistemTonu) {
+      const t = rt && temaTonu(rt) === ton ? rt : ornekRastgele[ton]
+      liste.push({ id: "rastgele", aciklama: "Her dokunuşta yeni renkler", t, rastgele: true })
+    }
+    // "Yeni tema" — elle seçilmiş tonda sonda; Otomatik'te yalnız şu anki tonun grubunda.
+    // 1. özel tema henüz seçili temanın kopyasıysa yeni tema ona yazılır (liste dolu olsa da)
+    const ilkOto = ozelOtoMu && ozelOtoMu(ozelTemalar.find(t => t.id === "custom"))
+    if ((ozelTemalar.length < OZEL_EN_COK || ilkOto) && (!oto || ton === sistemTonu)) liste.push({ id: "__yeni", yeni: true })
     return liste
   }
 
@@ -605,6 +617,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
 
   function sec(id) {
     if (id === "__yeni") { yeniEkle(); return }
+    if (id === "rastgele") { rastgeleUret && rastgeleUret(); setOnizId(null); onSec && onSec(id, true); return }
     const uygulandi = !oto || temaTonu(themes[id]) === sistemTonu
     setCurrentTheme(id)
     setOnizId(uygulandi ? null : id)
@@ -656,7 +669,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
             <div className="vts-satirlar">
               {ogeler(ton).map(x => {
                 if (x.yeni) return (
-                  <button key="__yeni" onClick={yeniEkle} title="Görünen temanın renkleriyle yeni bir özel tema"
+                  <button key="__yeni" onClick={yeniEkle} title="Görünen temanın renkleriyle özel tema kur ve düzenle"
                     style={{
                       width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: "10px",
                       padding: "6px 8px", borderRadius: "8px", fontSize: "13px", fontFamily: "inherit",
@@ -711,6 +724,8 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                           <Pencil size={kalemBoyu || 12} />
                         </span>
                       </span>
+                    ) : x.rastgele ? (
+                      <Droplets size={(kalemBoyu || 12) + 1} color={secili ? theme.accent : theme.textSecondary} style={{ flexShrink: 0 }} />
                     ) : secili && <span style={{ fontSize: "10px", color: theme.accent }}>✓</span>}
                   </button>
                 )
@@ -724,7 +739,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
             }}>
               {ogeler(ton).map(x => {
                 if (x.yeni) return (
-                  <button key="__yeni" onClick={yeniEkle} title="Görünen temanın renkleriyle yeni bir özel tema"
+                  <button key="__yeni" onClick={yeniEkle} title="Görünen temanın renkleriyle özel tema kur ve düzenle"
                     style={{
                       display: "flex", flexDirection: "column", alignItems: "center", gap: "5px",
                       padding: "4px 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", minWidth: 0,
@@ -752,6 +767,16 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                     }}
                   >
                     <Rozet t={x.t} secili={secili} boyut={boyut} halkaRengi={theme.accent} />
+                    {x.rastgele && (
+                      <span aria-hidden="true" style={{
+                        position: "absolute", top: `${boyut - 12}px`, left: "50%", marginLeft: `${boyut / 2 - 12}px`,
+                        width: "20px", height: "20px", borderRadius: "50%", display: "flex",
+                        alignItems: "center", justifyContent: "center",
+                        background: theme.surface, border: `1px solid ${theme.border}`,
+                      }}>
+                        <Droplets size={11} color={theme.textSecondary} />
+                      </span>
+                    )}
                     {x.ozel && (
                       <span role="button" aria-label={`${ad} temasını düzenle`} title="Düzenle"
                         onClick={(e) => { e.stopPropagation(); duzenle(x.id) }}

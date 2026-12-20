@@ -47,9 +47,10 @@ import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import SecimSusu, { secimCerceve } from "../components/SecimSusu"
+import BolumOkuma from "../components/BolumOkuma"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
-import { Scaling } from "lucide-react"
+import { Scaling, GalleryHorizontal } from "lucide-react"
 import { ypDegisken } from "../components/yatayDuzen"
 import { useIzlemeAyar } from "../data/izlemeAyar"
 import { eslemeYukle, kelimeSesCal, kelimeSesDurdur } from "../data/kelimeSes"
@@ -359,6 +360,7 @@ const SADE_OGELERI = [
   { key: "paylas",      label: "Paylaş" },
   { key: "hifz",        label: "Hıfz Modu" },
   { key: "inceleme",    label: "İnceleme" },          // 19 Aralık 2026
+  { key: "bolum",       label: "Bölüm Modu" },        // 20 Aralık 2026
   { key: "sadeMod",     label: "Sade Mod Düğmesi" },   // 3 Kasım 2026
 ]
 
@@ -375,6 +377,7 @@ const SIRALANABILIR = [
   { key: "paylas",      label: "Paylaş",             Ikon: Share2,    taraf: "sol" },
   { key: "hifz",        label: "Hıfz Modu",          Ikon: Brain,     taraf: "sol" },
   { key: "inceleme",    label: "İnceleme",           Ikon: ScanSearch, taraf: "sol" },
+  { key: "bolum",       label: "Bölüm Modu",         Ikon: GalleryHorizontal, taraf: "sol" },
   { key: "yaziTipi",    label: "Yazı Tipi",          Ikon: Feather,   taraf: "sol" },
   { key: "otoOynat",    label: "Otomatik Kaydırma",  Ikon: Play,      taraf: "sol" },
   { key: "sadeMod",     label: "Sade Mod",           Ikon: Circle,    taraf: "sag" },
@@ -1487,6 +1490,7 @@ export default function KuranOkuma({ kitap }) {
   const [paylasGoster, setPaylasGoster] = useState(() => localStorage.getItem("vukuf-btn-paylas") !== "false") // âyet bağlantısı paylaşma (18 Ekim 2026)
   const [hifzGoster, setHifzGoster] = useState(() => localStorage.getItem("vukuf-btn-hifz") !== "false")
   const [incelemeGoster, setIncelemeGoster] = useState(() => localStorage.getItem("vukuf-btn-inceleme") !== "false")   // 19 Aralık 2026
+  const [bolumGoster, setBolumGoster] = useState(() => localStorage.getItem("vukuf-btn-bolum") !== "false")   // 20 Aralık 2026
   // Kelime penceresindeki ses düğmeleri (19 Aralık 2026) — { kelime, ayet }, varsayılan ikisi de açık
   const [kelimePencereSes, setKelimePencereSes] = useState(() => {
     try { const v = JSON.parse(localStorage.getItem("vukuf-kelime-pencere-ses") || "null"); return { kelime: v?.kelime !== false, ayet: v?.ayet !== false } } catch { return { kelime: true, ayet: true } }
@@ -1719,7 +1723,8 @@ const maxWidth = useMemo(() =>
     localStorage.setItem("vukuf-btn-paylas",   String(paylasGoster))
     localStorage.setItem("vukuf-btn-hifz",     String(hifzGoster))
     localStorage.setItem("vukuf-btn-inceleme", String(incelemeGoster))
-  }, [sureGoster, sureBilgisiGoster, cuzBilgisiGoster, hizbBilgisiGoster, sayfaBilgisiGoster, sureMenuGoster, kayitGoster, sayfaGitGoster, sadeModGoster, temaGoster, yaziTipiGoster, otoOynatGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, incelemeGoster])
+    localStorage.setItem("vukuf-btn-bolum", String(bolumGoster))
+  }, [sureGoster, sureBilgisiGoster, cuzBilgisiGoster, hizbBilgisiGoster, sayfaBilgisiGoster, sureMenuGoster, kayitGoster, sayfaGitGoster, sadeModGoster, temaGoster, yaziTipiGoster, otoOynatGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, incelemeGoster, bolumGoster])
   useEffect(() => { try { localStorage.setItem("vukuf-kuran-sade-gizli", JSON.stringify(sadeGizli)) } catch {} }, [sadeGizli])
 
 
@@ -1927,6 +1932,7 @@ const gorunurOgeSayisi = useMemo(() => {
   if (paylasGoster && sadeGorunur("paylas")) n++
   if (hifzGoster && sadeGorunur("hifz")) n++
   if (incelemeGoster && sadeGorunur("inceleme")) n++
+  if (bolumGoster && sadeGorunur("bolum")) n++
   if (yaziTipiGoster && sadeGorunur("yaziTipi")) n++
   if (otoOynatGoster && sadeGorunur("otoOynat")) n++
   if (sadeModGoster) n++
@@ -1935,7 +1941,7 @@ const gorunurOgeSayisi = useMemo(() => {
   if (sureBilgisiGoster && sadeGorunur("sureBilgisi")) n++
   if ((cuzBilgisiGoster && sadeGorunur("cuzBilgisi")) || (hizbBilgisiGoster && sadeGorunur("hizbBilgisi"))) n++
   return n
-}, [sureMenuGoster, kayitGoster, sayfaGitGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, incelemeGoster, yaziTipiGoster, otoOynatGoster,
+}, [sureMenuGoster, kayitGoster, sayfaGitGoster, tekrarBtnGoster, bilgiGoster, gorselGoster, paylasGoster, hifzGoster, incelemeGoster, bolumGoster, yaziTipiGoster, otoOynatGoster,
     sadeModGoster, temaGoster, sureGoster, sureBilgisiGoster, cuzBilgisiGoster, hizbBilgisiGoster,
     sadeMode, sadeGizli])
 const wrapAktif = isMobile && barUiOlcegi > 0.9 && gorunurOgeSayisi >= 5
@@ -2775,6 +2781,41 @@ const hizbSayfalari = (cuzNo) => {
      sayfa = mevcutSayfa → sureGit, sayfaya git, fihrist, kayıtlar onu zaten ayarlıyor,
      kitap modunda da kendiliğinden doğru sayfayı açar. */
   const [kitapModu, setKitapModu] = useKitapModu(KITAP_MODU_KURAN)
+  /* BÖLÜM MODU (20 Aralık 2026) — her ekranda bir âyet + meali; açılınca mevcut sayfanın ilk
+     âyetinden başlar, çıkınca son okunan âyete gidilir. */
+  const [bolumModu, setBolumModu] = useState(false)
+  const [bolumBas, setBolumBas] = useState(null)
+  const [bolumSatirEn, setBolumSatirEn] = useState(null)
+  // Başlangıç: kaydırmalı okumada ekranın üstünde görünen âyet; kitap modunda (ya da
+  // bulunamazsa) bulunulan sayfanın ilk âyeti.
+  const bolumAc = () => {
+    let bas = null
+    if (!kitapModu) {
+      try { const u = ustSatirYakalaRef.current && ustSatirYakalaRef.current(); if (u && u.sure) bas = { sure: Number(u.sure), ayet: Number(u.ayet) } } catch { /* yoksay */ }
+    }
+    if (!bas) {
+      const l = sayfaMap?.get?.(mevcutSayfa) || []
+      const k = l.find(e => e && e.tip === "kelime")
+      if (k) bas = { sure: k.sure?.id ?? k.sure, ayet: k.ayet?.no ?? k.ayet }
+    }
+    setBolumBas(bas || { sure: 1, ayet: 1 })
+    // Otomatik geçiş süresi için kaydırmalı okumadaki satır genişliği
+    try { const k = scrollRef.current && scrollRef.current.querySelector(".mushaf-kelime"); const d = k && k.closest("div"); setBolumSatirEn(d ? d.clientWidth : null) } catch { /* yoksay */ }
+    setAyarlarAcik(false); setAaAcik(false); setTemaAcik(false)
+    setBolumModu(true)
+  }
+  // Cüz / hizb, sayfa numarasından (alt şeritteki hesabın aynısı)
+  const cuzHizbBul = (sayfa) => {
+    if (!cuzListesi.length) return null
+    let i = 0
+    for (let k = 0; k < cuzListesi.length; k++) { if (cuzListesi[k].baslangic <= sayfa) i = k; else break }
+    const bas = cuzListesi[i].baslangic
+    const son = (cuzListesi[i + 1]?.baslangic ?? toplamSayfa + 1) - 1
+    const uzunluk = son - bas + 1
+    let hizb = 1
+    for (let k = 1; k < 4; k++) if (bas + Math.round((uzunluk * k) / 4) <= sayfa) hizb = k + 1
+    return { cuz: cuzListesi[i].no, hizb }
+  }
   const kitapModuRef = useRef(kitapModu)
   kitapModuRef.current = kitapModu
   const kitapCiftRef = useRef(false)
@@ -4590,6 +4631,19 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             </span>
             <IosSwitch acik={kitapModu} theme={theme} boyut={0.82} />
           </div>
+          <div onClick={bolumAc} role="button" style={{
+            display: "flex", alignItems: "center", gap: "9px", padding: "9px 10px", borderRadius: "9px", marginTop: "8px",
+            cursor: "pointer", color: theme.text, border: `1px solid ${theme.border}`,
+          }}>
+            <GalleryHorizontal size={16} color={theme.accent} style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: `${ayarYazi}px`, fontWeight: 600 }}>Bölüm modu</span>
+              <span style={{ display: "block", fontSize: `${ayarAlt}px`, color: theme.textSecondary, lineHeight: 1.35 }}>
+                Her ekranda bir âyet ve meali. Âyet bitince sayfayı çevirebilir ya da otomatik geçişi açabilirsiniz; uzun âyetler vakıf yerlerinden bölünür.
+              </span>
+            </span>
+            <ChevronRight size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
+          </div>
         </AyarCekmecesi>
 
         {/* MEAL — kelime ve âyet meali ayrı ayrı */}
@@ -4781,6 +4835,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             <AyarToggle etiket="Paylaş" aktif={paylasGoster} onToggle={() => setPaylasGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Hıfz Modu" aktif={hifzGoster} onToggle={() => setHifzGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="İnceleme" aktif={incelemeGoster} onToggle={() => setIncelemeGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
+            <AyarToggle etiket="Bölüm Modu" aktif={bolumGoster} onToggle={() => setBolumGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Yazı Tipi"         aktif={yaziTipiGoster} onToggle={() => setYaziTipiGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Otomatik Oynatma"  aktif={otoOynatGoster} onToggle={() => setOtoOynatGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Sade Mod"      aktif={sadeModGoster}  onToggle={() => setSadeModGoster(v => !v)}  {...{theme, isMobile, barUiOlcegi}} />
@@ -4843,6 +4898,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       case "paylas":      return paylasGoster && sadeGorunur("paylas")
       case "hifz":        return hifzGoster && sadeGorunur("hifz")
       case "inceleme":    return incelemeGoster && sadeGorunur("inceleme")
+      case "bolum":       return bolumGoster && sadeGorunur("bolum")
       case "yaziTipi":    return yaziTipiGoster && sadeGorunur("yaziTipi")
       case "otoOynat":    return otoOynatGoster && sadeGorunur("otoOynat")
       case "sadeMod":     return !!sadeModGoster
@@ -5030,6 +5086,14 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </button>
       )}
 
+      {/* BÖLÜM MODU (20 Aralık 2026) — ekrandaki âyetten âyet âyet okumaya geçer */}
+      {bolumGoster && sadeGorunur("bolum") && (
+        <button onClick={bolumAc} style={{ ...barButonStil(bolumModu), flexShrink: 0, ...barOge("bolum") }}
+          title="Bölüm modu — âyet âyet okuma">
+          <GalleryHorizontal size={Math.round((isMobile ? 18 : 21) * barOlcegi)} />
+        </button>
+      )}
+
     {yaziTipiGoster && sadeGorunur("yaziTipi") && (
       <button onClick={() => togglePanel(setAaAcik, !aaAcik)} style={{ ...barButonStil(aaAcik), ...barOge("yaziTipi") }}
           title="Yazı Tercihleri">
@@ -5214,6 +5278,20 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       {TemaPanel}
       
       {AyarlarPanel}
+      {bolumModu && bolumBas && mushafData.length > 0 && (
+        <BolumOkuma theme={theme} mushafData={mushafData} baslangic={bolumBas}
+          arapcaFont={aktifArapcaFont.style} yaziBoyutu={yaziBoyutu} satirAraligi={satirAraligi}
+          hiz={kaydirmaHizi} setHiz={setKaydirmaHizi} cuzHizbBul={cuzHizbBul} toplamSayfa={toplamSayfa}
+          mushafSatirEn={bolumSatirEn} isMobile={isMobile}
+          bilgi={{
+            // Başlangıç değerleri; bölüm modunda kendi ayarıyla değiştirilebilir
+            sayfa: sayfaBilgisiGoster, sayfaTam: sayfaGosterim === "tam", okumaSn: bugunSure,
+            sure: sureGoster && sadeGorunur("okumaZamani"),
+            cuz: cuzBilgisiGoster && sadeGorunur("cuzBilgisi"), hizb: hizbBilgisiGoster && sadeGorunur("hizbBilgisi"),
+          }}
+          okumaSuresiYazi={dakikaFormatla}
+          onKapat={(sr, ay) => { setBolumModu(false); sureGit(sr, ay) }} />
+      )}
       {OzelTemaPanel}
       {SayfaGitPopup}
 

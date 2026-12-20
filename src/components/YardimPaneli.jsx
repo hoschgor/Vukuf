@@ -32,7 +32,7 @@ import {
   MessageSquareText, Brain, ImagePlay, MonitorPlay, List, Eye, Highlighter, Type, Shuffle,
   History, HardDrive, Smartphone, Hash, ChevronDown, X, MousePointerClick, Library, Star,
   RotateCcw, Info, LayoutGrid, BookA, SlidersHorizontal, Share2, Timer, Compass,
-  ScanSearch,
+  ScanSearch, GalleryHorizontal,
 } from "lucide-react"
 import AltSayfa from "./AltSayfa"
 import { Secim } from "./AyarOgeleri"
@@ -327,6 +327,25 @@ const KONULAR = [
       "Sûre menüsü, sayfaya gitme ve kayıtlar bu modda da çalışır. Okuma sürerken okunan âyet sonraki sayfaya geçince sayfa kendiliğinden çevrilir; elle sayfa çevrildiyse bir süre beklenir. Sürekli odak (gözlük) açıkken, içi kaydırılan bir sayfada okunan âyet aşağıda kalırsa tamamı görünecek kadar kaydırılır; ekrana sığmayan uzun âyetin başı üste getirilir. Kitap modu kapatılınca kaydırmalı okumaya aynı sayfadan devam edilir.",
     ],
     anahtar: "kitap modu sayfa sayfa çevir mushaf çerçeve süs iki sayfa yan yana tablet",
+  },
+  {
+    bolum: "kuran", ikon: GalleryHorizontal, baslik: "Bölüm modu (âyet âyet)",
+    ozet: "Her ekranda bir âyet ve meali; sayfayı okuyan çevirir.",
+    nerede: "Kur'ân-ı Kerîm → alt bardaki bölüm modu düğmesi ya da Ayarlar → Okuma Düzeni → Bölüm modu",
+    metin: [
+      "Bölüm modu, kaydırmalı okumada ekranın üstünde görünen âyetten açılır (kitap modunda bulunulan sayfanın ilk âyetinden). Her ekranda bir âyetin Arapçası, altında da kendi içinde kaydırılabilen bir kutuda meali yer alır. Sûre başında sûrenin adı ve besmele de gösterilir.",
+      "Yazı mushaftakiyle aynı çizilir: kasr, medd ve nûn etiketleri, vakıf işaretleri ve âyet rozeti mushaftakinin aynısıdır. Üstte sûre ve âyet numarasının altında sayfa, cüz, hizb ve bugünkü okuma süresi, Kur'ân ekranındaki bilgi tercihlerinize göre yazar.",
+      "Ekrana sığmayan uzun âyetler vakıf işaretlerinden (ط ج ز ص م ق قف ∴ س) bölünür; lâ (لا) işaretinde durulmadığı için oradan bölünmez. Her parça ayrı bir sayfadır ve üstte \"2:282 · 1/3\" gibi yazar; âyetin meali her parçanın altında tam olarak durur. Vakıf yeri yetmezse kelime sonundan bölünür.",
+      "Sayfa; ayarlarda seçilen yönde parmakla çekerek, ekranın kenarlarına dokunarak, alttaki oklarla ya da klavyeyle (← → ↑ ↓, boşluk) çevrilebilir. Yön olarak mushaf gibi (sağa çekince sonraki), kitap gibi (sola çekince sonraki) ya da alt alta (yukarı çekince sonraki) seçilebilir.",
+      "Ortadaki ▶ düğmesi otomatik geçişi açar. Bekleme süresi otomatik kaydırmayla denktir: parçanın mushafta kaç satır tuttuğu hesaplanır ve otomatik kaydırma hızınızda o kadar satırın geçtiği süre beklenir. Kısa âyette kısa, uzun âyette uzun bekler; her sayfaya ayrıca bir odaklanma payı eklenir (varsayılan 2,5 sn, ayarlardan 1–8 sn) ve en kısa âyet bile en az 3,5 sn ekranda kalır. Hız iki yerde ortaktır; süre çarpanıyla tüm süreler uzatılıp kısaltılabilir. Üstteki ince çizgi kalan süreyi gösterir; ayarlar açıkken süre işlemez.",
+      "Üstte, ayarların yanındaki hız düğmesi otomatik kaydırmadaki hız menüsünü altta açar (kapalıysa otomatik geçişi de başlatır). Menü açıkken ilerleme çubuğu, ayarda kapalı olsa da görünür; hız her değiştirildiğinde o sayfanın süresi baştan sayılır, böylece hız görülerek ayarlanabilir. Düğme Okuma sekmesinden gizlenebilir.",
+      "Düğmeler (üstteki çıkış ve ayarlar ile alttakiler) isteğe bağlı olarak belirlenen süre sonra gizlenir; bilgi satırı yerinde kalır. Gizliyken de yerlerine dokununca çalışırlar; ekranın ortasına dokununca yeniden görünürler. Otomatik geçişteki ilerleme çubuğu da ayarlardan kapatılabilir.",
+      "Ayarların Bilgi sekmesinden sayfa, cüz, hizb ve okuma süresi ayrı ayrı açılıp kapatılabilir; sayfa, toplam sayfa sayısıyla (48 / 605) ya da yalnız sayfa numarasıyla (48) gösterilebilir. İlk değerler Kur'ân ekranındaki tercihlerden gelir.",
+      "Sayfa yana çevriliyorsa ekranı aşağı çekmek bölüm modundan çıkarır (alt alta çevirmede aşağı çekmek önceki sayfaya döner; çıkmak için çarpı düğmesi kullanılır).",
+      "Ayarların Arka plan sekmesinden tema rengi yerine tek bir resim seçilebilir: hazır resimler, desenler ya da izleme modundaki galeriden bir resim. \"Resim ekle\" ile eklenen resim galeriye de kaydedilir. Bölüm modunda slayt gösterisi yoktur. Resim seçiliyken karartma ve yazı rengi ayarlanabilir; resim saat şeridinin (çentik / dinamik ada) altına kadar uzanır.",
+      "Çıkıldığında Kur'ân son okunan âyetten açılır. Yazı tipi, yazı boyutu ve satır aralığı okuma ekranındaki ayarlardan alınır. Alt bardaki düğme Ayarlar → Öge Görüntüleme'den gizlenebilir.",
+    ],
+    anahtar: "bölüm modu âyet âyet tek tek meal vakıf parça otomatik geçiş süre kaydırma yönü",
   },
   {
     bolum: "kuran", ikon: Share2, baslik: "Âyet paylaşma",

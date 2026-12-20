@@ -169,8 +169,9 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
   const cip = (aktif) => ({
     padding: "6px 11px", borderRadius: "999px", fontSize: "12px", fontFamily: "inherit", cursor: "pointer",
-    border: `1px solid ${aktif ? `${ac}88` : theme.border}`, background: aktif ? `${ac}1c` : "transparent",
-    color: aktif ? ac : theme.textSecondary, whiteSpace: "nowrap",
+    // Seçilide dolgu ve renkli kenar yok; köşe filizi (SecimSusu) gösterir
+    border: `1px solid ${theme.border}`, background: "transparent", position: "relative", isolation: "isolate",
+    color: aktif ? ac : theme.textSecondary, fontWeight: aktif ? 600 : 400, whiteSpace: "nowrap",
   })
   const kutu = { border: `1px solid ${theme.border}`, borderRadius: "12px", background: theme.background, padding: "10px 12px" }
   const hucre = { padding: "7px 6px", textAlign: "center", fontVariantNumeric: "tabular-nums" }
@@ -204,7 +205,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
         {sekme === "kelime" && (<>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
-            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
+            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}><SecimSusu sec={bicim === b.id} theme={theme} dal={false} />{b.ad}</button>)}
           </div>
           <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 10px", lineHeight: 1.5 }}>
             {BICIMLER.find(b => b.id === bicim)?.aciklama}
@@ -283,7 +284,7 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
               <div style={{ fontSize: "12px", color: theme.textSecondary, margin: "0 2px 6px" }}>En çok geçtiği sûreler</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                 {kSonuc.sureler.slice(0, 8).map(x => (
-                  <span key={x.s} style={{ ...cip(x.s === d.sure[secili]), cursor: "default" }}>{x.ad} · {sayi(x.adet)}</span>
+                  <span key={x.s} style={{ ...cip(x.s === d.sure[secili]), cursor: "default" }}><SecimSusu sec={x.s === d.sure[secili]} theme={theme} dal={false} />{x.ad} · {sayi(x.adet)}</span>
                 ))}
               </div>
             </div>
@@ -293,12 +294,12 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
 
         {sekme === "olcu" && !kSonuc && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
-            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
+            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}><SecimSusu sec={bicim === b.id} theme={theme} dal={false} />{b.ad}</button>)}
           </div>
         )}
         {sekme === "olcu" && kSonuc && (<>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
-            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}>{b.ad}</button>)}
+            {BICIMLER.map(b => <button key={b.id} onClick={() => bicimSec(b.id)} style={cip(bicim === b.id)}><SecimSusu sec={bicim === b.id} theme={theme} dal={false} />{b.ad}</button>)}
           </div>
           <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 10px", lineHeight: 1.5 }}>
             İlk, önceki, sonraki ve son geçiş bu biçime göre bulunur ({sayi(kSonuc.toplam)} geçiş{bicim === "ozel" ? ` · aranan: ${kSonuc.hedef}` : ""}).
@@ -315,12 +316,12 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
           <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
             {(tumHarfler ? HARFLER : harfleri).map(h => (
               <button key={h} onClick={() => setHarf(h)} aria-pressed={harf === h}
-                style={{ ...cip(harf === h), fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "20px", padding: "0 12px", lineHeight: 1.5, minWidth: "40px" }}>{h}</button>
+                style={{ ...cip(harf === h), fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "20px", padding: "0 12px", lineHeight: 1.5, minWidth: "40px" }}><SecimSusu sec={harf === h} theme={theme} dal={false} />{h}</button>
             ))}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", margin: "0 2px 10px" }}>
-            <button onClick={() => setTumHarfler(!tumHarfler)} style={cip(tumHarfler)}>{tumHarfler ? "Kelimenin harfleri" : "Bütün harfler"}</button>
-            <button onClick={() => birlestirYaz(!birlestir)} style={cip(birlestir)} title="ؤ → و, ئ → ي, ى → ي">Hemzeli biçimler ana harfe katılsın</button>
+            <button onClick={() => setTumHarfler(!tumHarfler)} style={cip(tumHarfler)}><SecimSusu sec={tumHarfler} theme={theme} dal={false} />{tumHarfler ? "Kelimenin harfleri" : "Bütün harfler"}</button>
+            <button onClick={() => birlestirYaz(!birlestir)} style={cip(birlestir)} title="ؤ → و, ئ → ي, ى → ي"><SecimSusu sec={birlestir} theme={theme} dal={false} />Hemzeli biçimler ana harfe katılsın</button>
           </div>
 
           {hSonuc && (
@@ -419,11 +420,11 @@ function KelimeSeridi({ kelimeler, secili, onSec, theme, arapcaFont }) {
 
   const cipStil = (secik) => ({
     fontFamily: arapcaFont, fontSize: "22px", lineHeight: 1.6, padding: "0 10px", borderRadius: "10px", cursor: "pointer",
-    border: `1px solid ${secik ? ac : theme.border}`, background: secik ? `${ac}18` : "transparent",
+    border: `1px solid ${theme.border}`, background: "transparent", position: "relative", isolation: "isolate",
     color: secik ? ac : theme.text, flexShrink: 0, whiteSpace: "nowrap",
   })
   const cipler = kelimeler.map(k => (
-    <button key={k.i} onClick={() => onSec(k.i)} aria-pressed={k.i === secili} style={cipStil(k.i === secili)}>{k.metin}</button>
+    <button key={k.i} onClick={() => onSec(k.i)} aria-pressed={k.i === secili} style={cipStil(k.i === secili)}><SecimSusu sec={k.i === secili} theme={theme} dal={false} />{k.metin}</button>
   ))
   const okDugme = (Ikon, hedef, etiket) => (
     <button onClick={() => hedef && onSec(hedef.i)} disabled={!hedef} aria-label={etiket} title={etiket}
@@ -524,7 +525,7 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
   const sayi = (n) => (n ?? 0).toLocaleString("tr-TR")
   const cip = (aktif) => ({
     padding: "5px 10px", borderRadius: "999px", fontSize: "11.5px", fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
-    border: `1px solid ${aktif ? `${ac}88` : theme.border}`, background: aktif ? `${ac}1c` : "transparent", color: aktif ? ac : theme.textSecondary,
+    border: `1px solid ${theme.border}`, background: "transparent", position: "relative", isolation: "isolate", color: aktif ? ac : theme.textSecondary, fontWeight: aktif ? 600 : 400,
   })
   const girdi = { padding: "6px 8px", borderRadius: "8px", border: `1px solid ${theme.border}`, background: theme.background, color: theme.text, fontFamily: "inherit", fontSize: "13px" }
 
@@ -542,7 +543,7 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
           {UC_TURLERI.map(t => (
             <button key={t.id} style={cip(uc.tur === t.id)}
-              onClick={() => ayarla(t.id === "elle" && uc.tur !== "elle" ? { tur: "elle", ...elleVarsayilan } : { tur: t.id })}>{t.ad}</button>
+              onClick={() => ayarla(t.id === "elle" && uc.tur !== "elle" ? { tur: "elle", ...elleVarsayilan } : { tur: t.id })}><SecimSusu sec={uc.tur === t.id} theme={theme} dal={false} />{t.ad}</button>
           ))}
         </div>
         {uc.tur === "elle" && (
@@ -592,12 +593,12 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
           {KALIPLAR.map(k => (
             <button key={k.ad} style={cip(durum.A.tur === k.A && durum.B.tur === k.B)}
-              onClick={() => degis({ A: { tur: k.A }, B: { tur: k.B } })}>{k.ad}</button>
+              onClick={() => degis({ A: { tur: k.A }, B: { tur: k.B } })}><SecimSusu sec={durum.A.tur === k.A && durum.B.tur === k.B} theme={theme} dal={false} />{k.ad}</button>
           ))}
         </div>
         <span style={{ display: "inline-flex", gap: "4px" }} title="İlk, önceki, sonraki ve son geçişin arandığı yer">
-          <button onClick={() => degis({ kapsam: "kuran" })} style={cip(durum.kapsam !== "sure")}>Kur'ân</button>
-          <button onClick={() => degis({ kapsam: "sure" })} style={cip(durum.kapsam === "sure")}>Sûre</button>
+          <button onClick={() => degis({ kapsam: "kuran" })} style={cip(durum.kapsam !== "sure")}><SecimSusu sec={durum.kapsam !== "sure"} theme={theme} dal={false} />Kur'ân</button>
+          <button onClick={() => degis({ kapsam: "sure" })} style={cip(durum.kapsam === "sure")}><SecimSusu sec={durum.kapsam === "sure"} theme={theme} dal={false} />Sûre</button>
         </span>
       </div>
 
@@ -623,7 +624,7 @@ function OlcuBolumu({ d, secili, kendi, yerler, theme }) {
                     const sec = ucMu(h === "A" ? A : B, j)
                     return <button key={h} onClick={() => ucYap(h, j)} aria-pressed={sec} title={`${h} ucu yap`}
                       style={{ width: "30px", height: "28px", borderRadius: "8px", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: 600,
-                        border: `1px solid ${sec ? ac : theme.border}`, background: sec ? `${ac}24` : "transparent", color: sec ? ac : theme.textSecondary }}>{h}</button>
+                        border: `1px solid ${theme.border}`, background: "transparent", position: "relative", isolation: "isolate", color: sec ? ac : theme.textSecondary }}><SecimSusu sec={sec} theme={theme} dal={false} />{h}</button>
                   })}
                 </div>
               )
@@ -693,9 +694,9 @@ function OzelDuzenleyici({ theme, d, secili, kareler, seciliMi, onKare, form, on
                     style={{
                       width: "32px", height: "40px", borderRadius: "8px", cursor: "pointer", padding: 0,
                       fontFamily: "'Scheherazade New', 'Amiri', serif", fontSize: "21px", lineHeight: 1,
-                      border: sec ? `1px solid ${ac}` : `1px dashed ${theme.border}`,
-                      background: sec ? `${ac}24` : "transparent", color: sec ? ac : theme.textSecondary,
-                    }}>{kr.h}</button>
+                      border: sec ? `1px solid ${theme.border}` : `1px dashed ${theme.border}`,
+                      background: "transparent", position: "relative", isolation: "isolate", color: sec ? ac : theme.textSecondary,
+                    }}><SecimSusu sec={sec} theme={theme} dal={false} />{kr.h}</button>
                 )
               })}
             </div>
@@ -712,8 +713,8 @@ function OzelDuzenleyici({ theme, d, secili, kareler, seciliMi, onKare, form, on
         <button onClick={onSifirla} style={cip(false)}>Kelimeye dön</button>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
-        {OZEL_KIPLER.map(k => <button key={k.id} onClick={() => onKip(k.id)} style={cip(kip === k.id)}>{k.ad}</button>)}
-        <button onClick={() => onGenis(!genis)} style={cip(genis)} title="ى/ي, ة/ه, ؤ/و, ئ/ي aynı sayılır">Harf birliği</button>
+        {OZEL_KIPLER.map(k => <button key={k.id} onClick={() => onKip(k.id)} style={cip(kip === k.id)}><SecimSusu sec={kip === k.id} theme={theme} dal={false} />{k.ad}</button>)}
+        <button onClick={() => onGenis(!genis)} style={cip(genis)} title="ى/ي, ة/ه, ؤ/و, ئ/ي aynı sayılır"><SecimSusu sec={genis} theme={theme} dal={false} />Harf birliği</button>
       </div>
       <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.5, marginTop: "6px" }}>
         {kip === "akis" ? "Biçim iki kelimeye yayılsa da bulunur; eşleşme başladığı kelimede sayılır."
@@ -1066,11 +1067,11 @@ function VakifBolumu({ theme, d, secili, kapsam, onKapsam, kip, onKip, cip, arap
   return (
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
-        {VKAPSAM.map(([id, ad]) => <button key={id} onClick={() => onKapsam(id)} style={cip(kapsam === id)}>{ad}</button>)}
+        {VKAPSAM.map(([id, ad]) => <button key={id} onClick={() => onKapsam(id)} style={cip(kapsam === id)}><SecimSusu sec={kapsam === id} theme={theme} dal={false} />{ad}</button>)}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
-        <button onClick={() => onKip("isaret")} style={cip(kip === "isaret")}>İşaret sayısı</button>
-        <button onClick={() => onKip("ayet")} style={cip(kip === "ayet")}>İşaretli âyet sayısı</button>
+        <button onClick={() => onKip("isaret")} style={cip(kip === "isaret")}><SecimSusu sec={kip === "isaret"} theme={theme} dal={false} />İşaret sayısı</button>
+        <button onClick={() => onKip("ayet")} style={cip(kip === "ayet")}><SecimSusu sec={kip === "ayet"} theme={theme} dal={false} />İşaretli âyet sayısı</button>
       </div>
       <div style={{ fontSize: "11.5px", color: theme.textSecondary, margin: "0 2px 10px", lineHeight: 1.5 }}>
         {kip === "ayet" ? "İşareti taşıyan âyetler sayılır; bir âyette birden çok kez geçse de bir sayılır. Bir âyet hem içinde hem sonunda işaret taşıyabilir." : "Her işaret ayrı sayılır."}
@@ -1087,7 +1088,7 @@ function VakifBolumu({ theme, d, secili, kapsam, onKapsam, kip, onKip, cip, arap
         <div style={{ marginTop: "12px" }}>
           <div style={{ fontSize: "12px", color: theme.text, margin: "0 2px 6px" }}>{acikAd} — geçtiği yerler ({sayiTr(yerler.length)} kelime)</div>
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
-            {[["hepsi", "Tümü"], ["son", "Âyet sonunda"], ["ic", "Âyet içinde"]].map(([id, ad]) => <button key={id} onClick={() => setYer(id)} style={cip(yer === id)}>{ad}</button>)}
+            {[["hepsi", "Tümü"], ["son", "Âyet sonunda"], ["ic", "Âyet içinde"]].map(([id, ad]) => <button key={id} onClick={() => setYer(id)} style={cip(yer === id)}><SecimSusu sec={yer === id} theme={theme} dal={false} />{ad}</button>)}
           </div>
           <YerListesi theme={theme} d={d} yerler={yerler} secili={secili} arapcaFont={arapcaFont} onGit={onGit} onIncele={onIncele} />
         </div>

@@ -59,6 +59,7 @@ import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import SecimSusu, { secimCerceve } from "../components/SecimSusu"
+import DalliCizgi from "../components/DalliCizgi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { Scaling } from "lucide-react"
@@ -5734,9 +5735,10 @@ return (
               )}
               {index < kitapMetni.length - 1 && (
                 <div data-secim-disi="" style={{ display: "flex", alignItems: "center", gap: "12px", margin: "32px 0", userSelect: "none", WebkitUserSelect: "none" }}>
-                  <div style={{ flex: 1, height: "1px", background: theme.border }} />
+                  {/* Çizgiler ekrana ilk girdiğinde üzerlerinden dal geçer (components/DalliCizgi) */}
+                  <DalliCizgi yon="sol" cizgi={theme.border} renk={theme.accent} zemin={theme.background} />
                   <span style={{ fontSize: "11px", color: theme.textSecondary, opacity: 0.6 }}>{sayfa.sayfa}</span>
-                  <div style={{ flex: 1, height: "1px", background: theme.border }} />
+                  <DalliCizgi yon="sag" cizgi={theme.border} renk={theme.accent} zemin={theme.background} />
                 </div>
               )}
             </div>

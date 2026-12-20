@@ -18,6 +18,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import SecimSusu from "./SecimSusu"
 import { KitapSayfasi } from "./Katlanir"
 
 // sinif: dışarıdan sınıf (ör. yatay telefon düzeni için "yp-aa-ilk")
@@ -117,12 +118,12 @@ export function SekmeCubugu({ theme, sekmeler, secili, onSec, sinif, esnek = fal
           padding: kaydir ? "6px 10px" : "6px 2px", borderRadius: "8px", cursor: "pointer",
           fontSize: "10.5px", fontWeight: sec ? 600 : 400, fontFamily: "inherit",
           color: sec ? theme.accent : theme.textSecondary,
-          background: sec ? theme.surface : "transparent",
-          border: `1px solid ${sec ? `${theme.accent}55` : "transparent"}`,
-          boxShadow: sec ? "0 1px 3px rgba(0,0,0,0.14)" : "none",
+          // Seçili sekmede kart görünümü yok; köşe filizi (SecimSusu)
+          background: "transparent", border: "1px solid transparent", boxShadow: "none", position: "relative", isolation: "isolate",
           whiteSpace: "nowrap", ...(kaydir ? { scrollSnapAlign: "center" } : null),
         }}
       >
+        <SecimSusu sec={sec} theme={theme} dal={false} zemin={theme.background} />
         {Ikon && <Ikon size={15} />}
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{etiket}</span>
       </button>

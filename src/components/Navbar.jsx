@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import { RASTGELE_AD } from "../styles/rastgeleTema"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useTemaTaslagi, TaslakDugmeleri } from "./OzelTemaTaslak"
 import { useRef, useState, useEffect, lazy, Suspense } from "react"
@@ -315,7 +316,7 @@ export default function Navbar() {
   ]
 
   // Tema listesi artık TemaSecici.jsx'te (üç ekranda ortak). Burada yalnız özet.
-  const temaAdi = ozelMi(currentTheme) ? (customTheme?.name || "Özel") : (themes[currentTheme]?.name || "")
+  const temaAdi = currentTheme === "rastgele" ? RASTGELE_AD : ozelMi(currentTheme) ? (customTheme?.name || "Özel") : (themes[currentTheme]?.name || "")
   const temaOzeti = tonModu === "oto" ? `${temaAdi} · otomatik` : temaAdi
 
   // Düzenlenecek özel tema TemaSecici'den gelir (çoklu özel tema, 5 Kasım 2026)

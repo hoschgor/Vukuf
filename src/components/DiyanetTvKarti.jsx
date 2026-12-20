@@ -21,6 +21,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useCallback } from "react"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { Tv, Play, ExternalLink, RefreshCw, X, PictureInPicture2, Undo2 } from "lucide-react"
 import { Kart, useBolum } from "./EkstraKart"
 import { useDiyanetTv, pipDestekli, TV_KANALLARI } from "../data/diyanetTv"
@@ -53,9 +54,10 @@ export default function DiyanetTvKarti({ theme }) {
             <button key={x.id} role="tab" aria-selected={sec} onClick={() => tv.setKanal(x.id)}
               style={{
                 minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1px", padding: "6px 4px", borderRadius: "10px",
-                border: `1px solid ${sec ? `${ac}99` : theme.border}`, background: sec ? `${ac}1c` : "transparent",
-                color: sec ? ac : theme.text, fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
+                border: `1px solid ${theme.border}`, background: "transparent",
+                color: sec ? ac : theme.text, fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap", ...secimCerceve(theme, sec),
               }}>
+              <SecimSusu sec={sec} theme={theme} yaricap={10} dal={false} />
               <span style={{ maxWidth: "100%", fontSize: "12.5px", lineHeight: 1.25, textAlign: "center", whiteSpace: "normal", fontWeight: sec ? 600 : 500 }}>{x.ad}</span>
               <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", fontSize: "10px", color: theme.textSecondary }}>{x.alt}</span>
             </button>

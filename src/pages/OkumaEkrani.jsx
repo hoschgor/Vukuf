@@ -634,6 +634,8 @@ function MetinParcasiIc({
   // lügat sözlükten tahminle değil bu eşlemeden çalışır (yalnız eşlenmiş sözler renkli, anlam o
   // yere göre); altAnlamGoster: ilk anlam kelimenin altında yazar
   eslemeli = null, altAnlamGoster = false, anlamRenk,
+  // Eşleme verisi olmayan eserde alt anlam sözlükten (Risale'de Risale lügati, öbürlerinde genel lügat)
+  sozlukAnlam = false,
 }) {
   const [secimBaslangic, setSecimBaslangic] = useState(null)
   // VURGU ARTIK ZAMANLAYICIYLA DEĞİL, BALONCUĞUN ÖMRÜYLE YAŞIYOR.
@@ -860,8 +862,9 @@ function MetinParcasiIc({
             anlamGrupSon.add(j)
             ki = j
           }
-        } else if (altAnlamGoster && lugatAktif && genelMod && genelVerisi) {
-          // Risale dışı eser: eşleme verisi yok; lügatte bulunan kelimenin ilk anlamı altına yazılır
+        } else if (altAnlamGoster && sozlukAnlam && lugatAktif && (genelMod ? genelVerisi : lugatHazir)) {
+          // Eşleme verisi yok (Risale dışı eser ya da Muhtelif Eserler gibi eşlenmemiş Risale kitabı):
+          // lügatte bulunan kelimenin ilk anlamı altına yazılır
           for (let ki = 0; ki < kelimeler.length; ki++) {
             const t = kelimeler[ki]
             if (!t.trim() || t.includes("⟦H") || ARAP_RE.test(t) || /^\[\d+\]$/.test(t)) continue
@@ -2321,6 +2324,7 @@ const sayfaIcerik = (sayfa, mod) => (
     lugatAktif={lugatEtkin}
     eslemeli={sayfaEslemeli(sayfa)}
     altAnlamGoster={altAnlamAcik}
+    sozlukAnlam={!anlamVar}
     kayitModu={kayitKonumModu}
     onKelimeTikla={sabit.kelimeTikla}
     aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
@@ -2890,7 +2894,7 @@ const yukImzasi = () => {
   const en = Math.round((k.getBoundingClientRect().width - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)) * 100) / 100
   if (en < 50) return ""
   return [en, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont,
-    altAnlamAcik && anlamVeri ? "a" : "-", lugatEtkin ? "l" : "-"].join("|")
+    altAnlamAcik && (anlamVar ? anlamVeri : lugatEtkin && (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-"].join("|")
 }
 const yukKaydet = () => {
   const d = yukRef.current
@@ -4573,8 +4577,8 @@ const AyarlarPanel = ayarlarAcik && (
         </div>
 
 
-        {/* KELİME ALTINDA ANLAM — Risale'de eşleme verisinden, öbür eserlerde genel lügatten */}
-        {(anlamVar || (genelLugat && !lugatYok)) && (
+        {/* KELİME ALTINDA ANLAM — eşlemeli Risale kitabında eşlemeden, eşlenmemiş Risale kitabında Risale lügatinden, öbür eserlerde genel lügatten */}
+        {(anlamVar || !lugatYok) && (
           <div onClick={() => altAnlamYaz(!altAnlamAcik)} role="button" aria-pressed={altAnlamAcik} style={{
             display: "flex", alignItems: "center", gap: "9px", padding: "9px 10px", borderRadius: "9px",
             cursor: "pointer", color: theme.text,
@@ -4593,6 +4597,8 @@ const AyarlarPanel = ayarlarAcik && (
               <span style={{ display: "block", fontSize: "10.5px", color: anlamHata ? "#c0392b" : theme.accent, lineHeight: 1.35, marginTop: "3px" }}>
                 {genelLugat ? (!lugatEtkin ? "Anlamlar lügat açıkken görünür (Osmanlıca–Türkçe sözlük)."
                   : genelHazir ? "Sözlük hazır · anlamlar Osmanlıca–Türkçe sözlükten" : "Sözlük yükleniyor…")
+                  : !anlamVar ? (!lugatEtkin ? "Anlamlar lügat açıkken görünür (Risale lügati)."
+                  : lugatHazir ? "Lügat hazır · anlamlar Risale lügatinden" : "Lügat yükleniyor…")
                   : anlamHata ? `Anlamlar yüklenemedi: ${anlamYuklemeHatasi() || "bilinmeyen hata"}`
                   : !anlamGerek ? "Lügat ya da bu anahtar açılınca anlamlar yüklenir."
                   : !anlamVeri ? "Anlamlar yükleniyor…"
@@ -5984,6 +5990,7 @@ return (
                       lugatAktif={lugatEtkin}
                       eslemeli={sayfaEslemeli(sayfa)}
                       altAnlamGoster={altAnlamAcik}
+                      sozlukAnlam={!anlamVar}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={sabit.kelimeTikla}
                       aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}

@@ -48,6 +48,7 @@ import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../com
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import BolumOkuma from "../components/BolumOkuma"
+import { useDalAnimasyonu } from "../components/DalliCizgi"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import { Scaling, GalleryHorizontal } from "lucide-react"
@@ -2784,6 +2785,7 @@ const hizbSayfalari = (cuzNo) => {
   /* BÖLÜM MODU (20 Aralık 2026) — her ekranda bir âyet + meali; açılınca mevcut sayfanın ilk
      âyetinden başlar, çıkınca son okunan âyete gidilir. */
   const [bolumModu, setBolumModu] = useState(false)
+  const [dalAnim, setDalAnim] = useDalAnimasyonu()
   const [bolumBas, setBolumBas] = useState(null)
   const [bolumSatirEn, setBolumSatirEn] = useState(null)
   // Başlangıç: kaydırmalı okumada ekranın üstünde görünen âyet; kitap modunda (ya da
@@ -4644,6 +4646,19 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             </span>
             <ChevronRight size={16} color={theme.textSecondary} style={{ flexShrink: 0 }} />
           </div>
+
+        {/* SAYFA SONU DALI — dal her zaman çizgi olarak durur; açılma canlandırması isteğe bağlı */}
+        <div onClick={() => setDalAnim(!dalAnim)} role="button" aria-pressed={dalAnim} style={{
+          display: "flex", alignItems: "center", gap: "9px", padding: "9px 4px", marginTop: "6px", cursor: "pointer", color: theme.text,
+        }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: `${ayarYazi}px`, fontWeight: 600 }}>Sayfa sonu dal canlandırması</span>
+            <span style={{ display: "block", fontSize: `${ayarAlt}px`, color: theme.textSecondary, lineHeight: 1.35 }}>
+              Sayfa numarasının yanındaki dal, ilk görününce rakamdan dışa doğru açılır. Kapalıyken dal hareketsiz durur.
+            </span>
+          </span>
+          <IosSwitch acik={dalAnim} theme={theme} boyut={0.82} />
+        </div>
         </AyarCekmecesi>
 
         {/* MEAL — kelime ve âyet meali ayrı ayrı */}

@@ -59,7 +59,7 @@ import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import SecimSusu, { secimCerceve } from "../components/SecimSusu"
-import DalliCizgi from "../components/DalliCizgi"
+import DalliCizgi, { useDalAnimasyonu } from "../components/DalliCizgi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
 import { Scaling } from "lucide-react"
@@ -1359,7 +1359,7 @@ const RISALE_KITAPLAR = new Set((() => {
    iki yanındaki sayfalar `zorla` ile kaydırma konumundan da çizdiriliyor (KuranOkuma'daki gibi).
    Gözlem yalnız okunan yerin yakınındaki sayfalarda (`izle`): her sayfaya ayrı gözcü kurulunca
    (~1000 eser sayfası) kesişim hesabı kaydırmanın en pahalı işi oluyordu (ölçümde ~1,4 sn). */
-function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokRef, zorla = false, izle = true }) {
+function SayfaBlok({ minHeight, kesin = false, margin = "2200px 0px", hafifGoster, render, kokRef, zorla = false, izle = true }) {
   const ref = useRef(null)
   const [gorunur, setGorunur] = useState(false)
   useEffect(() => { if (zorla && !gorunur) setGorunur(true) }, [zorla, gorunur])
@@ -1379,7 +1379,11 @@ function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokR
   return (
     // flow-root: içerikteki ilk/son kenar boşlukları kutunun içinde kalır → ölçülen yükseklik çizilen
     // sayfanınkiyle birebir (boşluklar dışarı taşınca sayfa başına birkaç px kayma oluyordu)
-    <div ref={ref} data-yer-tutucu={mod ? undefined : ""} style={{ display: "flow-root", minHeight: mod ? undefined : `${minHeight}px` }}>
+    // content-visibility: ekrandan uzak çizilmiş sayfanın yerleşimi ve boyaması atlanır (kelime altı
+    // anlamlarla sayfalar ağırlaşıyor). Yalnız boyu ÖLÇÜLMÜŞ sayfada: ekran dışında çizilip hiç
+    // gösterilmemiş sayfa yedek boyla durur, tahmin yanlışsa görünürken kayardı
+    <div ref={ref} data-yer-tutucu={mod ? undefined : ""} style={{ display: "flow-root", minHeight: mod ? undefined : `${minHeight}px`,
+      ...(mod && kesin ? { contentVisibility: "auto", containIntrinsicSize: `auto ${minHeight}px` } : null) }}>
       {mod ? render(mod) : null}
     </div>
   )
@@ -1751,6 +1755,7 @@ const [donusAcik, setDonusAcik] = useDonusAyari()
 const [donusNoktalari, setDonusNoktalari] = useState(() => noktalariOku(donusKapsam))
 useEffect(() => { setDonusNoktalari(noktalariOku(donusKapsam)) }, [donusKapsam])
 const [mevcutSayfa, setMevcutSayfa] = useState(1)
+const [dalAnim, setDalAnim] = useDalAnimasyonu()
 const mevcutSayfaRef = useRef(1)
 mevcutSayfaRef.current = mevcutSayfa
 const [maxSayfa, setMaxSayfa] = useState(1)   // ulaşılan en derin sayfa (üstü hafif render edilir)
@@ -4566,6 +4571,19 @@ const AyarlarPanel = ayarlarAcik && (
           <IosSwitch acik={kitapModu} theme={theme} boyut={0.82} />
         </div>
 
+        {/* SAYFA SONU DALI — dal her zaman çizgi olarak durur; açılma canlandırması isteğe bağlı */}
+        <div onClick={() => setDalAnim(!dalAnim)} role="button" aria-pressed={dalAnim} style={{
+          display: "flex", alignItems: "center", gap: "9px", padding: "9px 4px", marginTop: "4px", cursor: "pointer", color: theme.text,
+        }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Sayfa sonu dal canlandırması</span>
+            <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
+              Sayfa numarasının yanındaki dal, ilk görününce rakamdan dışa doğru açılır. Kapalıyken dal hareketsiz durur.
+            </span>
+          </span>
+          <IosSwitch acik={dalAnim} theme={theme} boyut={0.82} />
+        </div>
+
         {/* KELİME ALTINDA ANLAM — Risale'de eşleme verisinden, öbür eserlerde genel lügatten */}
         {(anlamVar || (genelLugat && !lugatYok)) && (
           <div onClick={() => altAnlamYaz(!altAnlamAcik)} role="button" aria-pressed={altAnlamAcik} style={{
@@ -5884,6 +5902,7 @@ return (
                 zorla={Math.abs(sayfa.sayfa - mevcutSayfa) <= 2}
                 izle={Math.abs(sayfa.sayfa - mevcutSayfa) <= 12}
                 minHeight={yukRef.current.y.get(sayfa.sayfa) ?? Math.max(300, Math.round(ham))}
+                kesin={yukRef.current.y.has(sayfa.sayfa)}
                 margin={isMobile ? "3000px 0px" : "2200px 0px"}
                 hafifGoster={hafifMi(sayfa.sayfa)}
                 render={(mod) => sayfaIcerik(sayfa, mod)}
@@ -5911,7 +5930,7 @@ return (
     </div>
 
     {/* Görünmez ölçü kutusu (KESİN SAYFA YÜKSEKLİĞİ) — yalnız ölçüm anında dolu, boyanmadan boşalır */}
-    {!kitapModu && <OlcuKutusu apiRef={olcuApiRef} en={olcuEn} ciz={(g) => sayfaIcerik(kitapMetni[g.i], altAnlamAcik && anlamVeri ? "tam" : "hafif")} />}
+    {!kitapModu && <OlcuKutusu apiRef={olcuApiRef} en={olcuEn} ciz={(g) => sayfaIcerik(kitapMetni[g.i], "hafif")} />}
 
     {/* ── KİTAP MODU (5 Kasım 2026) — sayfa sayfa; Arapça eserde sola, ötekilerde sağa ilerler ── */}
     {kitapModu && kitapMetni.length > 0 && (

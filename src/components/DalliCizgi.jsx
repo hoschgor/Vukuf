@@ -27,7 +27,8 @@ function stilKur() {
   if (typeof document === "undefined" || document.getElementById(STIL_ID)) return
   const s = document.createElement("style")
   s.id = STIL_ID
-  s.textContent = `.vk-dc-svg, .vk-dc-perde { will-change: transform, opacity }`
+  // Kalıcı will-change yok: katman yalnız canlandırma sürerken var (çok katman iPhone'da kaydırmayı yoruyor)
+  s.textContent = `.vk-dc-svg { contain: layout style }`
   document.head.appendChild(s)
 }
 // "vukuf-dalli-cizgi" = "0": dal hiç oynamaz (ölçüm karşılaştırması için de kullanılır)
@@ -132,6 +133,11 @@ export default function DalliCizgi({ yon = "sag", renk, zemin, cizgi, style }) {
           dal.animate([{ opacity: 1 }, { opacity: 1, offset: 0.16 }, { opacity: 0 }], { duration: SURE, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }),
         ]
         anims.forEach(a => { calanlar.add(a); a.onfinish = () => calanlar.delete(a) })
+        // Perde açılınca iki kayan kutu düz hâle gelir (katmanları bırakılır); yalnız solma sürer
+        anims[1].onfinish = () => {
+          for (const a of anims.slice(0, 2)) { calanlar.delete(a); try { a.cancel() } catch { /* yoksay */ } }
+          dis.style.transform = ic.style.transform = "none"
+        }
         anims[2].onfinish = () => { temizle(); birak() }   // solma bitince dal kaldırılır
       } catch { temizle() }
     } })

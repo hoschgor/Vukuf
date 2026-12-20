@@ -1375,12 +1375,42 @@ function SayfaBlok({ minHeight, margin = "2200px 0px", hafifGoster, render, kokR
     return () => io.disconnect()
   }, [gorunur, izle])   // eslint-disable-line react-hooks/exhaustive-deps
   const mod = (gorunur || zorla) ? "tam" : (hafifGoster ? "hafif" : null)
+  // Yer tutucu işaretli: ölçülen kesin yükseklik doğrudan buna yazılır (KESİN SAYFA YÜKSEKLİĞİ)
   return (
-    <div ref={ref} style={{ minHeight: mod ? undefined : `${minHeight}px` }}>
+    // flow-root: içerikteki ilk/son kenar boşlukları kutunun içinde kalır → ölçülen yükseklik çizilen
+    // sayfanınkiyle birebir (boşluklar dışarı taşınca sayfa başına birkaç px kayma oluyordu)
+    <div ref={ref} data-yer-tutucu={mod ? undefined : ""} style={{ display: "flow-root", minHeight: mod ? undefined : `${minHeight}px` }}>
       {mod ? render(mod) : null}
     </div>
   )
 }
+/* Görünmez ölçü kutusu (KESİN SAYFA YÜKSEKLİĞİ): kendi durumu olan küçük bileşen — okuma ekranı
+   her ölçümde yeniden çizilmesin. Verilen sayfalar çizilir, yükseklikleri boyamadan önce okunur,
+   kutu hemen boşaltılır. */
+function OlcuKutusu({ apiRef, en, ciz }) {
+  const [grup, setGrup] = useState(null)
+  const kutuRef = useRef(null)
+  const bekleyen = useRef(null)
+  apiRef.current = (g) => new Promise((coz) => { bekleyen.current = coz; setGrup(g) })
+  useLayoutEffect(() => {
+    if (!grup) return
+    const sonuc = {}
+    const kutu = kutuRef.current
+    // Kesirli yükseklik: tamsayıya yuvarlanınca sayfa başına ±1 px birikiyordu
+    if (kutu) for (const c of kutu.children) sonuc[c.getAttribute("data-olc")] = Math.round(c.getBoundingClientRect().height * 100) / 100
+    setGrup(null)
+    const coz = bekleyen.current
+    bekleyen.current = null
+    if (coz) coz(sonuc)
+  }, [grup])
+  if (!grup || !en) return null
+  return (
+    <div ref={kutuRef} aria-hidden="true" style={{ position: "fixed", left: "-20000px", top: 0, width: `${en}px`, visibility: "hidden", pointerEvents: "none", contain: "layout style" }}>
+      {grup.map(g => <div key={g.sayfa} data-olc={g.sayfa} style={{ display: "flow-root" }}>{ciz(g)}</div>)}
+    </div>
+  )
+}
+
 // ════════════════════════════════════════════════════════════════
 // FONT SEÇİCİ
 // ════════════════════════════════════════════════════════════════
@@ -2276,6 +2306,48 @@ useEffect(() => {
    yerleşimi eski genişlikte donduruyor. */
 useZoomOnar({ etkin: isMobile, kilitRef: donmeKilidiRef })
 
+// Sayfa içeriği: ekrandaki SayfaBlok ile görünmez ölçü kutusu aynı çizimi kullanır
+const sayfaIcerik = (sayfa, mod) => (
+  <MetinParcasi
+    hafif={mod === "hafif"}
+    metin={sayfa.metin}
+    sayfaNo={sayfa.sayfa}
+    lugatAktif={lugatEtkin}
+    eslemeli={sayfaEslemeli(sayfa)}
+    altAnlamGoster={altAnlamAcik}
+    kayitModu={kayitKonumModu}
+    onKelimeTikla={sabit.kelimeTikla}
+    aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
+    lugatSurum={lugatSurum}
+    onLugatSecim={setAktifLugatKey}
+    theme={theme}
+    fontSize={yaziBoyutu}
+    baslikBoyutu={baslikBoyutu}
+    hizalama={hizalama}
+    metinFont={metinFont}
+    arapcaFont={arapcaFont}
+    arapBoyut={arapBoyutu}
+    vurguModu={vurguModu}
+    vurguRengi={vurguRengi}
+    sayfaVurgulari={vurgular[sayfa.sayfa] || BOS_DIZI}
+    onVurguEkle={sabit.vurguEkle}
+    duzenleMod={vurguDuzenle}
+    onVurguKelimeSil={sabit.vurguKelimeSil}
+    dipnotlar={sayfa.dipnotlar}
+    satirAraligi={satirAraligi}
+    harfAraligi={harfAraligi}
+    kelimeAraligi={kelimeAraligi}
+    onDipnotTikla={sabit.dipnotTikla}
+    basliklar={sayfa.basliklar}
+    baslikFont={baslikFont}
+    ortala={risaleEseri && sayfa.sayfa === 1 && (sayfa.metin || "").split("\n").filter(l => l.trim() && !l.startsWith("§")).length <= 6}
+    zorunluOrtalama={risaleEseri}
+    lugatRenk={lugatRenk} kavramRenk={kavramRenk}
+    arapRenk={arapRenk}
+    hasiyeler={sayfa.hasiyeler}
+  />
+)
+
 // ════════════════════════════════════════════════════
 // Sayfa yükseklik tahmini (LazySayfa yer-tutucusu gerçek yüksekliğe yakın olsun
 // ki mount olunca sıçrama minimal kalsın). Yapı bir kez ölçülür, boyut canlı.
@@ -2787,6 +2859,136 @@ useLayoutEffect(() => {
   const fark = c.el.getBoundingClientRect().top - c.ust
   if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); koruyarakKaydir(el, fark) }
 }, [hafifAraliklar])
+
+/* KESİN SAYFA YÜKSEKLİĞİ (21 Aralık 2026) — eser ilk açılışta bir yerde başlayıp başka yere
+   sıçrıyor, kaydırınca da sayfalarca atlıyordu. Kök sebep: henüz çizilmemiş sayfalar TAHMİNÎ
+   yükseklikte yer tutucuydu; çizilince gerçek boya geçiyor, okunan yerin üstündeki her fark
+   içeriği itiyordu. iOS'ta fırlatma sürerken scrollTop yazımı tutmadığı için çıpa düzeltmesi de
+   yapılamıyordu. Artık sayfalar, kullanıcı kaydırmıyorken, görünmez bir ölçü kutusunda ekrandaki
+   çizimin aynısıyla (sayfaIcerik) okunan yerden dışa doğru küçük gruplar hâlinde ölçülür; ölçü
+   yer tutucuya yazılır. Okunan yerin üstündeki yer tutucular değişirken okunan satır yerinde
+   tutulur. Sonradan çizilen sayfa aynı yükseklikte olduğu için hiçbir şey kaymaz.
+   Ölçüler eser + yerleşim imzasıyla (genişlik, yazı ayarları) saklanır: sonraki açılışta hemen
+   kesin. Yazı ayarı ya da genişlik değişince imza değişir, ölçüm baştan yapılır. */
+const icerikRef = useRef(null)
+const yukRef = useRef({ imza: "", y: new Map(), degisti: false })
+const olcuApiRef = useRef(null)       // OlcuKutusu: grup → Promise<{ sayfa: px }>
+const olculenRef = useRef(0)          // bu açılışta ölçülen sayfa sayısı
+const [olcuEn, setOlcuEn] = useState(0)
+const YUK_ANAHTAR = `vukuf-sayfa-yuk-${id}`
+const yukImzasi = () => {
+  const k = icerikRef.current
+  if (!k || kitapModu) return ""
+  const cs = getComputedStyle(k)
+  // Kesirli genişlik: yuvarlanırsa ölçü kutusunda satırlar başka yerden kırılabiliyor
+  const en = Math.round((k.getBoundingClientRect().width - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)) * 100) / 100
+  if (en < 50) return ""
+  return [en, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont,
+    altAnlamAcik && anlamVeri ? "a" : "-", lugatEtkin ? "l" : "-"].join("|")
+}
+const yukKaydet = () => {
+  const d = yukRef.current
+  if (!d.degisti || !d.imza) return
+  d.degisti = false
+  try {
+    const dizi = kitapMetni.map(sf => d.y.get(sf.sayfa) || 0)
+    localStorage.setItem(YUK_ANAHTAR, JSON.stringify({ i: d.imza, y: dizi }))
+  } catch { /* kota dolu olabilir */ }
+}
+// Ölçülenleri yer tutuculara yaz; okunan yerin üstündekiler değişiyorsa okunan satır yerinde kalır
+const yukUygula = (sayfalar) => {
+  const el = scrollRef.current
+  if (!el) return
+  const ust = el.getBoundingClientRect().top
+  const isler = []
+  for (const s of sayfalar) {
+    const kap = sayfaRefs.current[s] && sayfaRefs.current[s].querySelector(":scope > [data-yer-tutucu]")
+    const h = yukRef.current.y.get(s)
+    if (!kap || !h) continue
+    if (Math.abs(kap.getBoundingClientRect().height - h) < 0.05) continue
+    isler.push({ kap, h, yukarida: kap.getBoundingClientRect().bottom <= ust + 2 })
+  }
+  if (!isler.length) return
+  const capa = isler.some(x => x.yukarida) && ustSatirYakalaRef.current ? ustSatirYakalaRef.current() : null
+  for (const x of isler) x.kap.style.minHeight = `${x.h}px`
+  if (capa) ustSatirGeriYukle(capa)
+}
+// Kayıtlı ölçüler, ilk çizimden hemen sonra (açılıştaki gidişten ÖNCE) yer tutuculara yazılır
+const yukDiskten = (imza) => {
+  const y = new Map()
+  try {
+    const k = JSON.parse(localStorage.getItem(YUK_ANAHTAR) || "null")
+    if (k && k.i === imza && Array.isArray(k.y)) k.y.forEach((h, i) => { if (h > 0 && kitapMetni[i]) y.set(kitapMetni[i].sayfa, h) })
+  } catch { /* yoksay */ }
+  return y
+}
+useLayoutEffect(() => {
+  if (yukleniyor || kitapModu || !kitapMetni.length) return
+  const imza = yukImzasi()
+  if (!imza || yukRef.current.imza === imza) return
+  yukRef.current = { imza, y: yukDiskten(imza), degisti: false }
+  setOlcuEn(Number(imza.split("|")[0]))
+  yukUygula(kitapMetni.map(sf => sf.sayfa))
+}, [yukleniyor, kitapModu, kitapMetni])   // eslint-disable-line react-hooks/exhaustive-deps
+useEffect(() => {
+  if (yukleniyor || kitapModu || !kitapMetni.length) return
+  try { if (localStorage.getItem("vukuf-yuk-olcum") === "0") return } catch { /* yoksay */ }   // "0": ölçüm kapalı (karşılaştırma için)
+  let iptal = false, z = 0, kayitZ = 0
+  const n = kitapMetni.length
+  const adim = () => {
+    if (iptal) return
+    const imza = yukImzasi()
+    if (!imza) { z = setTimeout(adim, 400); return }
+    const d = yukRef.current
+    if (d.imza !== imza) {
+      yukKaydet()
+      yukRef.current = { imza, y: yukDiskten(imza), degisti: false }
+      setOlcuEn(Number(imza.split("|")[0]))
+      yukUygula(kitapMetni.map(sf => sf.sayfa))
+    }
+    // Kullanıcı kaydırırken ya da bir panel açıkken beklenir
+    const h = elleHareketRef.current, sim = performance.now()
+    if (h.parmak || sim - h.son < 300 || sim - gezinmeZamanRef.current < 400) { z = setTimeout(adim, 250); return }
+    // Okunan yerden dışa doğru ölçülmemiş ilk sayfalar
+    const y = yukRef.current.y, m = Math.max(0, (kitapSiraNo.get(mevcutSayfaRef.current) || 1) - 1)
+    // Okunan yerin yakını (ilk 24 sayfa) hızlı, gerisi seyrek ve tek tek: ölçüm boşta bile kareleri yormasın
+    const boyut = olculenRef.current < 24 ? 2 : 1
+    const grup = []
+    for (let dd = 0; dd < n && grup.length < boyut; dd++) {
+      for (const i of [m + dd, m - dd - 1]) {
+        if (i < 0 || i >= n || grup.length >= boyut) continue
+        const sf = kitapMetni[i]
+        if (y.has(sf.sayfa)) continue
+        // Çizilmiş sayfa ölçü kutusuna gerek duymaz: gerçek yüksekliği okunur
+        const kok = sayfaRefs.current[sf.sayfa]
+        const blok = kok && [...kok.children].find(c => c.hasAttribute && !c.hasAttribute("data-yer-tutucu") && c.querySelector && c.querySelector("[data-satir]") && c.parentElement === kok)
+        const bh = blok ? Math.round(blok.getBoundingClientRect().height * 100) / 100 : 0
+        if (bh > 0) { y.set(sf.sayfa, bh); yukRef.current.degisti = true; continue }
+        grup.push({ sayfa: sf.sayfa, i })
+      }
+    }
+    if (!grup.length) {
+      if (y.size >= n) { yukKaydet(); return }
+      z = setTimeout(adim, 60); return
+    }
+    if (!olcuApiRef.current) { z = setTimeout(adim, 200); return }
+    olcuApiRef.current(grup).then((sonuc) => {
+      if (iptal) return
+      if (!Object.keys(sonuc).length) { z = setTimeout(adim, 300); return }   // kutu henüz hazır değil
+      for (const [sn, hh] of Object.entries(sonuc)) if (hh > 0) { yukRef.current.y.set(Number(sn), hh); yukRef.current.degisti = true; olculenRef.current++ }
+      yukUygula(grup.map(g => g.sayfa))
+      if (!kayitZ) kayitZ = setTimeout(() => { kayitZ = 0; yukKaydet() }, 4000)   // en çok 4 sn'de bir yazılır
+      const ara = olculenRef.current < 24 ? 16 : 160
+      // Boşta çalışır (destekleyen tarayıcıda requestIdleCallback; iOS'ta bekleme)
+      if (typeof requestIdleCallback === "function") z = setTimeout(() => requestIdleCallback(() => { z = setTimeout(adim, 0) }, { timeout: 500 }), ara)
+      else z = setTimeout(adim, ara)
+    })
+  }
+  let fontsZ = 0
+  try { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { if (!iptal) fontsZ = setTimeout(adim, 300) }) } catch { z = setTimeout(adim, 600) }
+  return () => { iptal = true; clearTimeout(z); clearTimeout(fontsZ); clearTimeout(kayitZ); yukKaydet() }
+  // Yazı ayarları değişince imza değişir; adım bunu kendisi algılar ama döngü yeniden kurulsun
+}, [yukleniyor, kitapModu, kitapMetni, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont, altAnlamAcik, anlamVeri, lugatEtkin, tamGenislik, kenarBosluk])   // eslint-disable-line react-hooks/exhaustive-deps
 
 // Güvenlik: içerik en geç bu süre içinde görünür olsun
 useEffect(() => {
@@ -5590,7 +5792,7 @@ return (
         paddingRight: "env(safe-area-inset-right)",
       }}
     >
-      <div style={{
+      <div ref={icerikRef} style={{
         maxWidth: tamGenislik ? "100%"
           : kenarBosluk ? (isMobile ? "90%" : "62%")
           : `${Math.round((isMobile ? 480 : 720) * (yaziBoyutu / 16))}px`,
@@ -5681,49 +5883,10 @@ return (
                 kokRef={scrollRef}
                 zorla={Math.abs(sayfa.sayfa - mevcutSayfa) <= 2}
                 izle={Math.abs(sayfa.sayfa - mevcutSayfa) <= 12}
-                minHeight={Math.max(300, Math.round(ham))}
+                minHeight={yukRef.current.y.get(sayfa.sayfa) ?? Math.max(300, Math.round(ham))}
                 margin={isMobile ? "3000px 0px" : "2200px 0px"}
                 hafifGoster={hafifMi(sayfa.sayfa)}
-                render={(mod) => (
-                  <MetinParcasi
-                    hafif={mod === "hafif"}
-                    metin={sayfa.metin}
-                    sayfaNo={sayfa.sayfa}
-                    lugatAktif={lugatEtkin}
-                    eslemeli={sayfaEslemeli(sayfa)}
-                    altAnlamGoster={altAnlamAcik}
-                    kayitModu={kayitKonumModu}
-                    onKelimeTikla={sabit.kelimeTikla}
-                    aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
-                    lugatSurum={lugatSurum}
-                    onLugatSecim={setAktifLugatKey}
-                    theme={theme}
-                    fontSize={yaziBoyutu}
-                    baslikBoyutu={baslikBoyutu}
-                    hizalama={hizalama}
-                    metinFont={metinFont}
-                    arapcaFont={arapcaFont}
-                    arapBoyut={arapBoyutu}
-                    vurguModu={vurguModu}
-                    vurguRengi={vurguRengi}
-                    sayfaVurgulari={vurgular[sayfa.sayfa] || BOS_DIZI}
-                    onVurguEkle={sabit.vurguEkle}
-                    duzenleMod={vurguDuzenle}
-                    onVurguKelimeSil={sabit.vurguKelimeSil}
-                    dipnotlar={sayfa.dipnotlar}
-                    satirAraligi={satirAraligi}
-                    harfAraligi={harfAraligi}
-                    kelimeAraligi={kelimeAraligi}
-                    onDipnotTikla={sabit.dipnotTikla}
-                    basliklar={sayfa.basliklar}
-                    baslikFont={baslikFont}
-                    ortala={risaleEseri && sayfa.sayfa === 1 && (sayfa.metin || "").split("\n").filter(l => l.trim() && !l.startsWith("§")).length <= 6}
-                    zorunluOrtalama={risaleEseri}
-                    lugatRenk={lugatRenk} kavramRenk={kavramRenk}
-                    arapRenk={arapRenk}
-                    hasiyeler={sayfa.hasiyeler}
-                  />
-                )}
+                render={(mod) => sayfaIcerik(sayfa, mod)}
               />
               {notlar[sayfa.sayfa]?.length > 0 && (
                 <div
@@ -5746,6 +5909,9 @@ return (
           })}
       </div>
     </div>
+
+    {/* Görünmez ölçü kutusu (KESİN SAYFA YÜKSEKLİĞİ) — yalnız ölçüm anında dolu, boyanmadan boşalır */}
+    {!kitapModu && <OlcuKutusu apiRef={olcuApiRef} en={olcuEn} ciz={(g) => sayfaIcerik(kitapMetni[g.i], altAnlamAcik && anlamVeri ? "tam" : "hafif")} />}
 
     {/* ── KİTAP MODU (5 Kasım 2026) — sayfa sayfa; Arapça eserde sola, ötekilerde sağa ilerler ── */}
     {kitapModu && kitapMetni.length > 0 && (

@@ -1492,6 +1492,7 @@ export default function KuranOkuma({ kitap }) {
   const [hifzGoster, setHifzGoster] = useState(() => localStorage.getItem("vukuf-btn-hifz") !== "false")
   const [incelemeGoster, setIncelemeGoster] = useState(() => localStorage.getItem("vukuf-btn-inceleme") !== "false")   // 19 Aralık 2026
   const [bolumGoster, setBolumGoster] = useState(() => localStorage.getItem("vukuf-btn-bolum") !== "false")   // 20 Aralık 2026
+  const [bolumModu, setBolumModu] = useState(false)   // menü kancası bunu okuduğu için yukarıda
   // Kelime penceresindeki ses düğmeleri (19 Aralık 2026) — { kelime, ayet }, varsayılan ikisi de açık
   const [kelimePencereSes, setKelimePencereSes] = useState(() => {
     try { const v = JSON.parse(localStorage.getItem("vukuf-kelime-pencere-ses") || "null"); return { kelime: v?.kelime !== false, ayet: v?.ayet !== false } } catch { return { kelime: true, ayet: true } }
@@ -2034,7 +2035,8 @@ const cokSatir = wrapAktif && barYuksekligi > tekSatirYuksekligi * 1.0
     acilinca: () => setPopup(null),
     // Tema / özel tema paneli BİLEREK yok: menü açık kalsın, yeni tema menüde de görülsün
     kapatanlar: [ayarlarAcik, aaAcik, sayfaGitAcik, menuAcik, kayitPaneliAcik,
-      donguAyarAcik, bilgiAcik, !!gorselVeri, kayitKonumModu, izlemeModu, gorselModu, paylasModu, hifzAcik, !!kelimeRenkSec, incelemeSecim],
+      donguAyarAcik, bilgiAcik, !!gorselVeri, kayitKonumModu, izlemeModu, gorselModu, paylasModu, hifzAcik, !!kelimeRenkSec, incelemeSecim,
+      bolumModu],   // bölüm modu açılınca menü kapanır; çıkınca açık kalmış menü görünmesin
   })
 
   // ════════════════════════════════════════════════════════════════
@@ -2784,7 +2786,6 @@ const hizbSayfalari = (cuzNo) => {
   const [kitapModu, setKitapModu] = useKitapModu(KITAP_MODU_KURAN)
   /* BÖLÜM MODU (20 Aralık 2026) — her ekranda bir âyet + meali; açılınca mevcut sayfanın ilk
      âyetinden başlar, çıkınca son okunan âyete gidilir. */
-  const [bolumModu, setBolumModu] = useState(false)
   const [dalAnim, setDalAnim] = useDalAnimasyonu()
   const [bolumBas, setBolumBas] = useState(null)
   const [bolumSatirEn, setBolumSatirEn] = useState(null)

@@ -415,7 +415,10 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
   ]
 
   return (
-    <div role="dialog" aria-label="Bölüm modu" style={{ position: "fixed", inset: 0, zIndex: 160, background: temaAsil.background, color: theme.text, display: "flex", flexDirection: "column" }}>
+    // data-orta-engel: içerideki dokunuşlar (ve aşağı çekip çıkarken bırakılan dokunuş) alttaki
+    // Kur'ân ekranında menüyü açmasın — menü bu işaretli pencere varken dokunuşu saymaz, dokunuş
+    // pencere varken başladıysa kapandıktan sonraki 1,5 sn de saymaz (OrtaMenu engelAni)
+    <div role="dialog" aria-label="Bölüm modu" data-orta-engel="" style={{ position: "fixed", inset: 0, zIndex: 160, background: temaAsil.background, color: theme.text, display: "flex", flexDirection: "column" }}>
       <style>{`
 @keyframes vk-bm-gir-y { from { opacity: .3; transform: translate3d(${-gx * 40}px,0,0) } to { opacity: 1; transform: none } }
 @keyframes vk-bm-gir-y-g { from { opacity: .3; transform: translate3d(${gx * 40}px,0,0) } to { opacity: 1; transform: none } }

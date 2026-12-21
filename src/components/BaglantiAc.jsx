@@ -22,6 +22,7 @@ export default function BaglantiAc({ kapat, theme }) {
     if (!h) { setNot("Bu metinde Vukuf bağlantısı bulunamadı."); return }
     const yol = paylasimiHazirla(h)
     kapat()
+    if (h.tip === "tema") return        // tema bulunulan ekranda açılır, sayfa değişmez
     if (location.pathname === yol) {
       navigate("/", { replace: true })
       setTimeout(() => navigate(yol), 30)

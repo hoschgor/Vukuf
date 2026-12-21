@@ -24,7 +24,7 @@ import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { X, Link2, Copy, Check, Share2, MessageCircle, Send, ThumbsUp, AtSign, Mail, MessageSquare, Smartphone, BookOpen, Headphones, Timer } from "lucide-react"
-import { paylasimMesaji, PAYLASIM_HEDEFLERI, panoyaKopyala, dakikaSaniye } from "../data/paylasim"
+import { TEMA_ALANLARI, paylasimMesaji, PAYLASIM_HEDEFLERI, panoyaKopyala, dakikaSaniye } from "../data/paylasim"
 import { useCekKapat } from "../data/hooks/useCekKapat"
 import { Kandil, TezhipKose } from "./HoverSus"
 
@@ -32,7 +32,7 @@ import { Kandil, TezhipKose } from "./HoverSus"
 const okunurAdres = (u) => { try { return decodeURIComponent(String(u).replace(/\+/g, " ")) } catch { return u } }
 const IKONLAR = { whatsapp: MessageCircle, telegram: Send, facebook: ThumbsUp, x: AtSign, eposta: Mail, sms: MessageSquare, iphone: Smartphone }
 
-export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }) {
+export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile, zIndex = 170 }) {
   const ac = theme.accent
   const [secim, setSecim] = useState("cumle")
   const [zamanli, setZamanli] = useState(false)       // Kur'an Dinle: dinlenen saniyeden başlasın
@@ -92,7 +92,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
 
   const baslik = veri.tip === "dinle" ? "Dinlenen kaydı paylaş"
     : veri.tip === "ayet" ? (veri.ayetNo ? "Âyeti paylaş" : "Sûreyi paylaş")
-    : veri.tip === "soz" ? "Sözü paylaş" : (secim === "kelime" && kelimeVar ? "Kelimeyi paylaş" : "Cümleyi paylaş")
+    : veri.tip === "soz" ? "Sözü paylaş" : veri.tip === "tema" ? "Temayı paylaş" : (secim === "kelime" && kelimeVar ? "Kelimeyi paylaş" : "Cümleyi paylaş")
 
   const hedefDugmesi = (key, ad, Ikon, renk, tikla) => (
     <button key={key} onClick={tikla} className="vukuf-paylas-hedef"
@@ -116,7 +116,7 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
   return (
     <div onClick={kapat}
       style={{
-        position: "fixed", inset: 0, zIndex: 170, background: "rgba(0,0,0,0.28)",
+        position: "fixed", inset: 0, zIndex, background: "rgba(0,0,0,0.28)",
         display: "flex", alignItems: isMobile ? "flex-end" : "center", justifyContent: "center",
         animation: "vukufPaylasSol .18s ease-out",
       }}>
@@ -162,7 +162,16 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
             background: theme.background, border: `1px solid ${theme.border}`, borderRadius: "12px",
             padding: "12px 14px", marginBottom: "10px",
           }}>
-            {veri.tip === "ayet" || veri.tip === "dinle" ? (
+            {veri.tip === "tema" ? (
+              <div>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
+                  {TEMA_ALANLARI.map(a => (
+                    <span key={a} style={{ width: "22px", height: "22px", borderRadius: "50%", background: veri.tema[a] || "transparent", border: `1px solid ${theme.border}` }} />
+                  ))}
+                </div>
+                <span style={{ fontSize: "13.5px", lineHeight: 1.5 }}>{m.govde}</span>
+              </div>
+            ) : veri.tip === "ayet" || veri.tip === "dinle" ? (
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 {veri.tip === "dinle" ? <Headphones size={18} color={ac} style={{ flexShrink: 0 }} /> : <BookOpen size={18} color={ac} style={{ flexShrink: 0 }} />}
                 <span style={{ fontSize: "15px", fontWeight: 600 }}>{m.govde}</span>
@@ -235,11 +244,12 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
           </div>
 
           {/* Kopyalama */}
-          <div style={{ display: "flex", gap: "8px", marginBottom: "4px" }}>
-            <OneriDugmesi tur="birincil" theme={theme} onClick={() => kopyala(m.baglanti, "Bağlantı kopyalandı")} style={{ flex: 1 }}>
+          {/* Dar ekranda iki düğme alt alta iner (kartuş yazısı büyük harfle geniş) */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 10px", marginBottom: "4px", alignItems: "center" }}>
+            <OneriDugmesi tur="birincil" theme={theme} onClick={() => kopyala(m.baglanti, "Bağlantı kopyalandı")} style={{ flex: "1 1 auto" }}>
               <Link2 size={16} /> Bağlantıyı kopyala
             </OneriDugmesi>
-            <OneriDugmesi tur="ikincil" theme={theme} onClick={() => kopyala(m.metin, "Mesaj kopyalandı")} title="Metin, kaynak ve bağlantı birlikte">
+            <OneriDugmesi tur="ikincil" theme={theme} onClick={() => kopyala(m.metin, "Mesaj kopyalandı")} title="Metin, kaynak ve bağlantı birlikte" style={{ flex: "1 1 auto" }}>
               <Copy size={15} /> Mesajı kopyala
             </OneriDugmesi>
           </div>

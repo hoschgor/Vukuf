@@ -8,7 +8,10 @@
    kaydetmeden kapatılırsa eklenmez. */
 import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useRef, useState } from "react"
-import { Check, Undo2 } from "lucide-react"
+import { Check, Undo2, Share2 } from "lucide-react"
+import PaylasimPenceresi from "./PaylasimPenceresi"
+import { createPortal } from "react-dom"
+import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { useApp } from "../AppContext"
 
 const ayni = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -42,11 +45,14 @@ export function useTemaTaslagi({ acik, taslak, setTaslak, kaydetFn, kapatFn }) {
   const geriAl = () => { if (kayitli.current) setTaslak(kayitli.current) }
   const kapat = () => { setSoru(false); temaOnizle?.(null); kapatFn() }
   const kapatIste = () => { if (degisti) setSoru(true); else kapat() }
-  return { degisti, farkli, yeni: acik && yeniRef.current, kaydedildi, soru, setSoru, kaydet, geriAl, kapat, kapatIste }
+  return { taslak, degisti, farkli, yeni: acik && yeniRef.current, kaydedildi, soru, setSoru, kaydet, geriAl, kapat, kapatIste }
 }
 
 export function TaslakDugmeleri({ theme, tt, yazi = "inherit" }) {
   const ac = theme.accent
+  // PAYLAŞ (21 Aralık 2026): görünen renkler bağlantı olarak gönderilir; açan kişi önizleyip kaydedebilir
+  const [paylas, setPaylas] = useState(false)
+  const isMobile = useMediaQuery("(max-width: 768px)")
   const ana = (etkin) => ({
     flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px",
     padding: "12px", borderRadius: "10px", fontSize: "14px", fontFamily: yazi, cursor: etkin ? "pointer" : "default", border: "none",
@@ -73,12 +79,17 @@ export function TaslakDugmeleri({ theme, tt, yazi = "inherit" }) {
   }
   return (
     <div style={{ marginTop: "16px" }}>
-      <div style={{ display: "flex", gap: "8px" }}>
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
         <OneriDugmesi tur="birincil" theme={theme} onClick={tt.degisti ? tt.kaydet : undefined} aria-disabled={!tt.degisti} style={{ flex: 1, opacity: tt.degisti ? 1 : 0.55, cursor: tt.degisti ? "pointer" : "default" }}>
           {tt.degisti ? "Temayı kaydet" : tt.kaydedildi ? (<><Check size={16} /> Kaydedildi</>) : "Değişiklik yok"}
         </OneriDugmesi>
         {tt.farkli && <OneriDugmesi tur="ikincil" theme={theme} onClick={tt.geriAl}  title={tt.yeni ? "İlk renklere dön" : "Son kaydedilen renklere dön"}><Undo2 size={15} /> Geri al</OneriDugmesi>}
+        <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setPaylas(true)} title="Temayı paylaş — açan kişi önizleyip kaydedebilir"><Share2 size={15} /> Paylaş</OneriDugmesi>
       </div>
+      {/* Panel dönüşümlü (transform) bir kapta olabilir: pencere gövdeye taşınır */}
+      {paylas && createPortal(
+        <PaylasimPenceresi acik={paylas} veri={tt.taslak ? { tip: "tema", tema: tt.taslak } : null}
+          kapat={() => setPaylas(false)} theme={theme} isMobile={isMobile} zIndex={1300} />, document.body)}
       <div style={{ fontSize: "11px", color: theme.textSecondary, textAlign: "center", marginTop: "8px", lineHeight: 1.45 }}>
         Seçilen renk hemen uygulanır; kalıcı olması için kaydedilmelidir.
       </div>

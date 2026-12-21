@@ -814,7 +814,7 @@ const KONULAR = [
     nerede: "Ayarlar → Tema",
     metin: [
       "Açık ve koyu temalar arasından seçim yapılabilir; \"otomatik\" seçildiğinde cihazın gece/gündüz ayarına uyulur.",
-      "Kendi renklerinizle en çok on özel tema oluşturulabilir. \"Yeni tema\" görünen temanın renkleriyle yeni bir özel tema açar; kalem simgesiyle renkleri düzenlenir, çöp kutusuyla silinir (ilk özel tema silinmez). Özel temaya dokunmak onu seçer; önizlemede renklerin nasıl görüneceği hemen izlenebilir.",
+      "Kendi renklerinizle en çok on özel tema oluşturulabilir. \"Yeni tema\" görünen temanın renkleriyle yeni bir özel tema açar; kalem simgesiyle renkleri düzenlenir, çöp kutusuyla silinir (ilk özel tema silinmez). Özel temaya dokunmak onu seçer; önizlemede renklerin nasıl görüneceği hemen izlenebilir. Düzenleme penceresindeki \"Paylaş\" düğmesiyle tema bağlantı olarak gönderilebilir; bağlantıyı açan kişi renkleri önizler ve beğenirse kendi özel teması olarak kaydeder. iPhone ana ekran uygulamasında bağlantı, kopyalanıp sağ üstteki Bağlantı simgesiyle açılır.",
       "Caminin mihrabında seçilen temanın renkleriyle bir âyet ve bir söz görünür. Sözdeki işaretli kelimeye (saadet) dokunulunca, okuma ekranındaki gibi lügat penceresi açılıp anlamını gösterir. Caminin yan kanatlarındaki parantezler seçili âyet rozetine (Çiçekli ya da Klasik) uyar.",
       "Ekran yatayken Ayarlar iki sütun olur: cami ve tema bilgisi solda sabit durur, ayar bölümleri sağdadır. Bir bölüme dokunulunca o bölüm listenin başına gelir ve açılır. Telefon yatayken cami ekrana sığacak kadar küçülür.",
     ],

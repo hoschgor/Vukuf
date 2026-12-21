@@ -12,6 +12,7 @@ import { swKaydet, swGuncelle, bekleyenSurum, swSurum, birikenNotlar, surumAdi }
 // Uygulama geneli oynatıcı (6 Ekim 2026): ses Kur'ân ekranından çıkınca da sürebilsin
 import { OynaticiSaglayici } from "./data/oynatici"
 import MiniOynatici from "./components/MiniOynatici"
+import TemaGelen from "./components/TemaGelen"
 import { RadyoSaglayici } from "./data/radyo"
 import MiniRadyo from "./components/MiniRadyo"
 // Ekstralar → Kur'an Dinle (11 Kasım 2026): radyo gibi kökte, sayfadan çıkınca da çalar
@@ -407,6 +408,8 @@ export default function App() {
         </div>
       )}
       {/* Kur'ân ekranı dışında ses sürüyorsa minimal oynatıcı */}
+      {/* Paylaşılan tema bağlantısı (21 Aralık 2026) */}
+      <TemaGelen />
       <MiniOynatici />
       {/* Ekstralar'dan açılan radyo, öbür ekranlarda (3 Kasım 2026) */}
       <MiniRadyo />

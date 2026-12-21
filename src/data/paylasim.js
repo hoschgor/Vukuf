@@ -16,6 +16,7 @@
               vurgulanıyor (paylasimSecim.js cumleyeGenislet).
      Âyet   : https://<site>/?a=<sûre>:<âyet>
      Söz    : https://<site>/?t=<sıra>&m=<sözün ilk 6 kelimesi>   (Kısa Tefeül, 4 Kasım 2026)
+     Tema   : https://<site>/?tm=<10 rengin onaltılık değerleri art arda (60 karakter)>   (21 Aralık 2026)
      Hatim  : https://<site>/?hg=<davet>  ·  ?hd=<okudum bildirimi>   (grup hatmi, data/takip.js)
      Dinle  : https://<site>/?d=<kâri>&dt=<cuz|sure|ayet>&dp=<parça>[&da=<âyet>][&ds=<saniye>][&dn=<kâri adı>]
               (Ekstralar → Kur'an Dinle, 15 Kasım 2026). dn yalnız aramadan eklenen (way2) kâride:
@@ -88,6 +89,28 @@ export function dinleBaglantisi({ kariId, kariAd, tur, parca, ayet, zaman, zaman
   if (String(kariId).startsWith("way2:") && kariAd) p.set("dn", kariAd)
   return `${kok()}?${p.toString()}`
 }
+/* TEMA (21 Aralık 2026): özel temanın renkleri sabit sırada, "#" olmadan art arda → kısa bağlantı.
+   Eksik alan varsayılan özel temadan tamamlanır. */
+export const TEMA_ALANLARI = ["background", "surface", "text", "textSecondary", "accent", "lugatHighlight", "kavramHighlight", "arabicHighlight", "ayetNoRengi", "border"]
+const TEMA_VARSAYILAN = { background: "#f4ecd8", surface: "#ede0c4", text: "#3b2f2f", textSecondary: "#6b4c3b", accent: "#8b5e3c", lugatHighlight: "#c0392b", kavramHighlight: "#1f6e43", arabicHighlight: "#0000fa", ayetNoRengi: "#0000fa", border: "#d4b896" }
+const altiHane = (v, yedek) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(v || "").trim())
+  if (m) return m[1].toLowerCase()
+  const k = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(String(v || "").trim())
+  return k ? `${k[1]}${k[1]}${k[2]}${k[2]}${k[3]}${k[3]}`.toLowerCase() : yedek.slice(1)
+}
+export function temaBaglantisi({ tema }) {
+  return `${kok()}?tm=${TEMA_ALANLARI.map(a => altiHane(tema && tema[a], TEMA_VARSAYILAN[a])).join("")}`
+}
+export function temaCoz(kod) {
+  const t = String(kod || "").trim().toLowerCase()
+  if (!/^[0-9a-f]{60}$/.test(t)) return null
+  const o = {}
+  TEMA_ALANLARI.forEach((a, i) => { o[a] = `#${t.slice(i * 6, i * 6 + 6)}` })
+  return o
+}
+export const TEMA_GELEN_ANAHTAR = "vukuf-tema-gelen"
+
 export function sozBaglantisi({ index, metin }) {
   const p = new window.URLSearchParams()
   p.set("t", String(index))
@@ -109,6 +132,11 @@ export function paylasimMesaji(v) {
     const baglanti = dinleBaglantisi(v)
     const govde = `${v.kariAd} · ${parcaAdi(v.tur, v.parca, v.ayet)}${v.zamanli && v.zaman > 0 ? ` · ${dakikaSaniye(v.zaman)}'den` : ""} · Kur'an Dinle`
     return { baglanti, govde, metin: `${govde}\n${baglanti}`, konu: `${v.kariAd} · Kur'an Dinle` }
+  }
+  if (v.tip === "tema") {
+    const baglanti = temaBaglantisi(v)
+    const govde = "Vukuf için hazırlanmış bir renk teması · açınca önizlenip kaydedilebilir"
+    return { baglanti, govde, metin: `${govde}\n${baglanti}`, konu: "Vukuf teması" }
   }
   if (v.tip === "soz") {
     const baglanti = sozBaglantisi(v)
@@ -180,6 +208,10 @@ export function gelenPaylasim(arama = typeof window !== "undefined" ? window.loc
     return { tip: "dinle", kariId, tur, parca, ayet, zaman, ad,
       etiket: `Kur'an Dinle · ${parcaAdi(tur, parca, ayet)}${zaman ? ` · ${dakikaSaniye(zaman)}'den` : ""}` }
   }
+  if (p.has("tm")) {
+    const tema = temaCoz(p.get("tm"))
+    return tema ? { tip: "tema", tema, etiket: "Paylaşılan tema" } : null
+  }
   if (p.has("hg") || p.has("hd")) {
     const davet = p.has("hg")
     const veri = veriCoz(p.get(davet ? "hg" : "hd"))
@@ -224,6 +256,12 @@ export const IOS_UYGULAMA_NOTU = "Vukuf uygulamasında açmak için: bu mesajı 
 
 /* Hedefi okuma ekranlarının açılışta okuduğu anahtarlara yaz → gidilecek yol */
 export function paylasimiHazirla(h) {
+  if (h.tip === "tema") {
+    // Bulunulan ekranda kaydetme penceresi açılır (components/TemaGelen.jsx)
+    try { localStorage.setItem(TEMA_GELEN_ANAHTAR, JSON.stringify(h.tema)) } catch { /* yoksay */ }
+    try { window.dispatchEvent(new CustomEvent(TEMA_GELEN_ANAHTAR)) } catch { /* yoksay */ }
+    return typeof window !== "undefined" ? window.location.pathname : "/"
+  }
   if (h.tip === "hatim-davet" || h.tip === "hatim-bildirim") {
     try {
       const l = JSON.parse(localStorage.getItem(GELEN_ANAHTAR) || "[]")

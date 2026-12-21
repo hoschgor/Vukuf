@@ -91,11 +91,15 @@ export async function videoOkuyucuKur(blob, azamiKenar = 1280) {
 }
 
 /**
- * Ses dosyasının başındaki ve sonundaki sessizliği kırpar (âyetler arka arkaya boşluksuz eklensin).
- * Kâri dosyalarında baş/son sessizlik ve kodlayıcı dolgusu var; peş peşe çalınınca bariz
- * duraksama yapıyordu. Eşik tepe seviyesine göre (≈ −36 dB); sondaki sönüm kesilmesin diye kısa
- * pay bırakılır, uçlara çok kısa yumuşatma uygulanır (tık sesi olmasın).
+ * Âyet sesini peş peşe eklemeye hazırlar (âyetler arası boşluk / takılma olmasın):
+ *  • Baştaki sessizlik ve MP3 çözücünün eklediği dijital boşluk (~25 ms) tamamen atılır.
+ *    Kâri dosyaları çoğu zaman sessizliksiz, sesin ortasında kesik geliyor; o yüzden asıl
+ *    takılma bu baş boşluğu + sert kesik birleşiminden çıkıyordu (videoda ölçüldü).
+ *  • Sondaki uzun sessizlik kırpılır (sönüm için 0,12 sn pay); sondaki dijital dolgu atılır.
+ *  • Uçlara kısa yumuşatma uygulanır; çizelgede ardışık sesler SES_ORTUSME kadar üst üste
+ *    bindirilir → kesik uçlar birbirine karışarak geçer, tık ve boşluk duyulmaz.
  */
+export const SES_ORTUSME = 0.03          // sn
 export function sessizligiKirp(ctx, b) {
   try {
     const kanallar = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k))
@@ -114,11 +118,15 @@ export function sessizligiKirp(ctx, b) {
     while (ilk < N && !pencereAsiyor(ilk)) ilk += pen
     let son = N - pen
     while (son > ilk && !pencereAsiyor(son)) son -= pen
-    const bas = Math.max(0, ilk - Math.round(sr * 0.03))
-    const bit = Math.min(N, son + pen + Math.round(sr * 0.12))
-    if (bit - bas < sr * 0.25 || (bas === 0 && bit === N)) return b
-    const yeni = ctx.createBuffer(b.numberOfChannels, bit - bas, sr)
-    const giris = Math.round(sr * 0.006), cikis = Math.round(sr * 0.03), L = bit - bas
+    // Son duyulabilir örnek (dijital dolgu bunun ötesinde)
+    let sonOrnek = N
+    while (sonOrnek > 0 && kanallar.every(d => Math.abs(d[sonOrnek - 1]) < 1e-4)) sonOrnek--
+    const bas = Math.max(0, ilk - Math.round(sr * 0.005))
+    const bit = Math.min(sonOrnek, son + pen + Math.round(sr * 0.12))
+    const L = bit - bas
+    if (L < sr * 0.25) return b
+    const yeni = ctx.createBuffer(b.numberOfChannels, L, sr)
+    const giris = Math.round(sr * 0.012), cikis = Math.round(sr * SES_ORTUSME)
     kanallar.forEach((d, k) => {
       const h = d.slice(bas, bit)
       for (let i = 0; i < giris && i < L; i++) h[i] *= i / giris

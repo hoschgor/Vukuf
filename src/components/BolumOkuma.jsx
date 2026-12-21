@@ -419,7 +419,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
     // data-orta-engel: içerideki dokunuşlar (ve aşağı çekip çıkarken bırakılan dokunuş) alttaki
     // Kur'ân ekranında menüyü açmasın — menü bu işaretli pencere varken dokunuşu saymaz, dokunuş
     // pencere varken başladıysa kapandıktan sonraki 1,5 sn de saymaz (OrtaMenu engelAni)
-    <div role="dialog" aria-label="Bölüm modu" data-orta-engel="" style={{ position: "fixed", inset: 0, zIndex: 160, background: temaAsil.background, color: theme.text, display: "flex", flexDirection: "column" }}>
+    <div role="dialog" aria-label="Odak modu" data-orta-engel="" style={{ position: "fixed", inset: 0, zIndex: 160, background: temaAsil.background, color: theme.text, display: "flex", flexDirection: "column" }}>
       <style>{`
 @keyframes vk-bm-gir-y { from { opacity: .3; transform: translate3d(${-gx * 40}px,0,0) } to { opacity: 1; transform: none } }
 @keyframes vk-bm-gir-y-g { from { opacity: .3; transform: translate3d(${gx * 40}px,0,0) } to { opacity: 1; transform: none } }
@@ -439,7 +439,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
       <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "10px", padding: "calc(10px + env(safe-area-inset-top)) 12px 8px", position: "relative", zIndex: 1,
         borderBottom: `1px solid ${arkaVar ? "transparent" : theme.border}`,
         background: arkaVar ? "linear-gradient(rgba(0,0,0,0.38), rgba(0,0,0,0.12) 70%, rgba(0,0,0,0))" : "transparent" }}>
-        <button onPointerDown={altGoster} onClick={() => onKapat(x.s.id, x.a.no)} aria-label="Bölüm modundan çık" title={altGorunur ? "Bölüm modundan çık" : undefined} style={{ ...dugme(false), width: "36px", height: "36px", opacity: altGorunur ? 1 : 0, transition: "opacity .35s ease" }}><X size={17} /></button>
+        <button onPointerDown={altGoster} onClick={() => onKapat(x.s.id, x.a.no)} aria-label="Odak modundan çık" title={altGorunur ? "Odak modundan çık" : undefined} style={{ ...dugme(false), width: "36px", height: "36px", opacity: altGorunur ? 1 : 0, transition: "opacity .35s ease" }}><X size={17} /></button>
         {ayar.hizDugme && <span aria-hidden="true" style={{ width: "36px", flexShrink: 0 }} />}
         <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
           <div style={{ fontSize: "14px", fontWeight: 600, color: ac }}>{x.s.isim}</div>
@@ -457,7 +457,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
             aria-label="Otomatik geçiş hızı" aria-pressed={hizAcik} title={altGorunur ? "Otomatik geçiş hızı" : undefined}
             style={{ ...dugme(hizAcik), width: "36px", height: "36px", opacity: altGorunur ? 1 : 0, transition: "opacity .35s ease" }}>{susu(hizAcik, 18)}<Gauge size={17} /></button>
         )}
-        <button onPointerDown={altGoster} onClick={() => setAyarAcik(v => !v)} aria-label="Bölüm modu ayarları" title={altGorunur ? "Ayarlar" : undefined} style={{ ...dugme(ayarAcik), width: "36px", height: "36px", opacity: altGorunur ? 1 : 0, transition: "opacity .35s ease" }}>{susu(ayarAcik, 18)}<Settings2 size={17} /></button>
+        <button onPointerDown={altGoster} onClick={() => setAyarAcik(v => !v)} aria-label="Odak modu ayarları" title={altGorunur ? "Ayarlar" : undefined} style={{ ...dugme(ayarAcik), width: "36px", height: "36px", opacity: altGorunur ? 1 : 0, transition: "opacity .35s ease" }}>{susu(ayarAcik, 18)}<Settings2 size={17} /></button>
         {ayar.oto && (ayar.ilerleme || hizAcik) && sure > 0 && !ayarAcik && (
           <span key={`${i}-${pp}-${sure}-${hizSurum}`} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: "2px", background: ac, transformOrigin: "left", animation: `vk-bm-ilerle ${sure}ms linear forwards` }} />
         )}
@@ -619,7 +619,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
                 <ArkaIzgara theme={pt} ogeler={arkaOgeleri} onSec={(id) => setAyar({ arka: id })}
                   ekle={{ onDosyalar: resimEkle, ekleniyor, coklu: false }} />
                 <p style={{ fontSize: "11px", color: pt.textSecondary, lineHeight: 1.5, margin: "8px 2px 0" }}>
-                  Eklenen resim izleme modundaki galeriye de kaydedilir. Bölüm modunda slayt gösterisi yoktur; seçilen tek resim arka planda kalır.
+                  Eklenen resim izleme modundaki galeriye de kaydedilir. Odak modunda slayt gösterisi yoktur; seçilen tek resim arka planda kalır.
                 </p>
                 {ayar.arka && ayar.arka !== "tema" && (
                   <>

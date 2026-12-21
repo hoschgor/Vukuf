@@ -420,7 +420,7 @@ const SADE_OGELERI = [
   { key: "paylas",      label: "Paylaş" },
   { key: "hifz",        label: "Hıfz Modu" },
   { key: "inceleme",    label: "İnceleme" },          // 19 Aralık 2026
-  { key: "bolum",       label: "Bölüm Modu" },        // 20 Aralık 2026
+  { key: "bolum",       label: "Odak Modu" },        // 20 Aralık 2026
   { key: "sadeMod",     label: "Sade Mod Düğmesi" },   // 3 Kasım 2026
 ]
 
@@ -437,7 +437,7 @@ const SIRALANABILIR = [
   { key: "paylas",      label: "Paylaş",             Ikon: Share2,    taraf: "sol" },
   { key: "hifz",        label: "Hıfz Modu",          Ikon: Brain,     taraf: "sol" },
   { key: "inceleme",    label: "İnceleme",           Ikon: ScanSearch, taraf: "sol" },
-  { key: "bolum",       label: "Bölüm Modu",         Ikon: GalleryHorizontal, taraf: "sol" },
+  { key: "bolum",       label: "Odak Modu",          Ikon: GalleryHorizontal, taraf: "sol" },
   { key: "yaziTipi",    label: "Yazı Tipi",          Ikon: Feather,   taraf: "sol" },
   { key: "otoOynat",    label: "Otomatik Kaydırma",  Ikon: Play,      taraf: "sol" },
   { key: "sadeMod",     label: "Sade Mod",           Ikon: Circle,    taraf: "sag" },
@@ -4684,7 +4684,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           }}>
             <GalleryHorizontal size={16} color={theme.accent} style={{ flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "block", fontSize: `${ayarYazi}px`, fontWeight: 600 }}>Bölüm modu</span>
+              <span style={{ display: "block", fontSize: `${ayarYazi}px`, fontWeight: 600 }}>Odak modu</span>
               <span style={{ display: "block", fontSize: `${ayarAlt}px`, color: theme.textSecondary, lineHeight: 1.35 }}>
                 Her ekranda bir âyet ve meali. Âyet bitince sayfayı çevirebilir ya da otomatik geçişi açabilirsiniz; uzun âyetler vakıf yerlerinden bölünür.
               </span>
@@ -4883,7 +4883,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             <AyarToggle etiket="Paylaş" aktif={paylasGoster} onToggle={() => setPaylasGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Hıfz Modu" aktif={hifzGoster} onToggle={() => setHifzGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="İnceleme" aktif={incelemeGoster} onToggle={() => setIncelemeGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
-            <AyarToggle etiket="Bölüm Modu" aktif={bolumGoster} onToggle={() => setBolumGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
+            <AyarToggle etiket="Odak Modu" aktif={bolumGoster} onToggle={() => setBolumGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Yazı Tipi"         aktif={yaziTipiGoster} onToggle={() => setYaziTipiGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Otomatik Oynatma"  aktif={otoOynatGoster} onToggle={() => setOtoOynatGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Sade Mod"      aktif={sadeModGoster}  onToggle={() => setSadeModGoster(v => !v)}  {...{theme, isMobile, barUiOlcegi}} />
@@ -5145,7 +5145,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       {/* BÖLÜM MODU (20 Aralık 2026) — ekrandaki âyetten âyet âyet okumaya geçer */}
       {bolumGoster && sadeGorunur("bolum") && (
         <button onClick={bolumAc} style={{ ...barButonStil(bolumModu), flexShrink: 0, ...barOge("bolum") }}
-          title="Bölüm modu — âyet âyet okuma">
+          title="Odak modu — âyet âyet okuma">
           <GalleryHorizontal size={Math.round((isMobile ? 18 : 21) * barOlcegi)} />
         </button>
       )}
@@ -5274,7 +5274,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
     <OrtaMenuCercevesi menu={ortaMenu} theme={theme} olcek={barUiOlcegi} etiket="Mushaf menüsü">
       {barEtiketle(Bar, new Map(Object.entries({
         geri: "Geri", sureMenu: "Fihrist", kayit: "Kayıt", sayfaGit: "Sayfa", tekrar: "Tekrar", bilgi: "İşaretler",
-        gorsel: "Görsel", paylas: "Paylaş", hifz: "Hıfz", inceleme: "İncele", yaziTipi: "Yazı",
+        gorsel: "Görsel", paylas: "Paylaş", hifz: "Hıfz", inceleme: "İncele", bolum: "Odak", yaziTipi: "Yazı",
         // Kayarken düğme kaydırma menüsünü açar (16 Kasım 2026; mod menüdeki çarpıyla kapanır)
         otoOynat: otomatikKaydirma ? "Kaydırma" : "Kaydır",
         sadeMod: "Sade", tema: "Tema", ayarlar: "Ayarlar",

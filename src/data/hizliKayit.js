@@ -133,6 +133,7 @@ export function sessizligiKirp(ctx, b) {
       for (let i = 0; i < cikis && i < L; i++) h[L - 1 - i] *= i / cikis
       yeni.copyToChannel(h, k)
     })
+    yeni.vkBas = bas / sr             // kırpılan baş (sn): dosyadaki konumu hesaplamak için
     return yeni
   } catch { return b }
 }

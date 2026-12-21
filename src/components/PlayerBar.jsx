@@ -165,6 +165,7 @@ export default function PlayerBar({
   // Dokunarak âyet seçme (data/oynatici.jsx) — açarken önce kısa bir uyarı gösterilir
   const [dokunCal, setDokunCal] = useDokunCal()
   const [dokunUyari, setDokunUyari] = useState(false)
+  const [kesintisizUyari, setKesintisizUyari] = useState(false)
   // SÜREKLİ ODAK (4 Kasım 2026) — data/odak.js
   const odakDurumu = useOdak()
   // Sessize alınca eski seviyeyi hatırla → tekrar dokununca aynı seviyeye dön
@@ -728,15 +729,21 @@ export default function PlayerBar({
                 <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>
                   {ayetArasi === "kayit" ? "Kayıttaki boşluk aynen çalar"
                     : ayetArasi === "kisa" ? "Âyetler birbirine bağlanır, boşluk en aza iner"
+                    : ayetArasi === "kesintisiz" ? "Âyetler tek parça gibi, aralıksız okunur (deneysel)"
                       : ayetArasi === "orta" ? "Uzun boşluklar kısalır, kısalara dokunulmaz"
                         : "Âyetler arasındaki bekleme dengelenir"}
                 </span>
               </span>
-              <span role="radiogroup" aria-label="Âyet arası bekleme" style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-                {[["kayit", "Kayıttaki"], ["kisa", "Kısa"], ["orta", "Orta"], ["uzun", "Uzun"]].map(([k, ad]) => {
+              <span role="radiogroup" aria-label="Âyet arası bekleme" style={{ display: "flex", gap: "4px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+                {[["kayit", "Kayıttaki"], ["kisa", "Kısa"], ["orta", "Orta"], ["uzun", "Uzun"], ["kesintisiz", "Kesintisiz"]].map(([k, ad]) => {
                   const sec = ayetArasi === k
+                  // Kesintisiz deneysel: önce uyarı gösterilir, onayla seçilir
+                  const tikla = () => {
+                    if (k === "kesintisiz" && !sec) { setKesintisizUyari(v => !v); return }
+                    setKesintisizUyari(false); ayetArasiAyarla(k)
+                  }
                   return (
-                    <button key={k} role="radio" aria-checked={sec} onClick={() => ayetArasiAyarla(k)}
+                    <button key={k} role="radio" aria-checked={sec} onClick={tikla}
                       style={{
                         padding: "4px 8px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11px", cursor: "pointer",
                         fontWeight: sec ? 700 : 500, border: `1px solid ${sec ? theme.accent : theme.border}`,
@@ -746,6 +753,27 @@ export default function PlayerBar({
                 })}
               </span>
             </div>
+            {kesintisizUyari && ayetArasi !== "kesintisiz" && (
+              <div role="alertdialog" aria-label="Kesintisiz okuma" style={{
+                margin: "2px 0 6px 33px", padding: "8px 10px", borderRadius: "10px",
+                border: `1px solid ${theme.accent}66`, background: `${theme.accent}10`,
+              }}>
+                <div style={{ fontSize: "11px", color: theme.text, lineHeight: 1.45 }}>
+                  Kesintisiz okumada âyetler önceden indirilip birleştirilir ve tek parça gibi, aralıksız çalınır.
+                  Deneysel bir seçenektir:
+                  <ul style={{ margin: "4px 0 0", paddingLeft: "16px" }}>
+                    <li>Ekran açıkken ve 1× hızda devreye girer; diğer durumlarda Kısa ayarıyla okunur.</li>
+                    <li>iPhone'da ekran kilitlenince ya da uygulamadan çıkınca okuma duraklayabilir; dönüldüğünde kaldığı yerden sürer.</li>
+                    <li>Kilit ekranındaki oynatma düğmeleri bu sırada görünmeyebilir.</li>
+                    <li>İnternet yavaşsa bir âyetin inmesi beklenirken kısa bir duraklama olabilir.</li>
+                  </ul>
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px", marginTop: "7px" }}>
+                  <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setKesintisizUyari(false)} style={{ padding: "6px 12px", fontSize: "11.5px" }}>Vazgeç</OneriDugmesi>
+                  <OneriDugmesi tur="birincil" theme={theme} onClick={() => { ayetArasiAyarla("kesintisiz"); setKesintisizUyari(false) }} style={{ padding: "7px 18px", fontSize: "11px" }}>Aç</OneriDugmesi>
+                </div>
+              </div>
+            )}
           </>)}
           {/* DOKUNARAK ÂYET SEÇME (16 Aralık 2026) — açarken uyarı; kapatma doğrudan */}
           <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "0 2px" }} />

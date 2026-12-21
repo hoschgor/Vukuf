@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { disSesEylem } from "../disSes"
 import { simdiCalanBirak } from "../simdiCalan"
 import { sessizlikOlc } from "../ayetSessizlik"
+import { kesintisizMotorKur, kesintisizDestekli } from "../kesintisizSes"
 
 // Kariler (everyayah.com)
 export const KARILAR = [
@@ -196,6 +197,9 @@ export const AYET_ARASI = {
   kisa: { min: 0, max: 0.12, pay: 0.04, kes: true },
   orta: { min: 0, max: 0.35 },
   uzun: { min: 0.45, max: 0.9 },
+  // Kesintisiz (21 Aralık 2026): ekran açık ve 1× hızdayken data/kesintisizSes.js çalar;
+  // diğer durumlarda <audio> yolu Kısa ile aynı davranır.
+  kesintisiz: { min: 0, max: 0.12, pay: 0.04, kes: true },
 }
 const KES_PAYI = 0.08                   // Kısa: çıkan âyet, sesi bittikten bu kadar sonra durduruluyor (sn)
 const AYET_ARASI_ANAHTAR = "vukuf-ayet-arasi"
@@ -352,7 +356,12 @@ export default function useAudioPlayer() {
     ayetArasiRef.current = ayetArasi
     try { localStorage.setItem(AYET_ARASI_ANAHTAR, ayetArasi) } catch { /* yoksay */ }
   }, [ayetArasi])
-  const ayetArasiAyarla = useCallback((v) => { if (v in AYET_ARASI) setAyetArasi(v) }, [])
+  const motorUyandirRef = useRef(() => {})
+  const ayetArasiAyarla = useCallback((v) => {
+    if (!(v in AYET_ARASI)) return
+    if (v === "kesintisiz") motorUyandirRef.current()   // seçim bir dokunuş: iOS ses bağlamı burada açılabiliyor
+    setAyetArasi(v)
+  }, [])
 
   // ── SES SEVİYESİ ────────────────────────────────────────────────
   // 0…1 arası, localStorage'da saklanır, HER İKİ tampona da uygulanır (çift tamponda
@@ -502,6 +511,45 @@ export default function useAudioPlayer() {
     const k = sesBellekRef.current.get(url)
     return (k && k.durum === "hazir" && k.blobUrl) ? k.blobUrl : url
   }, [])
+
+  // ── KESİNTİSİZ OKUMA (data/kesintisizSes.js) ──
+  // Mevcut yol değişmedi; yalnız _ayetOynat girişinde koşullar uygunsa motor devralıyor,
+  // duraklat/devam/durdur/konum motor çalarken ona yönlendiriliyor.
+  const motorRef = useRef(null)
+  const motorAktifRef = useRef(false)
+  const motorKapaliRef = useRef(false)   // bir âyetin sesi alınamadı → yeni oynatmaya dek eski yol
+  const motorDevirRef = useRef(null)     // duraklatılmışken devredildi: { indis, t } → devamda <audio> ile sürer
+  const motorOlayRef = useRef({})
+  const motorDevretRef = useRef(() => {})
+  const motorAl = useCallback(() => {
+    if (motorRef.current) return motorRef.current
+    if (!kesintisizDestekli()) return null
+    motorRef.current = kesintisizMotorKur({
+      kaynakAl,
+      onAyet: (i) => motorOlayRef.current.onAyet(i),
+      onBitti: () => motorOlayRef.current.onBitti(),
+      onHata: (i) => motorOlayRef.current.onHata(i),
+    })
+    return motorRef.current
+  }, [kaynakAl])
+  motorUyandirRef.current = () => { const m = motorAl(); if (m) m.uyandir() }
+  const kesintisizUygun = () =>
+    ayetArasiRef.current === "kesintisiz" && Math.abs(hizRef.current - 1) < 0.001 && !tekAyetRef.current
+    && !motorKapaliRef.current && kesintisizDestekli()
+    && (typeof document === "undefined" || document.visibilityState === "visible")
+  const motorBirak = () => {
+    if (!motorAktifRef.current) return
+    motorAktifRef.current = false
+    try { if (motorRef.current) motorRef.current.durdur() } catch { /* yoksay */ }
+  }
+  useEffect(() => { if (motorRef.current) motorRef.current.sesAyarla(ses) }, [ses])
+  // Hız 1× dışına çıkınca ya da seçenek değişince çalan yerden <audio> yoluna devredilir
+  useEffect(() => {
+    if (!motorAktifRef.current) return
+    if (ayetArasi === "kesintisiz" && Math.abs(hiz - 1) < 0.001) return
+    motorDevretRef.current()
+  }, [hiz, ayetArasi])
+  useEffect(() => () => { try { if (motorRef.current) motorRef.current.kapat() } catch { /* yoksay */ } }, [])
 
   const bellekIndir = useCallback((url) => {
     const bellek = sesBellekRef.current
@@ -692,6 +740,8 @@ export default function useAudioPlayer() {
 
   // iOS: her elemanı ilk kez kullanıcı hareketiyle "kilidini aç" (sessiz play→pause)
   const kilitAc = useCallback(() => {
+    motorKapaliRef.current = false                       // yeni oynatma: kesintisiz yol yeniden denenir
+    if (ayetArasiRef.current === "kesintisiz") motorUyandirRef.current()
     if (kilitAcikRef.current) return
     kilitAcikRef.current = true
     for (const a of elsRef.current) {
@@ -711,6 +761,38 @@ export default function useAudioPlayer() {
   // basKonum: gelenin baştaki sessizliği atlanacaksa başlangıç konumu (ÂYET ARASI BEKLEME)
   const _ayetOynat = useCallback((sureNo, ayetNo, besmeleIcin = null, hazir = false, erken = false, basKonum = 0) => {
     if (!elsRef.current.length) return
+    // KESİNTİSİZ: koşullar uygunsa motor devralır. <audio>'dan geçişte (erken) çıkan âyet
+    // sonuna dek çalar, motor onun bitişine zamanlanır.
+    if (kesintisizUygun()) {
+      const m = motorAl()
+      if (m) {
+        setHata(null)
+        bekleyenRef.current = false
+        erkenIptal()
+        bekletRef.current = null
+        motorDevirRef.current = null
+        const cikan = aktifEl()
+        let gecikme = 0
+        if (erken && cikan && !cikan.paused && Number.isFinite(cikan.duration)) {
+          gecikme = Math.max(0, (cikan.duration - cikan.currentTime) / (cikan.playbackRate || 1))
+          if (gecikme > 0.6) gecikme = 0
+        }
+        for (const el of elsRef.current) {
+          if (!el) continue
+          if (gecikme && el === cikan) setTimeout(() => { el.__erkenCikis = 0; try { el.pause() } catch { /* yoksay */ } }, Math.max(0, gecikme * 1000 - 15))
+          else { el.__erkenCikis = 0; try { el.pause() } catch { /* yoksay */ } }
+        }
+        motorAktifRef.current = true
+        const tamam = m.baslat({
+          kuyruk: kuyrukRef.current, indis: kuyrukIndisRef.current, sonraki: sonrakiIndeks,
+          adres: (it) => mp3Url(kariIdRef.current, it.sureNo, it.ayetNo), ses: sesRef.current, gecikme,
+        })
+        if (tamam) return
+        motorAktifRef.current = false
+      }
+    }
+    motorBirak()
+    motorDevirRef.current = null
     setHata(null)
     bekleyenRef.current = false     // yeni oynatma: arkada-sessizleşme beklemesi geçersiz
     erkenIptal()
@@ -794,7 +876,7 @@ export default function useAudioPlayer() {
         sonrakiOnyukle()   // bir sonrakini hazırla
       })
       .catch(() => { setHata("Oynatma başlatılamadı"); setDurum("kapali") })
-  }, [aktifEl, bostaEl, mediaMeta, sonrakiOnyukle, sesCtxUyandir, kazancKur, volumeYazilabilir, kaynakAl, erkenIptal])
+  }, [aktifEl, bostaEl, mediaMeta, sonrakiOnyukle, sesCtxUyandir, kazancKur, volumeYazilabilir, kaynakAl, erkenIptal, motorAl, sonrakiIndeks])
 
   /* elle=true → "sonraki" düğmesine basıldı. elle=false → âyet kendiliğinden
      bitti ("ended"). Tek âyet modunda yalnız İKİNCİSİ durdurur. */
@@ -864,6 +946,48 @@ export default function useAudioPlayer() {
   const oncekiAyetRef = useRef(oncekiAyet)
   oncekiAyetRef.current = oncekiAyet
 
+  motorOlayRef.current = {
+    onAyet: (i) => {
+      const it = kuyrukRef.current[i]
+      if (!it) return
+      kuyrukIndisRef.current = i
+      setDurum("caliyor")
+      setAktifAyet({ sureNo: it.sureNo, ayetNo: it.ayetNo, besmeleIcin: it.besmeleIcin ?? null })
+      mediaMeta(it.sureNo, it.ayetNo, it.besmeleIcin)
+    },
+    onBitti: () => {
+      motorAktifRef.current = false
+      for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; el.dataset.url = ""; el.dataset.kaynak = "" } }
+      simdiCalanBirak(...elsRef.current)
+      setDurum("kapali")
+      setAktifAyet(null)
+      kuyrukIndisRef.current = 0
+      kuyrukRef.current = []
+      tekAyetRef.current = false
+    },
+    // Ses alınamadı: o âyetten eski yolla sürülür
+    onHata: (i) => {
+      motorAktifRef.current = false
+      motorKapaliRef.current = true
+      const it = kuyrukRef.current[i]
+      if (!it) { setHata("Ses yüklenemedi"); setDurum("kapali"); return }
+      kuyrukIndisRef.current = i
+      _ayetOynat(it.sureNo, it.ayetNo, it.besmeleIcin, false)
+    },
+  }
+  motorDevretRef.current = () => {
+    const m = motorRef.current
+    const k = m && m.konum()
+    const calsin = durumRef.current === "caliyor"
+    motorBirak()
+    if (!k) return
+    const it = kuyrukRef.current[k.indis]
+    if (!it) return
+    kuyrukIndisRef.current = k.indis
+    if (calsin) _ayetOynat(it.sureNo, it.ayetNo, it.besmeleIcin, false, false, k.t)
+    else motorDevirRef.current = { indis: k.indis, t: k.t }
+  }
+
   // ── İki elemanı kur + olay dinleyicileri (bir kez) ──
   useEffect(() => {
     const yap = () => {
@@ -873,6 +997,7 @@ export default function useAudioPlayer() {
       try { a.setAttribute("playsinline", "") } catch {}
       a.dataset.url = ""
       a.addEventListener("ended", (e) => {
+        if (motorAktifRef.current) return          // kesintisiz motor çalıyor: sırayı o yürütür
         // TEŞHİS: "ended" anı; erken geçişte bu kayıt zaten açılmış olabilir.
         a.__endedAn = simdiMs()
         if (a.__teshis) {
@@ -974,12 +1099,17 @@ export default function useAudioPlayer() {
         // Ekstralar → Kur'an Dinle çalarken kilit ekranı düğmeleri onu yönetir (data/disSes.js)
         navigator.mediaSession.setActionHandler("play",  () => {
           if (disSesEylem("play")) return
+          if (motorAktifRef.current && motorRef.current) {
+            motorRef.current.devam().then(ok => { if (ok) setDurum("caliyor") })
+            return
+          }
           const a = aktifEl(); if (!a) return
           const b = bostaEl(); if (b && b !== a && !b.paused) { b.__erkenCikis = 0; try { b.pause() } catch {} }   // çift ses guard
           a.play().then(() => { setDurum("caliyor"); try { navigator.mediaSession.playbackState = "playing" } catch {} }).catch(() => {})
         })
         navigator.mediaSession.setActionHandler("pause", () => {
           if (disSesEylem("pause")) return
+          if (motorAktifRef.current && motorRef.current) motorRef.current.duraklat()
           for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; try { el.pause() } catch {} } }   // her iki tamponu da durdur
           setDurum("duraklatildi")
           try { navigator.mediaSession.playbackState = "paused" } catch {}
@@ -1070,6 +1200,13 @@ export default function useAudioPlayer() {
     }
 
     const senkronla = () => {
+      // Kesintisiz motor çalıyorsa: dönüşte askıdaki bağlamı uyandır; uyanmazsa duraklatılmış göster
+      if (motorAktifRef.current) {
+        if (document.visibilityState !== "visible") return
+        const m = motorRef.current
+        if (m && durumRef.current === "caliyor" && !m.calisiyor()) m.devam().then(ok => { if (!ok) setDurum("duraklatildi") })
+        return
+      }
       // Arka planda zamanlayıcılar kısılıyor → erken başlatma kapanır, "ended" yolu işler.
       if (document.visibilityState !== "visible") {
         erkenIptalRef.current()
@@ -1143,6 +1280,7 @@ export default function useAudioPlayer() {
     localStorage.setItem("vukuf-kari", kariId)
     // Önden inen baytlar ESKİ kârinin sesi — hepsi bırakılıyor.
     bellekTemizle()
+    motorBirak()
     const devam = devamKariRef.current
     devamKariRef.current = null
     if (elsRef.current.length && durum !== "kapali") {
@@ -1251,6 +1389,7 @@ export default function useAudioPlayer() {
     if (!a || durum === "kapali") return
     // Her iki tamponu da durdur → arkada bir tampon çalıyor kalmasın (çift ses)
     for (const el of elsRef.current) { if (el) { el.__erkenCikis = 0; try { el.pause() } catch {} } }
+    if (motorAktifRef.current && motorRef.current) motorRef.current.duraklat()
     erkenIptalRef.current()            // âyet arası beklemesi de iptal
     bekleyenRef.current = false; sessizRef.current = null   // kullanıcı duraklattı: dönüşte kendiliğinden sürme
     setDurum("duraklatildi")
@@ -1261,6 +1400,21 @@ export default function useAudioPlayer() {
     const a = aktifEl()
     if (!a || durum === "kapali") return
     if (!aktifAyet) return
+    // Kesintisiz: duraklatılmışken <audio>'ya devredildiyse kaldığı yerden; motor çalıyorsa ona devam
+    const dv = motorDevirRef.current
+    if (dv) {
+      motorDevirRef.current = null
+      const it = kuyrukRef.current[dv.indis]
+      if (it) { kuyrukIndisRef.current = dv.indis; _ayetOynat(it.sureNo, it.ayetNo, it.besmeleIcin, false, false, dv.t); return }
+    }
+    if (motorAktifRef.current && motorRef.current) {
+      motorRef.current.devam().then(ok => {
+        if (!ok) return
+        setDurum("caliyor")
+        try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing" } catch {}
+      })
+      return
+    }
     // Src bir şekilde düştüyse (arka planda iOS boşaltmış olabilir) mevcut âyeti yeniden yükle
     const beklenen = mp3Url(kariIdRef.current, aktifAyet.sureNo, aktifAyet.ayetNo)
     if (a.dataset.url !== beklenen || !a.src) {
@@ -1283,6 +1437,8 @@ export default function useAudioPlayer() {
   }, [durum, aktifEl, bostaEl, aktifAyet, _ayetOynat, sesCtxUyandir])
 
   const durdur = useCallback(() => {
+    motorBirak()
+    motorDevirRef.current = null
     erkenIptalRef.current()
     bekletRef.current = null
     for (const a of elsRef.current) { if (a) { a.__erkenCikis = 0; a.dataset.url = ""; a.dataset.kaynak = "" } }
@@ -1306,6 +1462,10 @@ export default function useAudioPlayer() {
 
   // Çalan âyetin anlık zamanı (akıcı takip her karede okur; durum değiştirmez)
   const sesZamani = useCallback(() => {
+    if (motorAktifRef.current && motorRef.current) {
+      const k = motorRef.current.konum()
+      return k ? { t: k.t, d: k.d, duruyor: k.duruyor } : null
+    }
     const a = aktifEl()
     if (!a) return null
     let d = a.duration

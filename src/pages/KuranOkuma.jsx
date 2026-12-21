@@ -416,7 +416,7 @@ const SADE_OGELERI = [
   { key: "cuzBilgisi",  label: "Cüz Bilgisi" },
   { key: "hizbBilgisi", label: "Hizb Bilgisi" },
   { key: "bilgi",       label: "Bilgi (İşaretler)" },
-  { key: "gorsel",      label: "Görsel / Video" },
+  { key: "gorsel",      label: "Âyet Tasarımı" },
   { key: "paylas",      label: "Paylaş" },
   { key: "hifz",        label: "Hıfz Modu" },
   { key: "inceleme",    label: "İnceleme" },          // 19 Aralık 2026
@@ -433,7 +433,7 @@ const SIRALANABILIR = [
   { key: "sayfaGit",    label: "Sayfaya Gitme",      Ikon: BookOpen,  taraf: "sol" },
   { key: "tekrar",      label: "Tekrar (Döngü)",     Ikon: Repeat,    taraf: "sol" },
   { key: "bilgi",       label: "Bilgi (İşaretler)",  Ikon: Gem,  taraf: "sol" },
-  { key: "gorsel",      label: "Görsel / Video",     Ikon: ImagePlay, taraf: "sol" },
+  { key: "gorsel",      label: "Âyet Tasarımı",      Ikon: ImagePlay, taraf: "sol" },
   { key: "paylas",      label: "Paylaş",             Ikon: Share2,    taraf: "sol" },
   { key: "hifz",        label: "Hıfz Modu",          Ikon: Brain,     taraf: "sol" },
   { key: "inceleme",    label: "İnceleme",           Ikon: ScanSearch, taraf: "sol" },
@@ -4879,7 +4879,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             <AyarToggle etiket="Sayfaya Gitme" aktif={sayfaGitGoster} onToggle={() => setSayfaGitGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Tekrar (Döngü)" aktif={tekrarBtnGoster} onToggle={() => setTekrarBtnGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Bilgi (İşaretler)" aktif={bilgiGoster} onToggle={() => setBilgiGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
-            <AyarToggle etiket="Görsel / Video" aktif={gorselGoster} onToggle={() => setGorselGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
+            <AyarToggle etiket="Âyet Tasarımı" aktif={gorselGoster} onToggle={() => setGorselGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Paylaş" aktif={paylasGoster} onToggle={() => setPaylasGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Hıfz Modu" aktif={hifzGoster} onToggle={() => setHifzGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="İnceleme" aktif={incelemeGoster} onToggle={() => setIncelemeGoster(v => !v)} {...{theme, isMobile, barUiOlcegi}} />
@@ -5274,7 +5274,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
     <OrtaMenuCercevesi menu={ortaMenu} theme={theme} olcek={barUiOlcegi} etiket="Mushaf menüsü">
       {barEtiketle(Bar, new Map(Object.entries({
         geri: "Geri", sureMenu: "Fihrist", kayit: "Kayıt", sayfaGit: "Sayfa", tekrar: "Tekrar", bilgi: "İşaretler",
-        gorsel: "Görsel", paylas: "Paylaş", hifz: "Hıfz", inceleme: "İncele", bolum: "Odak", yaziTipi: "Yazı",
+        gorsel: "Tasarım", paylas: "Paylaş", hifz: "Hıfz", inceleme: "İncele", bolum: "Odak", yaziTipi: "Yazı",
         // Kayarken düğme kaydırma menüsünü açar (16 Kasım 2026; mod menüdeki çarpıyla kapanır)
         otoOynat: otomatikKaydirma ? "Kaydırma" : "Kaydır",
         sadeMod: "Sade", tema: "Tema", ayarlar: "Ayarlar",

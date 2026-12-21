@@ -90,6 +90,45 @@ export async function videoOkuyucuKur(blob, azamiKenar = 1280) {
   } catch { try { girdi.dispose() } catch { /* yoksay */ } return null }
 }
 
+/**
+ * Ses dosyasının başındaki ve sonundaki sessizliği kırpar (âyetler arka arkaya boşluksuz eklensin).
+ * Kâri dosyalarında baş/son sessizlik ve kodlayıcı dolgusu var; peş peşe çalınınca bariz
+ * duraksama yapıyordu. Eşik tepe seviyesine göre (≈ −36 dB); sondaki sönüm kesilmesin diye kısa
+ * pay bırakılır, uçlara çok kısa yumuşatma uygulanır (tık sesi olmasın).
+ */
+export function sessizligiKirp(ctx, b) {
+  try {
+    const kanallar = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k))
+    const sr = b.sampleRate, N = b.length
+    const pen = Math.max(1, Math.round(sr * 0.005))
+    let tepe = 0
+    for (const d of kanallar) for (let i = 0; i < N; i += 4) { const v = Math.abs(d[i]); if (v > tepe) tepe = v }
+    if (tepe < 0.01) return b
+    const esik = Math.max(0.003, tepe * 0.016)
+    const pencereAsiyor = (bas) => {
+      const son = Math.min(N, bas + pen)
+      for (const d of kanallar) for (let i = bas; i < son; i++) if (Math.abs(d[i]) > esik) return true
+      return false
+    }
+    let ilk = 0
+    while (ilk < N && !pencereAsiyor(ilk)) ilk += pen
+    let son = N - pen
+    while (son > ilk && !pencereAsiyor(son)) son -= pen
+    const bas = Math.max(0, ilk - Math.round(sr * 0.03))
+    const bit = Math.min(N, son + pen + Math.round(sr * 0.12))
+    if (bit - bas < sr * 0.25 || (bas === 0 && bit === N)) return b
+    const yeni = ctx.createBuffer(b.numberOfChannels, bit - bas, sr)
+    const giris = Math.round(sr * 0.006), cikis = Math.round(sr * 0.03), L = bit - bas
+    kanallar.forEach((d, k) => {
+      const h = d.slice(bas, bit)
+      for (let i = 0; i < giris && i < L; i++) h[i] *= i / giris
+      for (let i = 0; i < cikis && i < L; i++) h[L - 1 - i] *= i / cikis
+      yeni.copyToChannel(h, k)
+    })
+    return yeni
+  } catch { return b }
+}
+
 /** Âyet seslerini zaman çizelgesine göre TEK bir AudioBuffer'da birleştirir (gerçek zamanlı değil, anında). */
 export async function sesleriBirlestir(tamponlar, cizelge, toplam) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext

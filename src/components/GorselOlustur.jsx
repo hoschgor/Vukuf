@@ -15,7 +15,7 @@ import { DESENLER, GORSELLER } from "../data/arkaplanlar"
 import { HAREKETLER as SAHNE_HAREKETLERI, HIZLAR, HAVALAR, ISIKLAR, GECIS_SN, resimCiz, gecisCiz, havaKur, havaCiz, isikCiz, videoCiz, videoSigar, videoKalis, VIDEO_YERLESIMLERI } from "../data/izlemeSahne"
 import { galeriBlobu, videoKaresi } from "../data/izlemeGaleri"
 import { useIzlemeAyar, ayarOku, ayarYaz } from "../data/izlemeAyar"
-import { hizliKayitOlasi, hizliKodekler, sesleriBirlestir, hizliKaydet, videoOkuyucuKur } from "../data/hizliKayit"
+import { hizliKayitOlasi, hizliKodekler, sesleriBirlestir, hizliKaydet, videoOkuyucuKur, sessizligiKirp } from "../data/hizliKayit"
 import { Secim, Anahtar, AyarBaslik, ArkaPlanIzgara, desenOnizleme, useGaleriOgeleri, SusRenkleri } from "./AyarOgeleri"
 import GaleriDuzenleyici, { GaleriKolaj, GaleriOzeti } from "./GaleriDuzenleyici"
 // Özel okuyuş işaretlerinin (kasr/medd/nûn-i sağîre) kuralı TEK YERDE, mushaf
@@ -1633,8 +1633,10 @@ export default function GorselOlustur({
     let t = 0
     for (let i = 0; i < n; i++) {
       const b = tamponlar[i]
+      // Sesler kırpılmış geldiği için arada boşluk bırakılmaz (peş peşe kesintisiz okunuş);
+      // yalnız son âyetten sonra video hemen kesilmesin diye kısa bir bekleme
       const sr = b && b.duration > 0
-        ? b.duration + 0.35                                   // âyetler arası küçük nefes
+        ? b.duration + (i === n - 1 ? 0.6 : 0)
         : Math.max(2.4, (n > 1 ? Math.max(videoSure, n * 3) : videoSure) / n)
       cizelge.push({ bas: t, sure: sr })
       t += sr
@@ -1896,7 +1898,8 @@ export default function GorselOlustur({
           try {
             const ab = await indir(url)
             if (!sesBellekRef.current.has(url)) sesBellekRef.current.set(url, ab.slice(0))
-            tamponlar[i] = await sesCtx.decodeAudioData(ab)   // ab burada tüketilir
+            // ab burada tüketilir; baş/son sessizlik kırpılır → âyetler boşluksuz birleşir
+            tamponlar[i] = sessizligiKirp(sesCtx, await sesCtx.decodeAudioData(ab))
             yuklenen++
           } catch { /* eksik kalır */ }
         }

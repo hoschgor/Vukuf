@@ -5924,9 +5924,9 @@ return (
               {index < kitapMetni.length - 1 && (
                 <div data-secim-disi="" style={{ display: "flex", alignItems: "center", gap: "12px", margin: "32px 0", userSelect: "none", WebkitUserSelect: "none" }}>
                   {/* Çizgiler ekrana ilk girdiğinde üzerlerinden dal geçer (components/DalliCizgi) */}
-                  <DalliCizgi yon="sol" cizgi={theme.border} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
+                  <DalliCizgi kapsam="eser" yon="sol" cizgi={theme.border} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
                   <span style={{ fontSize: `${Math.round(11 * sayfaNoOlcegi * 10) / 10}px`, color: theme.textSecondary, opacity: 0.6 }}>{sayfa.sayfa}</span>
-                  <DalliCizgi yon="sag" cizgi={theme.border} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
+                  <DalliCizgi kapsam="eser" yon="sag" cizgi={theme.border} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
                 </div>
               )}
             </div>

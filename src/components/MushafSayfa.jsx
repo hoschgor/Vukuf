@@ -327,7 +327,7 @@ function MushafSayfa({
         marginBottom: isMobile ? 1 : 2,
         paddingTop: isMobile ? 1 : 2,
       }}>
-        <DalliCizgi yon="sol" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
+        <DalliCizgi kapsam="kuran" yon="sol" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
         <span style={{
           fontFamily: "'Scheherazade New', serif",
           fontSize: `${Math.round((isMobile ? 8 : 10) * sayfaNoOlcegi * 10) / 10}px`,   // Ayarlar → Düğme boyutu → Sayfa numarası
@@ -338,7 +338,7 @@ function MushafSayfa({
         }}>
           {sayfaNo}
         </span>
-        <DalliCizgi yon="sag" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
+        <DalliCizgi kapsam="kuran" yon="sag" cizgi={`linear-gradient(to right, transparent, ${theme.accent}40, transparent)`} renk={theme.accent} zemin={theme.background} olcek={sayfaNoOlcegi} />
       </div>}
 
       {/* CÜZ / HİZB işareti — sayfa yeni bir cüz/hizb başlatıyorsa ortalı Arapça başlık.

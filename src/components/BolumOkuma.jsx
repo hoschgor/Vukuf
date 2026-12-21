@@ -543,7 +543,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
 
       {/* Hız menüsü — otomatik kaydırmadakinin aynısı, alt şeridin üstünde */}
       <KaydirmaMenusu acik={hizAcik && !ayarAcik} hiz={hiz} setHiz={hizDegis} theme={temaAsil} altPay={altH}
-        durdu={!ayar.oto} setDurdu={(d) => setAyar({ oto: !d })}
+        durdu={!ayar.oto} setDurdu={(d) => setAyar({ oto: !d })} duraklayincaGizle={ayar.altGizle}
         onGizle={() => setHizAcik(false)} onModuKapat={() => { setAyar({ oto: false }); setHizAcik(false) }} />
 
       {/* Ölçü satırı (görünmez): kelimeler tek satırda, ekrandakiyle aynı bileşenle */}

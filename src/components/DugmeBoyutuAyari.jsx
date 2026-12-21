@@ -17,7 +17,8 @@
 
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { OLCEK_EN_AZ, OLCEK_EN_COK, SAYFA_NO_EN_COK, olcekYaz, useOlcekAyari, genisEkran } from "../data/arayuzOlcegi"
-import DalliCizgi, { useDalAnimasyonu } from "./DalliCizgi"
+import DalliCizgi, { useDalAnimasyonu, DAL_KAPSAMLARI } from "./DalliCizgi"
+import { ElmasCizgi } from "./AyarKarti"
 import IosSwitch from "./IosSwitch"
 import { DonusSimgesi, DurdurSimgesi, SonrakiSimgesi } from "./CerceveliSimge"
 import { List, Search, Settings2, Play } from "lucide-react"
@@ -127,20 +128,17 @@ export default function DugmeBoyutuAyari({ theme }) {
   )
 }
 
-// Sayfa sonu dalının açılma canlandırması (dal her zaman çizgi olarak durur)
+// Sayfa sonu dalının açılma canlandırması (dal her zaman çizgi olarak durur); Kur'ân ve öbür
+// eserler için ayrı seçilir (21 Aralık 2026)
 function DalAnimasyonuSatiri({ theme }) {
-  const [acik, yaz] = useDalAnimasyonu()
+  const [kapsam, yaz] = useDalAnimasyonu()
   return (
-    <div onClick={() => yaz(!acik)} role="button" aria-pressed={acik} style={{
-      display: "flex", alignItems: "center", gap: "10px", padding: "4px 4px 12px", cursor: "pointer",
-    }}>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: "15px", color: theme.text, fontWeight: 500 }}>Sayfa sonu dal canlandırması</span>
-        <span style={{ display: "block", fontSize: "12px", color: theme.textSecondary, marginTop: "2px", lineHeight: 1.45 }}>
-          Sayfa numarasının yanındaki dal, ilk görününce rakamdan dışa doğru açılır. Kapalıyken dal hareketsiz durur.
-        </span>
+    <div style={{ padding: "4px 4px 12px" }}>
+      <span style={{ display: "block", fontSize: "15px", color: theme.text, fontWeight: 500 }}>Sayfa sonu dal canlandırması</span>
+      <span style={{ display: "block", fontSize: "12px", color: theme.textSecondary, margin: "2px 0 10px", lineHeight: 1.45 }}>
+        Sayfa numarasının yanındaki dal, ilk görününce rakamdan dışa doğru açılır. Kapalı olan ekranda dal hareketsiz durur.
       </span>
-      <IosSwitch acik={acik} theme={theme} boyut={0.9} />
+      <ElmasCizgi theme={theme} secenekler={DAL_KAPSAMLARI} secili={kapsam} onSec={yaz} yazi={12} />
     </div>
   )
 }

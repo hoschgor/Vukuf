@@ -39,7 +39,7 @@ export default function KaydirmaMenusu(p) {
   if (!p.acik || typeof document === "undefined") return null
   return <KaydirmaMenusuIc {...p} />
 }
-function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesim = false, setEtkilesim, onGizle, onModuKapat, theme, altPay = 0, olcek = 1, gizlemeMs = GIZLEME_MS, ipucu = null }) {
+function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesim = false, setEtkilesim, onGizle, onModuKapat, theme, altPay = 0, olcek = 1, gizlemeMs = GIZLEME_MS, ipucu = null, duraklayincaGizle = false }) {
   const ac = theme.accent
   const [yazi, setYazi] = useState(String(hiz))
   const odakRef = useRef(false)
@@ -67,7 +67,7 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
   const etkRef = useRef(false)              // bu açılışta menüye dokunuldu mu
   const sayacYenile = () => {
     if (zamanRef.current) clearTimeout(zamanRef.current)
-    if (durdu) return                         // duraklatılmışken menü açık kalır
+    if (durdu && !duraklayincaGizle) return   // duraklatılmışken menü açık kalır (Odak modunda düğme gizleme açıksa o da gizlenir)
     // Kullanıcı menüye dokunduysa her zaman olağan süre; dokunmadıysa ekranın verdiği (kısa) süre
     zamanRef.current = setTimeout(() => { if (!odakRef.current) onGizle && onGizle() }, etkRef.current ? GIZLEME_MS : gizlemeMs)
   }

@@ -60,7 +60,7 @@ import TemaSecici from "../components/TemaSecici"
 import { SekmeCubugu, SekmeSayfasi, Kaydirici, sekmeOku, sekmeYaz } from "../components/AyarSekmeleri"
 import ArayuzBoyutAyari from "../components/ArayuzBoyutAyari"
 import SecimSusu, { secimCerceve } from "../components/SecimSusu"
-import DalliCizgi from "../components/DalliCizgi"
+import DalliCizgi, { dalMesgul } from "../components/DalliCizgi"
 import { useSayfaNoOlcegi } from "../data/arayuzOlcegi"
 import { useTemaTaslagi, TaslakDugmeleri } from "../components/OzelTemaTaslak"
 import YakinlastirmaOnerisi from "../components/YakinlastirmaOnerisi"
@@ -1389,7 +1389,7 @@ function SayfaBlok({ minHeight, kesin = false, margin = "2200px 0px", hafifGoste
     // content-visibility: ekrandan uzak çizilmiş sayfanın yerleşimi ve boyaması atlanır (kelime altı
     // anlamlarla sayfalar ağırlaşıyor). Yalnız boyu ÖLÇÜLMÜŞ sayfada: ekran dışında çizilip hiç
     // gösterilmemiş sayfa yedek boyla durur, tahmin yanlışsa görünürken kayardı
-    <div ref={ref} data-yer-tutucu={mod ? undefined : ""} style={{ display: "flow-root", minHeight: mod ? undefined : `${minHeight}px`,
+    <div ref={ref} data-sayfa-blok="" data-yer-tutucu={mod ? undefined : ""} style={{ display: "flow-root", minHeight: mod ? undefined : `${minHeight}px`,
       ...(mod && kesin ? { contentVisibility: "auto", containIntrinsicSize: `auto ${minHeight}px` } : null) }}>
       {mod ? render(mod) : null}
     </div>
@@ -2961,7 +2961,8 @@ useEffect(() => {
     }
     // Kullanıcı kaydırırken ya da bir panel açıkken beklenir
     const h = elleHareketRef.current, sim = performance.now()
-    if (h.parmak || sim - h.son < 300 || sim - gezinmeZamanRef.current < 400) { z = setTimeout(adim, 250); return }
+    // Sayfa sonu dalı açılırken de beklenir (telefonda ölçüm açılmayı geciktiriyordu)
+    if (h.parmak || sim - h.son < 300 || sim - gezinmeZamanRef.current < 400 || dalMesgul()) { z = setTimeout(adim, 250); return }
     // Okunan yerden dışa doğru ölçülmemiş ilk sayfalar
     const y = yukRef.current.y, m = Math.max(0, (kitapSiraNo.get(mevcutSayfaRef.current) || 1) - 1)
     // Okunan yerin yakını (ilk 24 sayfa) hızlı, gerisi seyrek ve tek tek: ölçüm boşta bile kareleri yormasın

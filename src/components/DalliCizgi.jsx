@@ -72,23 +72,48 @@ function dalDeseni(renk, yon) {
 }
 
 // ── Kayıt, tarama, duraklatma (yalnız canlandırma açıkken; modül düzeyinde tek) ──
+/* SIRA BEKLEME (21 Aralık 2026): telefonda eser ekranının boşta yaptığı sayfa ölçümü ana iş
+   parçasını uzun süre meşgul ediyor; açılma zamanlayıcıları gecikiyor, açılma da o meşguliyetin
+   arasına düşüyordu. Ölçüm, dal açılırken (ve açılmak üzereyken) bekler: dalMesgul(). Açılma iki
+   kare sonra başlar: örtü önce ekrana çizilir, süre o andan sayılır. */
+let hazirlanan = 0
+export const dalMesgul = () => calanlar.size > 0 || hazirlanan > 0 || (zaman !== 0 && kayit.size > 0)
 const kayit = new Map()          // el → { oynat(), sonraki: bu toplam kaymadan sonra yeniden ölçülür }
 const calanlar = new Set()
 let zaman = 0, sonKaydirma = 0, durdu = false, dinleniyor = false, yedek = 0
 let toplamKayma = 0              // bütün kaydırma kaplarında kaydırılan toplam mesafe (px)
 const sonKonum = new WeakMap()
+// İlk kez görülen kaydırma kabının ilk sıçraması ölçülemez (ör. eser açılırken kalınan yere atlama):
+// o zaman bütün çizgiler yeniden ölçülür
+let hepsiniOlc = false
 // tam: hepsini ölç (kaydırmasız değişimler: kitap modunda sayfa çevirme, boyut değişimi)
 function tara(tam = false) {
   if (!kayit.size || document.hidden) return
   const H = window.innerHeight, W = window.innerWidth
+  const hepsi = hepsiniOlc
+  hepsiniOlc = false
   for (const [el, k] of kayit) {
-    // Tam taramada da çok uzaktakiler ölçülmez (yalnız kaydırmayla yaklaşabilirler)
-    if (toplamKayma < k.sonraki && (!tam || k.uzak > 2 * H)) continue
+    // Sayfa bloğu ekranla kesişmiyorsa çizginin kendisi değil bloğu ölçülür: blok ekran dışındayken
+    // içi çizilmeden atlanıyor (content-visibility); içindeki ögeyi ölçmek o sayfayı yeniden dizdirir
+    if (k.kap === undefined) k.kap = el.closest("[data-sayfa-blok]")
+    if (k.kap && (hepsi || k.uzak <= 3 * H || toplamKayma >= k.sonraki)) {
+      const b = k.kap.getBoundingClientRect()
+      if (b.height && (b.top > H || b.bottom < 0)) {
+        const uzak = b.top > H ? b.top - H : -b.bottom
+        k.sonraki = toplamKayma + Math.max(0, uzak * 0.5 - H)
+        k.uzak = uzak
+        continue
+      }
+    }
+    // Yakındakiler (son ölçümde 3 ekran içinde) her duruşta ölçülür: sayfa yükseklikleri sonradan
+    // kesinleşince (telefonda boşta yapılan ölçüm) çizgi kaydırmadan da yer değiştirebiliyor.
+    // Uzaktakiler, aradaki yolun yarısı kaydırılınca yeniden ölçülür.
+    if (!hepsi && k.uzak > 3 * H && toplamKayma < k.sonraki) continue
     const r = el.getBoundingClientRect()
     if (r.width > 24 && r.top >= 0 && r.bottom <= H && r.right > 0 && r.left < W) { kayit.delete(el); k.oynat(); continue }
     // Ekrana varmak için en az bu kadar kaydırmak gerekir; o zamana dek ölçülmez
     const uzak = r.width ? Math.max(r.top - H, -r.bottom, 0) : H * 0.5
-    k.sonraki = toplamKayma + Math.max(0, uzak - H * 0.25)
+    k.sonraki = toplamKayma + Math.max(0, uzak * 0.5 - H)
     k.uzak = uzak
   }
 }
@@ -104,6 +129,7 @@ function kaydi(e) {
   if (t && typeof t.scrollTop === "number") {
     const o = sonKonum.get(t), y = t.scrollTop, x = t.scrollLeft
     if (o) toplamKayma += Math.abs(y - o[0]) + Math.abs(x - o[1])
+    else hepsiniOlc = true
     sonKonum.set(t, [y, x])
   }
   sonKaydirma = performance.now()
@@ -155,10 +181,18 @@ export default function DalliCizgi({ yon = "sag", renk, zemin, cizgi, style, olc
         ortu.setAttribute("aria-hidden", "true")
         ortu.style.cssText = `position:absolute;inset:-2px 0;background:${zeminRef.current || "transparent"};pointer-events:none`
         el.appendChild(ortu)
-        anim = ortu.animate([{ transform: "translate3d(0,0,0)" }, { transform: `translate3d(${yon === "sol" ? "-100%" : "100%"},0,0)` }],
-          { duration: ACILMA, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" })
-        calanlar.add(anim)
-        anim.onfinish = () => { temizle(); birak() }
+        hazirlanan++
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          hazirlanan--
+          if (!ortu) return
+          try {
+            anim = ortu.animate([{ transform: "translate3d(0,0,0)" }, { transform: `translate3d(${yon === "sol" ? "-100%" : "100%"},0,0)` }],
+              { duration: ACILMA, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" })
+            calanlar.add(anim)
+            if (durdu) anim.pause()
+            anim.onfinish = () => { temizle(); birak() }
+          } catch { temizle() }
+        }))
       } catch { temizle() }
     } })
     dinle(); planla()

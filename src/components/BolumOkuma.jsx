@@ -260,9 +260,19 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
   const sayfaRef = useRef(null)
   const surukle = useRef(null)
   const dikey = ayar.yon === "yukari"
+  /* SÜREYİ DURDURMA (21 Aralık 2026): ortaya dokunmak otomatik geçişin süresini durdurur / sürdürür;
+     basılı tutulduğu sürece de süre işlemez (bırakınca kaldığı yerden devam eder). */
+  const [durdu, setDurdu] = useState(false)
+  const [basili, setBasili] = useState(false)
+  const basiliZaman = useRef(0)
+  const uzunBasti = useRef(false)
+  const basiliBitir = () => { clearTimeout(basiliZaman.current); setBasili(false) }
   const onPointerDown = (e) => {
     if (e.target.closest("button, input, [data-kaydir]") || (e.pointerType === "mouse" && e.button !== 0)) return
     surukle.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, yon: null, d: 0 }
+    uzunBasti.current = false
+    clearTimeout(basiliZaman.current)
+    basiliZaman.current = setTimeout(() => { if (surukle.current && !surukle.current.yon) { uzunBasti.current = true; setBasili(true) } }, 350)
   }
   const onPointerMove = (e) => {
     const s = surukle.current
@@ -270,6 +280,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
     const dx = e.clientX - s.x, dy = e.clientY - s.y
     if (s.yon === null) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+      basiliBitir()
       s.yon = dikey ? (Math.abs(dy) > Math.abs(dx) ? "d" : "x") : (Math.abs(dx) > Math.abs(dy) * 1.3 ? "y" : dy > 0 ? "cik" : "x")
       if (s.yon === "x") { surukle.current = null; return }
       try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* yoksay */ }
@@ -285,6 +296,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
   const onPointerUp = (e) => {
     const s = surukle.current
     surukle.current = null
+    basiliBitir()
     if (!s || !s.yon) return
     const el = sayfaRef.current
     const hizP = s.d / Math.max(1, e.timeStamp - s.t)
@@ -306,12 +318,14 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
     }
   }
   // Kenarlara dokunma: dokunulan kenar yönün "sonraki" tarafıysa ileri; ortası düğmeleri gösterir/gizler
+  const ortaTik = () => { if (ayar.oto) setDurdu(v => !v); ortaDokunus() }
   const onClick = (e) => {
     if (e.target.closest("button, [data-kaydir]")) return
+    if (uzunBasti.current) { uzunBasti.current = false; return }     // basılı tutma bitti; dokunuş sayılmaz
     const w = window.innerWidth, h = window.innerHeight
-    if (dikey) { if (e.clientY > h * 0.72) ileri(); else if (e.clientY < h * 0.22) geri(); else ortaDokunus(); return }
+    if (dikey) { if (e.clientY > h * 0.72) ileri(); else if (e.clientY < h * 0.22) geri(); else ortaTik(); return }
     const sagKenar = e.clientX > w * 0.75, solKenar = e.clientX < w * 0.25
-    if (!sagKenar && !solKenar) { ortaDokunus(); return }
+    if (!sagKenar && !solKenar) { ortaTik(); return }
     // Mushaf gibi (sağa sürükleyince sonraki): sol kenar sonraki · kitap gibi: sağ kenar sonraki
     const sonraki = ayar.yon === "sag" ? solKenar : sagKenar
     if (sonraki) ileri(); else geri()
@@ -337,11 +351,16 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
     const odak = (Number(ayar.odak) || 2.5) * 1000
     return Math.max(3500, Math.round((satir * satirH / otoHizPx(hiz)) * 1000 * ayar.carpan + odak))
   }, [ayar.oto, ayar.carpan, ayar.odak, olculdu, olcum, b0, b1, sonParca, mushafSatirEn, alan.w, satirH, hiz])
+  // Kalan süre: sayfa (ya da hız / süre) değişince baştan; duraklatılınca geçen kısım düşülür
+  const kalan = useRef(0)
+  useEffect(() => { kalan.current = sure; setDurdu(false) }, [sure, i, pp, hizSurum, ayar.oto, ayarAcik])
+  const bekle = durdu || basili
   useEffect(() => {
-    if (!ayar.oto || !sure || ayarAcik) return
-    const z = setTimeout(() => { if (ileri() === false) setAyar({ oto: false }) }, sure)
-    return () => clearTimeout(z)
-  }, [ayar.oto, sure, ayarAcik, i, pp, hizSurum]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!ayar.oto || !sure || ayarAcik || bekle) return
+    const bas = performance.now()
+    const z = setTimeout(() => { kalan.current = 0; if (ileri() === false) setAyar({ oto: false }) }, Math.max(0, kalan.current))
+    return () => { clearTimeout(z); kalan.current = Math.max(0, kalan.current - (performance.now() - bas)) }
+  }, [ayar.oto, sure, ayarAcik, i, pp, hizSurum, bekle]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Ayarlar: arka plan ızgarası ────────────────────────────────────────────
   const galeriOgeleri = useGaleriOgeleri(ayarAcik ? galeri : [], galeriBlobu)
@@ -459,13 +478,23 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
         )}
         <button onPointerDown={altGoster} onClick={() => setAyarAcik(v => !v)} aria-label="Odak modu ayarları" title={altGorunur ? "Ayarlar" : undefined} style={{ ...dugme(ayarAcik), width: "36px", height: "36px", opacity: altGorunur ? 1 : 0, transition: "opacity .35s ease" }}>{susu(ayarAcik, 18)}<Settings2 size={17} /></button>
         {ayar.oto && (ayar.ilerleme || hizAcik) && sure > 0 && !ayarAcik && (
-          <span key={`${i}-${pp}-${sure}-${hizSurum}`} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: "2px", background: ac, transformOrigin: "left", animation: `vk-bm-ilerle ${sure}ms linear forwards` }} />
+          <span key={`${i}-${pp}-${sure}-${hizSurum}`} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: "2px", background: ac, transformOrigin: "left", animation: `vk-bm-ilerle ${sure}ms linear forwards`, animationPlayState: bekle ? "paused" : "running" }} />
         )}
       </div>
 
       {/* Sayfa */}
       <div onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}
         style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative", zIndex: 1, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
+        {ayar.oto && sure > 0 && bekle && !ayarAcik && (
+          <span role="status" style={{
+            position: "absolute", top: "8px", left: "50%", transform: "translateX(-50%)", zIndex: 3, pointerEvents: "none",
+            display: "inline-flex", alignItems: "center", gap: "6px", padding: "5px 12px", borderRadius: "999px",
+            background: `color-mix(in srgb, ${theme.surface} 88%, transparent)`, border: `1px solid ${ac}44`,
+            color: ac, fontSize: "12px", fontWeight: 600, whiteSpace: "nowrap", boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
+          }}>
+            <Pause size={13} fill={ac} /> {basili ? "Süre bekliyor" : "Süre durdu · sürdürmek için dokunun"}
+          </span>
+        )}
         <div ref={sayfaRef} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", willChange: "transform" }}>
           <div key={`${i}-${pp}-${anim?.k || 0}`} className="vk-bm-sayfa" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", animation: girisAnim ? `${girisAnim} .26s cubic-bezier(.2,.75,.3,1)` : undefined }}>
             {/* Arapça alanı */}

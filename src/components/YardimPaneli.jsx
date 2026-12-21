@@ -333,7 +333,7 @@ const KONULAR = [
     ozet: "Her ekranda bir âyet ve meali; sayfayı okuyan çevirir.",
     nerede: "Kur'ân-ı Kerîm → alt bardaki odak modu düğmesi ya da Ayarlar → Okuma Düzeni → Odak modu",
     metin: [
-      "Odak modu, kaydırmalı okumada ekranın üstünde görünen âyetten açılır (kitap modunda bulunulan sayfanın ilk âyetinden). Her ekranda bir âyetin Arapçası, altında da kendi içinde kaydırılabilen bir kutuda meali yer alır. Sûre başında sûrenin adı ve besmele de gösterilir.",
+      "Odak modu, kaydırmalı okumada ekranın üstünde görünen âyetten açılır (kitap modunda bulunulan sayfanın ilk âyetinden). Her ekranda bir âyetin Arapçası, altında da kendi içinde kaydırılabilen bir kutuda meali yer alır. Sûre başında sûrenin adı ve besmele de gösterilir. Otomatik geçiş açıkken ekranın ortasına dokunmak süreyi durdurur, yeniden dokunmak sürdürür; basılı tutulduğu sürece de süre işlemez.",
       "Yazı mushaftakiyle aynı çizilir: kasr, medd ve nûn etiketleri, vakıf işaretleri ve âyet rozeti mushaftakinin aynısıdır. Üstte sûre ve âyet numarasının altında sayfa, cüz, hizb ve bugünkü okuma süresi, Kur'ân ekranındaki bilgi tercihlerinize göre yazar.",
       "Ekrana sığmayan uzun âyetler vakıf işaretlerinden (ط ج ز ص م ق قف ∴ س) bölünür; lâ (لا) işaretinde durulmadığı için oradan bölünmez. Her parça ayrı bir sayfadır ve üstte \"2:282 · 1/3\" gibi yazar; âyetin meali her parçanın altında tam olarak durur. Vakıf yeri yetmezse kelime sonundan bölünür.",
       "Sayfa; ayarlarda seçilen yönde parmakla çekerek, ekranın kenarlarına dokunarak, alttaki oklarla ya da klavyeyle (← → ↑ ↓, boşluk) çevrilebilir. Yön olarak mushaf gibi (sağa çekince sonraki), kitap gibi (sola çekince sonraki) ya da alt alta (yukarı çekince sonraki) seçilebilir.",

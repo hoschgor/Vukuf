@@ -4,6 +4,7 @@
    Yayınlanan sürümlerin notları sw.js'deki GECMIS'ten gelir (araclar/surum.py yazar, son 40
    sürüm). GECMIS tutulmaya başlamadan önceki değişiklikler aşağıda ÖNCEKİ_NOTLAR'da elle
    yazıldı; ileride bu liste değişmez, yeni notlar yalnız yayinla ile eklenir. */
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronRight } from "lucide-react"
 import { surumNotlari, surumAdi, surumSirasi } from "../data/cevrimdisi"
@@ -137,7 +138,8 @@ export default function SurumNotlari({ theme }) {
         {KIPLER.map(k => (
           <button key={k.id} onClick={() => kipSec(k.id)} aria-pressed={kip === k.id}
             style={{ flex: 1, padding: "7px 4px", borderRadius: "9px", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "12.5px",
-              background: kip === k.id ? `${ac}22` : "transparent", color: kip === k.id ? ac : theme.textSecondary }}>{k.ad}</button>
+              background: kip === k.id ? `${ac}22` : "transparent", color: kip === k.id ? ac : theme.textSecondary, ...secimCerceve(theme, kip === k.id),
+}}><SecimSusu sec={kip === k.id} theme={theme} dal={false} />{k.ad}</button>
         ))}
       </div>
       {gruplar.map(cekmece)}

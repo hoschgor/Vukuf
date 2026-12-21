@@ -9,6 +9,8 @@
    Renk seçimi uygulama içi pencereyle (RenkSeciciPencere) — tarayıcınınki ekrandan taşıyordu.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useRef, useState } from "react"
 import { RotateCcw, Pointer, X, Loader2 } from "lucide-react"
 import IosSwitch from "./IosSwitch"
@@ -138,21 +140,16 @@ export default function HarekeRenkAyarlari({ theme, arapcaStyle, onKelimeSec }) 
                 style={{
                   padding: "4px 9px", borderRadius: "999px", fontSize: "11px", fontFamily: "inherit", cursor: "pointer",
                   border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? theme.accent : "transparent",
-                  color: sec ? "#fff" : theme.text,
-                }}>{e.ad}</button>
+                  color: sec ? theme.accent : theme.text, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />{e.ad}</button>
             )
           })}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <RenkBenegi renk={yeniRenk} theme={theme} baslik="Kelime rengi" onSec={setYeniRenk} />
-          <button onClick={() => onKelimeSec?.(eslesme, yeniRenk)}
-            style={{
-              flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-              padding: "7px 10px", borderRadius: "9px", border: "none", cursor: "pointer", fontFamily: "inherit",
-              background: theme.accent, color: "#fff", fontSize: "12.5px", fontWeight: 600,
-            }}>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => onKelimeSec?.(eslesme, yeniRenk)} style={{ flex: 1, padding: "9px 20px", fontSize: "11.5px" }}>
             <Pointer size={14} /> Kelime / kalıp seç
-          </button>
+          </OneriDugmesi>
         </div>
         <div style={{ fontSize: "10.5px", color: theme.textSecondary, lineHeight: 1.4, margin: "6px 2px 0" }}>
           {ESLESMELER.find(e => e.id === eslesme)?.alt} — seçilen kelimeyle eşleşen her yer bütün mushafta bu renkte görünür. Birden çok kelimeye sırayla dokunulup onaylanırsa kalıp, arka arkaya geçtiği yerlerde boyanır.

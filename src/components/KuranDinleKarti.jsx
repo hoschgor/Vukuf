@@ -15,6 +15,7 @@
    Ses uygulama kökünde (data/kuranDinle.jsx); sayfadan çıkınca küçük hap görünür.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { DalSarma, HizbYildizi } from "./HoverSus"
 import { isValidElement, useEffect, useMemo, useRef, useState } from "react"
@@ -831,9 +832,9 @@ export default function KuranDinleKarti({ theme }) {
                     fontWeight: sec ? 700 : 500, cursor: vr ? "pointer" : "not-allowed",
                     border: `1px solid ${sec ? ac : theme.border}`,
                     background: sec ? ac : vr ? "transparent" : kapaliZemin(theme),
-                    color: sec ? "#fff" : vr ? theme.text : theme.textSecondary,
-                    opacity: vr ? 1 : 0.65, lineHeight: 1.15,
-                  }}>
+                    color: sec ? ac : vr ? theme.text : theme.textSecondary,
+                    opacity: vr ? 1 : 0.65, lineHeight: 1.15, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />
                   {t.ad}
                   {!vr && <span style={{ display: "block", fontSize: "9.5px", letterSpacing: "0.3px", marginTop: "1px" }}>kayıt yok</span>}
                 </button>
@@ -901,7 +902,7 @@ export default function KuranDinleKarti({ theme }) {
       {liste.durum === "hata" && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", padding: "10px", borderRadius: "10px", border: `1px solid ${theme.border}`, fontSize: "12.5px", color: theme.textSecondary }}>
           <span>Kayıt listesi şu an alınamadı.</span>
-          <button onClick={liste.tekrar} style={{ ...dugmeStil(theme, false), padding: "6px 10px", fontSize: "12px" }}><RotateCcw size={13} /> Tekrar dene</button>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={liste.tekrar} style={{ padding: "6px 10px", fontSize: "12px" }}><RotateCcw size={13} /> Tekrar dene</OneriDugmesi>
         </div>
       )}
       {liste.durum === "hazir" && listeAcik && tur === "cuz" && (
@@ -973,7 +974,7 @@ export default function KuranDinleKarti({ theme }) {
             <Bookmark size={15} fill={sonSecim ? ac : "none"} />
             <HizbYildizi renk={ac} pay={1} />
           </button>
-          <button onClick={() => devamEt()} style={{ ...dugmeStil(theme, true), padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}<DalSarma renk={ac} pay={4} sure={700} /></button>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => devamEt()} style={{ padding: "7px 12px", fontSize: "12.5px" }}><Play size={13} /> {son.bitti ? "Baştan" : "Devam"}<DalSarma renk={ac} pay={4} sure={700} /></OneriDugmesi>
         </div>
       )}
       {!calan && son && sonSecim && (
@@ -1162,10 +1163,9 @@ export default function KuranDinleKarti({ theme }) {
               {secmeli(lt.rastgele, <Shuffle size={14} />, "Rastgele",
                 lt.rastgele ? "Listedeki parçalar karışık sırayla çalar" : "Açılırsa listedeki parçalar karışık sırayla çalar",
                 () => calmaListesiYaz({ [tur]: { ...lt, rastgele: !lt.rastgele } }))}
-              <button disabled={!ilk} onClick={() => { const n = listeIlki(tur, varMi); if (n !== undefined && dinle) dinle.baslat({ kariId: kari.id, tur, parca: n }) }}
-                style={{ ...dugmeStil(theme, true), flex: "0 0 auto", padding: "7px 12px", fontSize: "12px", opacity: ilk !== undefined ? 1 : 0.5, cursor: ilk !== undefined ? "pointer" : "not-allowed" }}>
+              <OneriDugmesi tur="birincil" theme={theme} disabled={!ilk} onClick={() => { const n = listeIlki(tur, varMi); if (n !== undefined && dinle) dinle.baslat({ kariId: kari.id, tur, parca: n }) }} style={{ flex: "0 0 auto", padding: "7px 12px", fontSize: "12px", opacity: ilk !== undefined ? 1 : 0.5, cursor: ilk !== undefined ? "pointer" : "not-allowed" }}>
                 <Play size={13} /> Listeyi çal
-              </button>
+              </OneriDugmesi>
             </div>
             </div>}
           </div>

@@ -15,6 +15,7 @@
    Değerler ve otomatik kural: data/arayuzOlcegi.js
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { OLCEK_EN_AZ, OLCEK_EN_COK, SAYFA_NO_EN_COK, olcekYaz, useOlcekAyari, genisEkran } from "../data/arayuzOlcegi"
 import DalliCizgi, { useDalAnimasyonu } from "./DalliCizgi"
 import IosSwitch from "./IosSwitch"
@@ -45,8 +46,8 @@ function Surgu({ theme, baslik, aciklama, tur, ornek, enCok = OLCEK_EN_COK, otoB
             flexShrink: 0, padding: "6px 11px", borderRadius: "999px", cursor: "pointer", fontFamily: "inherit",
             fontSize: "12px", fontWeight: 600,
             border: `1.5px solid ${oto ? ac : theme.border}`, background: oto ? `${ac}18` : "transparent",
-            color: oto ? ac : theme.textSecondary,
-          }}>Otomatik</button>
+            color: oto ? ac : theme.textSecondary, ...secimCerceve(theme, oto),
+}}><SecimSusu sec={oto} theme={theme} dal={false} />Otomatik</button>
       </div>
       {/* Canlı örnek */}
       <div aria-hidden="true" style={{

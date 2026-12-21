@@ -104,6 +104,10 @@ const AYAR_YATAY_STIL = `
 @media (prefers-reduced-motion: reduce) { .ayr-one { animation: none } }
 `
 
+// Ana menüden kaldırılabilen sayfalar (Geçmiş kendi ayarıyla açılıp kapanıyor)
+const MENU_GIZLI_ANAHTAR = "vukuf-menu-gizli"
+const MENU_GIZLENEBILIR = ["/lugat", "/hifz", "/tefeul", "/okuma-tefeul", "/kayitlar", "/ekstralar"]
+
 export default function Navbar() {
   const { theme, currentTheme, customTheme, ozelTemaKaydet, tonModu } = useApp()
   const location = useLocation()
@@ -133,7 +137,7 @@ export default function Navbar() {
     while (el && !(el.scrollHeight > el.clientHeight && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement
     return el
   }
-  const BOLUM_SIRASI = ["tema", "gorunum", "kitaplik", "okumaModu", "gezinmeDugmeleri", "dugmeBoyutu", "gecmis", "veriler", "surum"]
+  const BOLUM_SIRASI = ["tema", "gorunum", "anaMenu", "kitaplik", "okumaModu", "gezinmeDugmeleri", "dugmeBoyutu", "gecmis", "veriler", "surum"]
   const bolumAc = (id) => {
     if (acikBolum === id) {
       setAcikBolum(null)
@@ -166,7 +170,7 @@ export default function Navbar() {
         geri: geriYon,
         onceki: i > 0 ? () => bolumGec(BOLUM_SIRASI[i - 1]) : null,
         sonraki: i < BOLUM_SIRASI.length - 1 ? () => bolumGec(BOLUM_SIRASI[i + 1]) : null,
-        konum: { sira: i, toplam: BOLUM_SIRASI.length, git: (j) => bolumGec(BOLUM_SIRASI[j]) },
+        konum: { sira: i, toplam: BOLUM_SIRASI.length, git: (j) => bolumGec(BOLUM_SIRASI[j]), basliklar: () => BOLUM_SIRASI.map(b => bolumBilgiRef.current[b] || null) },
         kaydet: (b) => { bolumBilgiRef.current[id] = b },
         komsu: (d) => bolumBilgiRef.current[BOLUM_SIRASI[i + d]] || null,
       },
@@ -294,8 +298,19 @@ export default function Navbar() {
   const [okumaModu, setOkumaModu] = useState(okumaModuOku)   // Sade / Tam (Ayarlar → Okuma ekranı)
   const [aktifRenk, setAktifRenk] = useState(null)
 
+  // Ana menüde gizlenen sayfalar (Ayarlar → Ana menü); varsayılanda hepsi görünür
+  const [menuGizli, setMenuGizli] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(MENU_GIZLI_ANAHTAR) || "[]")) } catch { return new Set() }
+  })
+  const menuGizliDegis = (path) => setMenuGizli(g => {
+    const y = new Set(g)
+    if (y.has(path)) y.delete(path); else y.add(path)
+    try { localStorage.setItem(MENU_GIZLI_ANAHTAR, JSON.stringify([...y])) } catch { /* yoksay */ }
+    return y
+  })
+
   // Ana menü öğeleri (Hakkında hariç)
-  const anaNavItems = [
+  const tumNavItems = [
     { path: "/", label: "Kitaplık", icon: BookOpen },
     { path: "/arama", label: "Arama", icon: Search },
     { path: "/lugat", label: "Lügat", icon: Type },
@@ -309,6 +324,7 @@ export default function Navbar() {
     // Ekstralar (3 Kasım 2026): Diyanet radyoları, kıble pusulası, yakındaki camiler, zikirmatik
     { path: "/ekstralar", label: "Ekstralar", icon: Compass },
   ]
+  const anaNavItems = tumNavItems.filter(x => !menuGizli.has(x.path))
 
   // Alt menü öğesi (Hakkında)
   const altNavItems = [
@@ -524,8 +540,8 @@ export default function Navbar() {
                     style={{
                       height: "32px", borderRadius: "9px", border: "none", cursor: "pointer",
                       background: secili ? theme.accent : "transparent",
-                      color: secili ? "#fff" : theme.textSecondary, fontSize: "13px", fontWeight: 600,
-                    }}>
+                      color: secili ? theme.accent : theme.textSecondary, fontSize: "13px", fontWeight: 600, ...secimCerceve(theme, secili),
+}}><SecimSusu sec={secili} theme={theme} dal={false} />
                     {r.ad}
                   </button>
                 )
@@ -642,10 +658,27 @@ export default function Navbar() {
             />
           </Katlanir>
 
+          {/* ── ANA MENÜ (21 Aralık 2026) — kullanılmayan sayfalar menüden kaldırılabilir ── */}
+          <Katlanir
+            theme={theme} ikon={Menu} baslik="Ana menü"
+            ozet={menuGizli.size ? `${menuGizli.size} sayfa gizli` : "bütün sayfalar"}
+            {...kapak("anaMenu")}
+          >
+            <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.5, margin: "0 4px 6px" }}>
+              Kullanılmayan sayfalar ana menüden kaldırılabilir. Kaldırılan sayfa silinmez; buradan yeniden açılabilir.
+            </div>
+            {tumNavItems.filter(x => MENU_GIZLENEBILIR.includes(x.path)).map((x, i) => (
+              <div key={x.path}>
+                {i > 0 && <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "2px 0" }} />}
+                <AyarSatiri baslik={x.label} acik={!menuGizli.has(x.path)} onToggle={() => menuGizliDegis(x.path)} theme={theme} />
+              </div>
+            ))}
+          </Katlanir>
+
           {/* ── OKUMA EKRANI (Sade / Tam) — 3 Kasım 2026 ──────────────── */}
           <Katlanir
             theme={theme} ikon={BookOpen} baslik="Okuma ekranı"
-            ozet={okumaModu === "sade" ? "Sade" : "Tam"}
+            ozet={okumaModu === "onerilen" ? "Önerilen" : okumaModu === "sade" ? "Sade" : "Tam"}
             {...kapak("okumaModu")}
           >
             <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.5, margin: "0 4px 4px" }}>
@@ -667,7 +700,7 @@ export default function Navbar() {
 
           {/* ── DÜĞME BOYUTU — 17 Kasım 2026 (data/arayuzOlcegi.js) ───── */}
           <Katlanir
-            theme={theme} ikon={Maximize2} baslik="Düğme boyutu"
+            theme={theme} ikon={Maximize2} baslik="Arayüz boyutları"
             ozet={`Yüzen ${hapAyar.oto ? "otomatik" : `%${Math.round(hapAyar.deger * 100)}`} · Bar ${barAyar.oto ? "otomatik" : `%${Math.round(barAyar.deger * 100)}`} · Sayfa no %${Math.round(sayfaNoAyar.deger * 100)}`}
             {...kapak("dugmeBoyutu")}
           >

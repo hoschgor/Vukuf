@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { Sun, Moon, Pencil, Plus, Trash2, X, Droplets } from "lucide-react"
@@ -511,8 +512,8 @@ function Rozet({ t, secili, boyut, halkaRengi }) {
  * @param kalemBoyu satir düzeninde Özel kalem simgesinin boyu (okuma barı ölçeği)
  * (sutun eski düzenden kalma; kabul ediliyor, kullanılmıyor)
  */
-/* ÇOKLU ÖZEL TEMA (5 Kasım 2026): en çok 3 özel tema listede ayrı ayrı. Dokununca SEÇİLİR
-   (hazır temalar gibi, anında); kalem düzenleme panelini açar; 2. ve 3. temada çöp kutusu
+/* ÇOKLU ÖZEL TEMA (5 Kasım 2026): en çok 10 özel tema (OZEL_EN_COK) listede ayrı ayrı. Dokununca SEÇİLİR
+   (hazır temalar gibi, anında); kalem düzenleme panelini açar; ilk tema dışındakilerde çöp kutusu
    siler. Liste dolmadıysa sonda kısa "Yeni tema" düğmesi: görünen temanın renkleriyle yeni
    bir özel tema kurar, seçer ve düzenleme panelini açar. onOzel(tema) düzenlenecek temayı alır. */
 /* ── GÖSTERİLEN TEMA (önizleme) — ortak depo (11 Kasım 2026) ──────────────
@@ -696,9 +697,9 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                       padding: "6px 8px", borderRadius: "8px", fontSize: "13px", fontFamily: "inherit",
                       color: secili ? theme.accent : theme.text,
                       background: secili ? `${theme.accent}15` : "transparent",
-                      border: "none", cursor: "pointer", marginBottom: "2px",
-                    }}
-                  >
+                      border: "none", cursor: "pointer", marginBottom: "2px", ...secimCerceve(theme, secili),
+}}
+                  ><SecimSusu sec={secili} theme={theme} dal={false} />
                     <span style={{ flexShrink: 0, padding: "2px" }}>
                       <Rozet t={x.t} secili={secili} boyut={32} halkaRengi={theme.accent} />
                     </span>

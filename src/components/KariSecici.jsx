@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState } from "react"
 import { Music2, ChevronDown, Check } from "lucide-react"
 import { KARILAR } from "../data/hooks/useAudioPlayer"
@@ -116,15 +117,15 @@ export default function KariSecici({ kariId, setKariId, theme, barUiOlcegi = 1, 
                     fontSize: `${Math.round(13 * barUiOlcegi)}px`,
                     cursor: "pointer",
                     textAlign: "left",
-                    transition: "background 0.1s",
-                  }}
+                    transition: "background 0.1s", ...secimCerceve(theme, secili),
+}}
                   onMouseEnter={e => {
                     if (!secili) e.currentTarget.style.background = `${theme.accent}08`
                   }}
                   onMouseLeave={e => {
                     if (!secili) e.currentTarget.style.background = "transparent"
                   }}
-                >
+                ><SecimSusu sec={secili} theme={theme} dal={false} />
                   <span>{kari.label}</span>
                   {secili && <Check size={Math.round(13 * barUiOlcegi)} color={theme.accent} />}
                 </button>

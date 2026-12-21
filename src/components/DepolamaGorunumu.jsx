@@ -21,6 +21,7 @@
    değeri satırlarda yazılı (renk tek başına bilgi taşımıyor).
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useState } from "react"
 import { ChevronDown, RotateCw } from "lucide-react"
 import { depolamaOlc, boyutYaz } from "../data/depolamaOlcum"
@@ -233,11 +234,7 @@ export default function DepolamaGorunumu({ theme, tazele = 0, kalici, onKaliciYa
             Kalıcı depolama: <b style={{ color: theme.text }}>{kalici === null || kalici === undefined ? "bilinmiyor" : kalici ? "açık" : "kapalı"}</b>
           </span>
           {kalici === false && onKaliciYap && (
-            <button onClick={onKaliciYap} style={{
-              padding: "5px 10px", borderRadius: "8px", fontSize: "11px",
-              background: "transparent", border: `1px solid ${theme.accent}`,
-              color: theme.accent, fontFamily: "inherit", cursor: "pointer",
-            }}>Kalıcı yap</button>
+            <OneriDugmesi tur="ikincil" theme={theme} onClick={onKaliciYap} style={{ padding: "6px 11px", fontSize: "11px" }}>Kalıcı yap</OneriDugmesi>
           )}
         </div>
         <div style={{ marginTop: "4px", fontSize: "11px" }}

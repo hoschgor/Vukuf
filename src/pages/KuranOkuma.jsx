@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "../components/OneriDugmesi"
 import { SusDagitici } from "../components/HoverSus"
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react"
 import { createPortal } from "react-dom"
@@ -151,6 +152,64 @@ const ARAPCA_FONTLAR = [
   { id: "me-quran",          label: "Me Quran",                   style: "'me_quran', serif",                         google: null },
   { id: "IndopakNastaleeq",  label: "Indopak Nastaleeq",          style: "'IndopakNastaleeq', serif",                 google: null },
 ]
+
+// ── Meal yazı tipi (21 Aralık 2026; okuma ekranının Türkçe yazı tipleri + eski varsayılan Souvenir Demi)
+const MEAL_FONTLARI = [
+  { id: "SouvenirDemi",  label: "Souvenir Demi",  style: "'SouvenirDemi', Georgia, serif" },
+  { id: "Vukuf",         label: "Klasik",         style: "'Vukuf', serif" },
+  { id: "VukufInce",     label: "Klasik (İnce)",  style: "'Vukuf Ince', serif" },
+  { id: "souvenir",      label: "Souvenir",       style: "'Souvenir', 'Souvenir Medium', serif" },
+  { id: "CooperLightBT", label: "CooperLightBT",  style: "'CooperLightBT', serif" },
+  { id: "bookerly",      label: "Bookerly",       style: "'Bookerly', 'Bookerly Display', serif" },
+]
+
+/* YAZI TİPİ AÇILIR LİSTESİ — okuma ekranındaki (OkumaEkrani FontSecici) görünümün aynısı:
+   grup adı, seçili yazı tipi düğmesi, dokununca altında liste. ornek: listede gösterilen örnek yazı */
+function YaziTipiAcilir({ baslik, fontlar, secili, onSec, ornek, theme }) {
+  const [acik, setAcik] = useState(false)
+  const listeRef = useRef(null)
+  const f = fontlar.find(x => x.id === secili) || fontlar[0]
+  useEffect(() => {
+    if (!acik || !listeRef.current) return
+    const t = setTimeout(() => { try { listeRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }) } catch { /* yoksay */ } }, 30)
+    return () => clearTimeout(t)
+  }, [acik])
+  return (
+    <div style={{ marginBottom: "10px" }}>
+      <div style={{ fontSize: "11px", color: theme.textSecondary, marginBottom: "4px", letterSpacing: "1px" }}>{baslik}</div>
+      <button onClick={() => setAcik(v => !v)} aria-expanded={acik} style={{
+        width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px",
+        padding: "8px 12px", borderRadius: "8px", border: `1px solid ${theme.accent}`, background: `${theme.accent}10`,
+        color: theme.text, cursor: "pointer", fontSize: "13px", fontFamily: "inherit",
+      }}>
+        <span style={{ color: acik ? theme.accent : undefined }}>{f.label}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <span style={{ fontFamily: f.style, fontSize: "16px", color: theme.textSecondary }}>{ornek}</span>
+          <ChevronDown size={13} color={acik ? theme.accent : theme.textSecondary} style={{ transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "none" }} />
+        </span>
+      </button>
+      {acik && (
+        <div ref={listeRef} style={{ marginTop: "4px", background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: "10px", overflow: "hidden", boxShadow: "0 2px 10px rgba(0,0,0,0.10)" }}>
+          {fontlar.map((font, i) => {
+            const sec = font.id === f.id
+            return (
+              <button key={font.id} onClick={() => { onSec(font.id); setAcik(false) }} style={{
+                width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 12px",
+                background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit",
+                borderBottom: i < fontlar.length - 1 ? `1px solid ${theme.border}` : "none",
+                ...secimCerceve(theme, sec),
+              }}>
+                <SecimSusu sec={sec} theme={theme} dal={false} yaricap={0} />
+                <span style={{ fontSize: "13px", color: sec ? theme.accent : theme.text }}>{font.label}</span>
+                <span style={{ fontSize: "17px", fontFamily: font.style, color: sec ? theme.accent : theme.textSecondary }}>{ornek}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
 
 // Sûre adı araması için normalize: büyük/küçük + şapka/aksan duyarsız (â→a, İ/I, ş→s…)
 // Kesme, tire ve BOŞLUK da yok sayılıyor (11 Ekim 2026) → "rad" = Ra'd, "aliimran" / "al-i imran"
@@ -343,6 +402,7 @@ function AyarToggle({ etiket, aktif, onToggle, theme, isMobile, barUiOlcegi }) {
 // Videoda gösterilecek AZAMİ âyet sayısı (Bakara gibi uzun sûreler için sınır)
 const VIDEO_AZAMI_AYET = 25
 
+const SADE_BILGI = new Set(["okumaZamani", "sureBilgisi", "cuzBilgisi", "hizbBilgisi"])
 const SADE_OGELERI = [
   { key: "sureMenu",    label: "Sûre Menüsü" },
   { key: "kayit",       label: "Kayıt Menüsü" },
@@ -410,9 +470,9 @@ function SiraSatiri({ k, taraf, onTaraf, theme, isMobile }) {
         borderRadius: "5px", cursor: "pointer",
         border: `1px solid ${taraf === deger ? theme.accent : theme.border}`,
         background: taraf === deger ? `${theme.accent}1e` : "transparent",
-        color: taraf === deger ? theme.accent : theme.textSecondary,
-      }}
-    ><Simge size={12} /></button>
+        color: taraf === deger ? theme.accent : theme.textSecondary, ...secimCerceve(theme, taraf === deger),
+}}
+    ><SecimSusu sec={taraf === deger} theme={theme} dal={false} /><Simge size={12} /></button>
   )
   return (
     <div
@@ -1492,9 +1552,9 @@ export default function KuranOkuma({ kitap }) {
   const [incelemeGoster, setIncelemeGoster] = useState(() => localStorage.getItem("vukuf-btn-inceleme") !== "false")   // 19 Aralık 2026
   const [bolumGoster, setBolumGoster] = useState(() => localStorage.getItem("vukuf-btn-bolum") !== "false")   // 20 Aralık 2026
   const [bolumModu, setBolumModu] = useState(false)   // menü kancası bunu okuduğu için yukarıda
-  // Kelime penceresindeki ses düğmeleri (19 Aralık 2026) — { kelime, ayet }, varsayılan ikisi de açık
+  // Kelime penceresindeki düğmeler (19 Aralık 2026) — { kelime, ayet, inceleme }; sesler açık, İnceleme (21 Aralık 2026) kapalı başlar
   const [kelimePencereSes, setKelimePencereSes] = useState(() => {
-    try { const v = JSON.parse(localStorage.getItem("vukuf-kelime-pencere-ses") || "null"); return { kelime: v?.kelime !== false, ayet: v?.ayet !== false } } catch { return { kelime: true, ayet: true } }
+    try { const v = JSON.parse(localStorage.getItem("vukuf-kelime-pencere-ses") || "null"); return { kelime: v?.kelime !== false, ayet: v?.ayet !== false, inceleme: v?.inceleme === true } } catch { return { kelime: true, ayet: true, inceleme: false } }
   })
   const kelimePencereSesYaz = (deg) => setKelimePencereSes(p => {
     const y = { ...p, ...deg }
@@ -1642,6 +1702,17 @@ const maxWidth = useMemo(() =>
     return ARAPCA_FONTLAR.some(f => f.id === k) ? k : "kfgqpc"
   })
   const aktifArapcaFont = ARAPCA_FONTLAR.find(f => f.id === arapcaFontId) || ARAPCA_FONTLAR[0]
+  const [mealFontId, setMealFontId] = useState(() => {
+    try { const k = localStorage.getItem("vukuf-kuran-meal-font"); return MEAL_FONTLARI.some(f => f.id === k) ? k : "SouvenirDemi" } catch { return "SouvenirDemi" }
+  })
+  const aktifMealFont = MEAL_FONTLARI.find(f => f.id === mealFontId) || MEAL_FONTLARI[0]
+  // Meal gösteren bütün yerler (sayfa, balonlar, meal penceresi, bölüm modu) bu değişkeni okur
+  useEffect(() => {
+    try { localStorage.setItem("vukuf-kuran-meal-font", mealFontId) } catch { /* yoksay */ }
+    const kok = document.documentElement
+    kok.style.setProperty("--kuran-meal-font", aktifMealFont.style)
+    return () => kok.style.removeProperty("--kuran-meal-font")
+  }, [mealFontId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Kullanıcı renk tercihleri (OkumaEkrani'ndaki "Sıfırla"lı yapının aynısı)
   // Boş dize = "tercih yok, temanın rengi geçerli". Özel Tema panelinden farkı:
@@ -4207,21 +4278,14 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             fontSize: "14px", outline: "none",
           }}
         />
-        <button
-          onClick={() => {
+        <OneriDugmesi tur="birincil" theme={theme} onClick={() => {
             const n = Math.min(Math.max(1, Number(sayfaGitInput)), toplamSayfa)
             donusBirak("sayfa", n)
             sayfayaGit(n)
             setSayfaGitAcik(false)
-          }}
-          style={{
-            padding: "8px 14px", borderRadius: "8px",
-            background: theme.accent, color: "#fff",
-            fontSize: "13px", border: "none", cursor: "pointer",
-          }}
-        >
+          }} style={{ padding: "8px 20px", fontSize: "11.5px" }}>
           Git
-        </button>
+        </OneriDugmesi>
       </div>
       <input
         type="range" min={1} max={toplamSayfa} value={mevcutSayfa}
@@ -4347,8 +4411,12 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           }}>
             بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
           </div>
+          {/* Meal yazı tipi önizlemesi: Fâtiha 1. âyetin meali (veriden) */}
+          <div style={{ fontFamily: aktifMealFont.style, fontSize: "13px", color: theme.textSecondary, textAlign: "center", marginTop: "4px", lineHeight: 1.4 }}>
+            {ayetMeal[1]?.[1]}
+          </div>
           <div style={{ fontSize: "10px", color: theme.textSecondary, letterSpacing: "1px", marginTop: "6px", textAlign: "center", opacity: 0.8 }}>
-            {aktifArapcaFont.label}
+            {aktifArapcaFont.label} · {aktifMealFont.label}
           </div>
         </div>
 
@@ -4376,32 +4444,10 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
         </>)}
 
         {aaSekme === "font" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              {ARAPCA_FONTLAR.map(font => (
-                <button
-                  key={font.id}
-                  onClick={() => setArapcaFontId(font.id)}
-                  style={{
-                    display: "flex", alignItems: "center", justifyContent: "space-between",
-                    padding: "10px 12px", borderRadius: "8px",
-                    border: `1px solid ${arapcaFontId === font.id ? theme.accent : theme.border}`,
-                    background: arapcaFontId === font.id ? `${theme.accent}12` : theme.background,
-                    cursor: "pointer", transition: "all 0.15s",
-                    ...secimCerceve(theme, arapcaFontId === font.id),
-                  }}
-                >
-                  <SecimSusu sec={arapcaFontId === font.id} theme={theme} dal={false} />
-                  <span style={{ fontSize: "12px", color: theme.textSecondary }}>{font.label}</span>
-                  <span style={{
-                    fontFamily: font.style,
-                    fontSize: "18px",
-                    color: arapcaFontId === font.id ? theme.accent : theme.text,
-                  }}>
-                    بِسۡمِ
-                  </span>
-                </button>
-              ))}
-            </div>
+          <div>
+            <YaziTipiAcilir baslik="ARAPÇA" fontlar={ARAPCA_FONTLAR} secili={arapcaFontId} onSec={setArapcaFontId} ornek="بِسۡمِ" theme={theme} />
+            <YaziTipiAcilir baslik="MEAL" fontlar={MEAL_FONTLARI} secili={mealFontId} onSec={setMealFontId} ornek="Rahmân" theme={theme} />
+          </div>
         )}
 
         {aaSekme === "sayfa" && (<>
@@ -4671,19 +4717,19 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                   </span>
                   <IosSwitch acik={m.acik} theme={theme} boyut={0.82} />
                 </div>
-                {/* MEALİN YERİ (15 Kasım 2026) — meal açıkken altında: Altında / Gizli */}
+                {/* MEALİN YERİ (15 Kasım 2026) — Altında / dokununca (kelimede ya da âyet rozetinde; 21 Aralık 2026'da "Gizli" adı değişti) */}
                 {m.acik && (
                   <div style={{ margin: "0 4px 6px 14px", paddingLeft: "10px", borderLeft: `2px solid ${theme.accent}44` }}>
                     <div role="radiogroup" aria-label={`${m.etiket} — yeri`} style={{ display: "inline-flex", padding: "2px", borderRadius: "999px", border: `1px solid ${theme.border}`, gap: "2px", margin: "2px 0 4px" }}>
-                      {[["altinda", "Altında"], ["gizli", "Gizli"]].map(([d, ad]) => {
+                      {[["altinda", "Altında"], ["gizli", m.id === "kelime" ? "Kelimede" : "Rozette"]].map(([d, ad]) => {
                         const sec = mealGor[m.id] === d
                         return (
                           <button key={d} role="radio" aria-checked={sec} onClick={() => mealGorunumYaz({ [m.id]: d })}
                             style={{
                               padding: `${Math.round(4 * barUiOlcegi)}px ${Math.round(12 * barUiOlcegi)}px`, borderRadius: "999px", border: "none", cursor: "pointer",
                               fontFamily: "inherit", fontSize: `${ayarAlt}px`, fontWeight: sec ? 700 : 500,
-                              background: sec ? theme.accent : "transparent", color: sec ? "#fff" : theme.text,
-                            }}>{ad}</button>
+                              background: sec ? theme.accent : "transparent", color: sec ? theme.accent : theme.text, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />{ad}</button>
                         )
                       })}
                     </div>
@@ -4849,11 +4895,17 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           <AltCekmece baslik="Sade mod ögeleri" acik={sadeIcerikAcik} onDegis={() => setSadeIcerikAcik(v => !v)}
             theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>
             <AltBaslik theme={theme} olcek={barUiOlcegi} isMobile={isMobile}>Sade modda görünecek ögeler</AltBaslik>
-            {SADE_OGELERI.map(o => (
-              <AyarToggle key={o.key} etiket={o.label}
-                aktif={!sadeGizli[o.key]}
-                onToggle={() => setSadeGizli(p => ({ ...p, [o.key]: !p[o.key] }))}
-                {...{theme, isMobile, barUiOlcegi}} />
+            {/* Bilgi ögeleri ayrı başlık altında (21 Aralık 2026) */}
+            {[true, false].map(bilgi => (
+              <div key={bilgi ? "b" : "d"}>
+                <div style={{ fontSize: `${ayarAlt - 0.5}px`, letterSpacing: "0.08em", color: theme.textSecondary, margin: bilgi ? "2px 2px" : "10px 2px 2px" }}>{bilgi ? "BİLGİ" : "MENÜ BUTONLARI"}</div>
+                {SADE_OGELERI.filter(o => SADE_BILGI.has(o.key) === bilgi).map(o => (
+                  <AyarToggle key={o.key} etiket={o.label}
+                    aktif={!sadeGizli[o.key]}
+                    onToggle={() => setSadeGizli(p => ({ ...p, [o.key]: !p[o.key] }))}
+                    {...{theme, isMobile, barUiOlcegi}} />
+                ))}
+              </div>
             ))}
           </AltCekmece>
           {/* KELİME PENCERESİ (19 Aralık 2026) — kelimeye dokununca açılan penceredeki ses düğmeleri gizlenebilir */}
@@ -4863,6 +4915,8 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
               onToggle={() => kelimePencereSesYaz({ kelime: !kelimePencereSes.kelime })} {...{theme, isMobile, barUiOlcegi}} />
             <AyarToggle etiket="Âyet seslendirme" aktif={kelimePencereSes.ayet}
               onToggle={() => kelimePencereSesYaz({ ayet: !kelimePencereSes.ayet })} {...{theme, isMobile, barUiOlcegi}} />
+            <AyarToggle etiket="İnceleme" aktif={kelimePencereSes.inceleme}
+              onToggle={() => kelimePencereSesYaz({ inceleme: !kelimePencereSes.inceleme })} {...{theme, isMobile, barUiOlcegi}} />
           </AltCekmece>
         </AyarCekmecesi>
 
@@ -5328,6 +5382,9 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           // Ayarlar → Meal → Morfoloji bilgisi kapalıysa çekim satırı çıkmaz (15 Kasım 2026)
           sarf={popup.kelime?.id && mealGor.morfoloji ? (sarfSozluk?.[popup.kelime.id] || null) : null}
           sesDugmeleri={kelimePencereSes}
+          onInceleme={kelimePencereSes.inceleme && popup.kelime?.id ? () => { const id = String(popup.kelime.id); setPopup(null); setIncelemeGizli(false); setInceleme(id) } : null}
+          onMealKapat={kelimeMeali ? () => setKelimeMeali(false) : null}
+          mealFont={aktifMealFont.style}
           onKapat={() => setPopup(null)}
         />
       )}
@@ -5377,8 +5434,8 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             flex: 1, padding: "8px 6px", borderRadius: "10px", cursor: "pointer", fontSize: "13px", fontWeight: 600,
             border: `1px solid ${tmMod === mod ? theme.accent : theme.border}`,
             background: tmMod === mod ? theme.accent : "transparent",
-            color: tmMod === mod ? "#fff" : theme.textSecondary,
-          }}>{etiket}</button>
+            color: tmMod === mod ? theme.accent : theme.textSecondary, ...secimCerceve(theme, tmMod === mod),
+}}><SecimSusu sec={tmMod === mod} theme={theme} dal={false} />{etiket}</button>
         )
         const satir = (label, cocuk) => (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginTop: "12px" }}>
@@ -5508,8 +5565,8 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                             width: "100%", display: "flex", alignItems: "center", gap: "8px", textAlign: "left",
                             padding: "8px 10px", borderRadius: "8px", border: "none", cursor: "pointer", fontSize: "13px", fontFamily: "inherit",
                             background: k.id === player.kariId ? `${theme.accent}15` : "transparent",
-                            color: k.id === player.kariId ? theme.accent : theme.text,
-                          }}>
+                            color: k.id === player.kariId ? theme.accent : theme.text, ...secimCerceve(theme, k.id === player.kariId),
+}}><SecimSusu sec={k.id === player.kariId} theme={theme} dal={false} />
                             <span style={{ flex: 1 }}>{k.label}</span>
                             {k.id === player.kariId && <Check size={14} color={theme.accent} />}
                           </button>
@@ -5531,10 +5588,8 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
               </div>
 
               <div style={{ display: "flex", gap: "8px", marginTop: "14px" }}>
-                <button onClick={tekrariSifirla} style={{ flex: 1, padding: "11px", borderRadius: "12px", border: `1px solid ${theme.border}`, background: "transparent", color: theme.textSecondary, cursor: "pointer", fontSize: "14px", fontWeight: 600 }}>Sıfırla</button>
-                <button onClick={tekrariUygula} disabled={kaydetGecersiz}
-                  style={{ flex: 1, padding: "11px", borderRadius: "12px", border: "none", cursor: kaydetGecersiz ? "not-allowed" : "pointer", fontSize: "14px", fontWeight: 600,
-                    background: theme.accent, color: "#fff", opacity: kaydetGecersiz ? 0.5 : 1 }}>Kaydet</button>
+                <OneriDugmesi tur="ikincil" theme={theme} onClick={tekrariSifirla} style={{ flex: 1 }}>Sıfırla</OneriDugmesi>
+                <OneriDugmesi tur="birincil" theme={theme} onClick={tekrariUygula} disabled={kaydetGecersiz} style={{ flex: 1 }}>Kaydet</OneriDugmesi>
               </div>
             </div>
           </>
@@ -7060,11 +7115,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
 
               {/* Tamam */}
               <div style={{ padding: "10px 14px", borderTop: `1px solid ${theme.border}` }}>
-                <button onClick={() => setBilgiAcik(false)} style={{
-                  width: "100%", padding: "10px", borderRadius: "9px",
-                  border: "none", background: theme.accent, color: "#fff",
-                  fontSize: isMobile ? "13px" : "14px", fontWeight: 600, cursor: "pointer",
-                }}>Tamam</button>
+                <OneriDugmesi tur="birincil" theme={theme} onClick={() => setBilgiAcik(false)} style={{ width: "100%" }}>Tamam</OneriDugmesi>
               </div>
             </div>
           </div>

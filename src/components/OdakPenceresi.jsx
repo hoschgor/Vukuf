@@ -19,6 +19,7 @@
    orada aynı işi mushafın kendi takibi görüyor.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useLocation } from "react-router-dom"
 import { Glasses, X, SkipBack, SkipForward, Play, Pause, Pin, PinOff, LocateFixed, Type, Loader2 } from "lucide-react"
@@ -119,7 +120,7 @@ function Kabuk({ baslik, alt, surekli, pinDegis, kapat, kapRef, askida, takibeDo
   const boyut = BOYUTLAR[boyutIdx]
   const kucukDugme = (aktif) => ({
     width: "36px", height: "36px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-    border: "none", cursor: "pointer", background: aktif ? `${ac}22` : "transparent", color: aktif ? ac : theme.textSecondary, flexShrink: 0,
+    border: "none", cursor: "pointer", background: aktif ? `${ac}22` : "transparent", color: aktif ? ac : theme.textSecondary, flexShrink: 0, ...secimCerceve(theme, aktif),
   })
   return (
     <div role="dialog" aria-modal="true" aria-label={`Odak · ${baslik}`}
@@ -140,12 +141,12 @@ function Kabuk({ baslik, alt, surekli, pinDegis, kapat, kapRef, askida, takibeDo
         </span>
         {araclar}
         <button onClick={() => { const y = (boyutIdx + 1) % BOYUTLAR.length; setBoyutIdx(y); yazJSON(BOYUT_ANAHTAR, y) }}
-          aria-label="Yazı boyutu" title="Yazı boyutu" style={kucukDugme(false)}><Type size={17} /></button>
+          aria-label="Yazı boyutu" title="Yazı boyutu" style={kucukDugme(false)}><SecimSusu sec={false} theme={theme} dal={false} /><Type size={17} /></button>
         <button onClick={pinDegis} aria-pressed={surekli}
           aria-label={surekli ? "Ekran dışında görünür" : "Ekran dışında gizli"}
           title={surekli ? "Görünür — okuma ekran dışında sürdükçe bu pencere kendiliğinden açılır" : "Gizli — pencere kendiliğinden açılmaz, yalnız ses sürer"}
-          style={kucukDugme(surekli)}>{surekli ? <Pin size={17} /> : <PinOff size={17} />}</button>
-        <button onClick={kapat} aria-label="Odağı kapat" title="Kapat" style={kucukDugme(false)}><X size={19} /></button>
+          style={kucukDugme(surekli)}><SecimSusu sec={surekli} theme={theme} dal={false} />{surekli ? <Pin size={17} /> : <PinOff size={17} />}</button>
+        <button onClick={kapat} aria-label="Odağı kapat" title="Kapat" style={kucukDugme(false)}><SecimSusu sec={false} theme={theme} dal={false} /><X size={19} /></button>
       </div>
 
       {/* Metin — kenarları yumuşakça solan kaydırma alanı */}
@@ -168,12 +169,12 @@ function Kabuk({ baslik, alt, surekli, pinDegis, kapat, kapRef, askida, takibeDo
             boxShadow: "0 4px 14px rgba(0,0,0,0.18)", whiteSpace: "nowrap",
           }}><LocateFixed size={15} /> Okunan yere dön</button>
         )}
-        <button onClick={onceki} aria-label="Önceki" title="Önceki" style={{ ...kucukDugme(false), width: "44px", height: "44px", color: theme.text }}><SkipBack size={20} /></button>
+        <button onClick={onceki} aria-label="Önceki" title="Önceki" style={{ ...kucukDugme(false), width: "44px", height: "44px", color: theme.text }}><SecimSusu sec={false} theme={theme} dal={false} /><SkipBack size={20} /></button>
         <button onClick={oynat} aria-label={calar ? "Duraklat" : "Devam et"} title={calar ? "Duraklat" : "Devam et"}
           style={{ width: "56px", height: "56px", borderRadius: "50%", border: "none", cursor: "pointer", background: ac, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 4px 14px ${ac}55` }}>
           {hazirlaniyor ? <Loader2 size={22} style={{ animation: "vkOdakDon 1s linear infinite" }} /> : calar ? <Pause size={22} /> : <Play size={22} style={{ marginLeft: "3px" }} />}
         </button>
-        <button onClick={sonraki} aria-label="Sonraki" title="Sonraki" style={{ ...kucukDugme(false), width: "44px", height: "44px", color: theme.text }}><SkipForward size={20} /></button>
+        <button onClick={sonraki} aria-label="Sonraki" title="Sonraki" style={{ ...kucukDugme(false), width: "44px", height: "44px", color: theme.text }}><SecimSusu sec={false} theme={theme} dal={false} /><SkipForward size={20} /></button>
         <style>{`@keyframes vkOdakDon { to { transform: rotate(360deg) } }`}</style>
       </div>
     </div>
@@ -235,7 +236,8 @@ function KuranOdak({ player, surekli, pinDegis, kapat }) {
   const secip = (k, ad) => (
     <button onClick={() => gorunumDegis(k)} aria-pressed={!!gorunum[k]}
       style={{ padding: "5px 9px", borderRadius: "999px", fontSize: "12px", fontFamily: "inherit", fontWeight: 600, cursor: "pointer",
-        border: `1px solid ${gorunum[k] ? ac : theme.border}`, background: gorunum[k] ? `${ac}18` : "transparent", color: gorunum[k] ? ac : theme.textSecondary, flexShrink: 0 }}>{ad}</button>
+        border: `1px solid ${gorunum[k] ? ac : theme.border}`, background: gorunum[k] ? `${ac}18` : "transparent", color: gorunum[k] ? ac : theme.textSecondary, flexShrink: 0, ...secimCerceve(theme, gorunum[k]),
+}}><SecimSusu sec={gorunum[k]} theme={theme} dal={false} />{ad}</button>
   )
   return (
     <Kabuk baslik={sureNo ? `${sureAdi(sureNo)} Sûresi` : "Kur'ân-ı Kerîm"}

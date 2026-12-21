@@ -1,5 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "./OneriDugmesi"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useEffect } from "react"
 import {
   DndContext, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors,
@@ -139,9 +141,9 @@ function SiraSatiri({ k, bilgi, taraf, onTaraf, theme, isMobile }) {
         borderRadius: "5px", cursor: "pointer",
         border: `1px solid ${taraf === deger ? theme.accent : theme.border}`,
         background: taraf === deger ? `${theme.accent}1e` : "transparent",
-        color: taraf === deger ? theme.accent : theme.textSecondary,
-      }}
-    ><Simge size={12} /></button>
+        color: taraf === deger ? theme.accent : theme.textSecondary, ...secimCerceve(theme, taraf === deger),
+}}
+    ><SecimSusu sec={taraf === deger} theme={theme} dal={false} /><Simge size={12} /></button>
   )
   return (
     <div
@@ -313,17 +315,9 @@ export default function BarSiraPaneli({
             <RotateCcw size={14} />
             {sifirlaOnay ? "Emin misin?" : "Sıfırla"}
           </button>
-          <button
-            onClick={() => onKaydet(siraTaslak, tarafTaslak)}
-            style={{
-              flex: 1, padding: "10px 8px", borderRadius: "9px", border: "none",
-              background: theme.accent, color: "#fff", cursor: "pointer",
-              fontSize: isMobile ? "12px" : "13px", fontWeight: 600,
-              display: "flex", alignItems: "center", justifyContent: "center", gap: "5px",
-            }}
-          >
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => onKaydet(siraTaslak, tarafTaslak)} style={{ flex: 1, padding: "10px 18px" }}>
             <Save size={14} /> Kaydet
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </div>

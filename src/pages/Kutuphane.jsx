@@ -1,5 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "../components/OneriDugmesi"
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from "react"
 import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { HizbYildizi } from "../components/HoverSus"
@@ -2270,10 +2272,10 @@ function RafArama({ deger, setDeger, theme, acik, setAcik }) {
         title="Rafta ara"
         style={{
           display: "flex", alignItems: "center", padding: "4px 8px", borderRadius: "20px", cursor: "pointer",
-          background: acik ? theme.accent : `${theme.accent}15`, color: acik ? "#fff" : theme.accent,
-          border: `1px solid ${acik ? theme.accent : theme.border}`,
-        }}
-      >
+          background: acik ? theme.accent : `${theme.accent}15`, color: acik ? theme.accent : theme.accent,
+          border: `1px solid ${acik ? theme.accent : theme.border}`, ...secimCerceve(theme, acik),
+}}
+      ><SecimSusu sec={acik} theme={theme} dal={false} />
         <Search size={13} />
       </span>
     </>
@@ -2619,9 +2621,9 @@ function KitapSecici({ theme, tumKitaplar, mevcutIdler, onKapat, onEkle }) {
                 style={{
                   display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px",
                   borderBottom: `1px solid ${theme.border}`, cursor: ekli ? "default" : "pointer",
-                  background: sec ? `${theme.accent}12` : "transparent", opacity: ekli ? 0.5 : 1,
-                }}
-              >
+                  background: sec ? `${theme.accent}12` : "transparent", opacity: ekli ? 0.5 : 1, ...secimCerceve(theme, sec),
+}}
+              ><SecimSusu sec={sec} theme={theme} dal={false} />
                 <div style={{
                   width: "20px", height: "20px", borderRadius: "5px", flexShrink: 0,
                   border: `2px solid ${sec || ekli ? theme.accent : theme.border}`,
@@ -2639,14 +2641,11 @@ function KitapSecici({ theme, tumKitaplar, mevcutIdler, onKapat, onEkle }) {
           })}
         </div>
         <div style={{ display: "flex", gap: "10px", padding: "14px 16px", borderTop: `1px solid ${theme.border}` }}>
-          <button onClick={onKapat} style={{ flex: 1, padding: "11px", borderRadius: "10px", background: "transparent", border: `1px solid ${theme.border}`, color: theme.textSecondary, cursor: "pointer", fontSize: "14px" }}>İptal</button>
-          <button
-            onClick={() => onEkle([...secili])}
-            disabled={secili.size === 0}
-            style={{ flex: 2, padding: "11px", borderRadius: "10px", background: secili.size ? theme.accent : `${theme.accent}55`, border: "none", color: "#fff", cursor: secili.size ? "pointer" : "default", fontSize: "14px", fontWeight: 600 }}
-          >
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={onKapat} style={{ flex: 1 }}>İptal</OneriDugmesi>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => onEkle([...secili])}
+            disabled={secili.size === 0} style={{ flex: 2 }}>
             Ekle{secili.size ? ` (${secili.size})` : ""}
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </>
@@ -2676,14 +2675,11 @@ function YeniRafModal({ theme, isim, setIsim, onIptal, onDevam }) {
           style={{ width: "100%", background: theme.background, border: `1px solid ${theme.accent}40`, borderRadius: "10px", padding: "11px 14px", fontSize: "14px", color: theme.text, outline: "none", marginBottom: "16px" }}
         />
         <div style={{ display: "flex", gap: "10px" }}>
-          <button onClick={onIptal} style={{ flex: 1, padding: "11px", borderRadius: "10px", background: "transparent", border: `1px solid ${theme.border}`, color: theme.textSecondary, cursor: "pointer", fontSize: "14px" }}>İptal</button>
-          <button
-            onClick={() => isim.trim() && onDevam()}
-            disabled={!isim.trim()}
-            style={{ flex: 2, padding: "11px", borderRadius: "10px", background: isim.trim() ? theme.accent : `${theme.accent}55`, border: "none", color: "#fff", cursor: isim.trim() ? "pointer" : "default", fontSize: "14px", fontWeight: 600 }}
-          >
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={onIptal} style={{ flex: 1 }}>İptal</OneriDugmesi>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => isim.trim() && onDevam()}
+            disabled={!isim.trim()} style={{ flex: 2 }}>
             Kitap seç →
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </>
@@ -3295,10 +3291,10 @@ export default function Kutuphane() {
               style={{
                 display: "flex", alignItems: "center", gap: "6px", padding: "8px 12px", borderRadius: "10px",
                 background: gizlemeMod ? theme.accent : `${theme.accent}15`,
-                color: gizlemeMod ? "#fff" : theme.accent,
-                border: `1px solid ${theme.accent}`, fontSize: "13px", cursor: "pointer",
-              }}
-            >
+                color: gizlemeMod ? theme.accent : theme.accent,
+                border: `1px solid ${theme.accent}`, fontSize: "13px", cursor: "pointer", ...secimCerceve(theme, gizlemeMod),
+}}
+            ><SecimSusu sec={gizlemeMod} theme={theme} dal={false} />
               {gizlemeMod ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
 
@@ -3331,10 +3327,10 @@ export default function Kutuphane() {
                 style={{
                   display: "flex", alignItems: "center", gap: "6px", padding: "8px 12px", borderRadius: "10px",
                   background: bosGizle ? theme.accent : "transparent",
-                  color: bosGizle ? "#fff" : theme.accent,
-                  border: `1px solid ${theme.accent}`, fontSize: "13px", cursor: "pointer",
-                }}
-              >
+                  color: bosGizle ? theme.accent : theme.accent,
+                  border: `1px solid ${theme.accent}`, fontSize: "13px", cursor: "pointer", ...secimCerceve(theme, bosGizle),
+}}
+              ><SecimSusu sec={bosGizle} theme={theme} dal={false} />
                 {bosGizle ? <Check size={14} /> : <PackageX size={14} />}
                 Boş rafları gizle{(bosIdler.length || bosAlimSayisi || bosAltSayisi)
                   ? ` (${[bosIdler.length && `${bosIdler.length} raf`, bosAlimSayisi && `${bosAlimSayisi} âlim`, bosAltSayisi && `${bosAltSayisi} alt raf`].filter(Boolean).join(", ")})`

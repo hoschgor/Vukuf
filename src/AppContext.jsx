@@ -61,15 +61,15 @@ function sistemKoyuMu() {
 }
 
 /* ── ÖZEL TEMALAR (5 Kasım 2026) ─────────────────────────────────────────────
-   En fazla 3 özel tema. Bir renk değişince soru sormadan seçili özel tema düzenlenir (hiç yoksa 1. özel tema oluşur); "Tema ekle" seçili hazır temanın renkleriyle yeni özel tema açar.
-   Kimlikler: "custom" (1. — eski tek özel temanın kimliği aynen), "custom-2", "custom-3".
+   En fazla 10 özel tema (21 Aralık 2026'da 3'ten çıkarıldı). Bir renk değişince soru sormadan seçili özel tema düzenlenir (hiç yoksa 1. özel tema oluşur); "Tema ekle" seçili hazır temanın renkleriyle yeni özel tema açar.
+   Kimlikler: "custom" (1. — eski tek özel temanın kimliği aynen), "custom-2" … "custom-10".
    Kayıt: "vukuf-ozel-temalar" (dizi). 1. tema ayrıca eski "vukuf-ozel-tema" anahtarına da
    yazılır (eski yedekler/okuyucular bozulmasın). `taban`: temanın türetildiği hazır tema
    (renk "Sıfırla"sı ona döner). */
-export const OZEL_EN_COK = 3
-const OZEL_IDLER = ["custom", "custom-2", "custom-3"]
+export const OZEL_EN_COK = 10
+const OZEL_IDLER = Array.from({ length: OZEL_EN_COK }, (_, i) => (i ? `custom-${i + 1}` : "custom"))
 export const ozelMi = (id) => typeof id === "string" && OZEL_IDLER.includes(id)
-const OZEL_ADLAR = { custom: "Özel", "custom-2": "Özel 2", "custom-3": "Özel 3" }
+const OZEL_ADLAR = Object.fromEntries(OZEL_IDLER.map((id, i) => [id, i ? `Özel ${i + 1}` : "Özel"]))
 
 function ozelleriOku() {
   try {

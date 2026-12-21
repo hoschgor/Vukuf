@@ -9,6 +9,8 @@
    İsteğe bağlı `not`: seçili sıranın altında tek satırlık soluk açıklama.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
+
 export default function SiraSecici({ theme, secenekler, deger, varsayilan, onSec, olcek = 1, not }) {
   const ac = theme.accent
   const px = (n) => `${Math.round(n * olcek)}px`
@@ -28,9 +30,10 @@ export default function SiraSecici({ theme, secenekler, deger, varsayilan, onSec
                 style={{
                   padding: `${px(3)} ${px(10)}`, borderRadius: "999px", border: "none", cursor: "pointer",
                   fontFamily: "inherit", fontSize: px(11), fontWeight: secili ? 700 : 500, whiteSpace: "nowrap",
-                  background: secili ? ac : "transparent", color: secili ? "#fff" : theme.textSecondary,
+                  background: "transparent", color: secili ? ac : theme.textSecondary,
                   transition: "background .15s, color .15s",
-                }}>{s.ad}</button>
+                  ...secimCerceve(theme, secili),
+                }}><SecimSusu sec={secili} theme={theme} dal={false} />{s.ad}</button>
             )
           })}
         </div>

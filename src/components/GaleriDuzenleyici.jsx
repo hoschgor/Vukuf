@@ -21,6 +21,7 @@
    (data/izlemeGaleri.js). Kaldırılan öğe 5 sn "Geri al" süresince silinmez.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { X, Plus, Loader2, Film, Pencil, Timer, Layers, Shuffle, GripHorizontal, Trash2, FileVideo, Image as ImageIcon } from "lucide-react"
 import {
@@ -67,7 +68,7 @@ function DonusturmeKarti({ theme, bekleyen, onVazgec, onBasla }) {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ flex: 1, color: theme.textSecondary, fontSize: "11px" }}>Bu pencere kapatılsa da dönüştürme sürer.</span>
-          <button onClick={donusturmeyiDurdur} style={dugme(false)}>Durdur</button>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={donusturmeyiDurdur} style={{ padding: "7px 13px", fontSize: "12px" }}>Durdur</OneriDugmesi>
         </div>
       </div>
     )
@@ -86,8 +87,8 @@ function DonusturmeKarti({ theme, bekleyen, onVazgec, onBasla }) {
           </div>
         </div>
         <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-          <button onClick={onVazgec} style={dugme(false)}>Vazgeç</button>
-          <button onClick={onBasla} style={dugme(true)}>Dönüştür ve ekle</button>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={onVazgec} style={{ padding: "7px 13px", fontSize: "12px" }}>Vazgeç</OneriDugmesi>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={onBasla} style={{ padding: "8px 20px", fontSize: "11.5px" }}>Dönüştür ve ekle</OneriDugmesi>
         </div>
       </div>
     )
@@ -206,13 +207,9 @@ export function GaleriOzeti({ theme, galeri, ogeler, iz, not, onDuzenle }) {
           {sayim}{slayt ? ` · ${slayt}` : ""}{ekNot ? ` · ${ekNot}` : ""}
         </span>
       </span>
-      <button onClick={onDuzenle} style={{
-        display: "flex", alignItems: "center", gap: "6px", flexShrink: 0,
-        padding: "7px 12px", borderRadius: "999px", border: "none", cursor: "pointer",
-        background: ac, color: "#fff", fontSize: "12px", fontWeight: 700, fontFamily: "inherit",
-      }}>
+      <OneriDugmesi tur="birincil" theme={theme} onClick={onDuzenle} style={{ flexShrink: 0, padding: "8px 20px", fontSize: "11.5px" }}>
         <Pencil size={13} /> Düzenle
-      </button>
+      </OneriDugmesi>
     </div>
   )
 }
@@ -411,10 +408,7 @@ export default function GaleriDuzenleyici({ acik, kapat, theme, isMobile, baglam
               {galeri.length ? [sayim, boyutYaz(toplamBoyut)].filter(Boolean).join(" · ") : "Henüz resim ya da video yok"}
             </span>
           </span>
-          <button onClick={kapat} style={{
-            padding: "8px 16px", borderRadius: "999px", border: "none", cursor: "pointer",
-            background: ac, color: "#fff", fontSize: "13px", fontWeight: 700, fontFamily: "inherit",
-          }}>Bitti</button>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={kapat} style={{ padding: "9px 22px" }}>Bitti</OneriDugmesi>
         </div>
 
         {/* GÖVDE */}

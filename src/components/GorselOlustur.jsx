@@ -1,5 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "./OneriDugmesi"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import {
   X, Download, Share2, Plus, Check, Loader2,
@@ -2254,7 +2256,7 @@ export default function GorselOlustur({
     border: `1px solid ${aktif ? theme.accent : theme.border}`,
     background: aktif ? `${theme.accent}1e` : "transparent",
     color: aktif ? theme.accent : theme.textSecondary,
-    fontSize: isMobile ? "11px" : "12px", fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0,
+    fontSize: isMobile ? "11px" : "12px", fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0, ...secimCerceve(theme, aktif),
   })
   // overscrollBehaviorY:"auto" → panel kilidinin `.vukuf-panel *{overscroll-behavior:contain}`
   // kuralını satır içi olarak ezer; şeritte yutulan dikey kaydırma üst kutuya zincirlenebilir.
@@ -2278,7 +2280,7 @@ export default function GorselOlustur({
       onClick={() => !kapali && ayarla(v => !v)}
       disabled={kapali}
       style={{ ...cipStil(deger && !kapali), opacity: kapali ? 0.35 : 1, cursor: kapali ? "not-allowed" : "pointer" }}
-    >
+    ><SecimSusu sec={deger && !kapali} theme={theme} dal={false} />
       {deger && !kapali ? <Check size={12} /> : <span style={{ width: 12 }} />} {etiket}
     </button>
   )
@@ -2331,11 +2333,11 @@ export default function GorselOlustur({
                       padding: isMobile ? "5px 10px" : "6px 13px", borderRadius: "999px",
                       border: "none", cursor: kapali ? "not-allowed" : "pointer",
                       background: mod === m.id ? theme.accent : "transparent",
-                      color: mod === m.id ? "#fff" : theme.textSecondary,
+                      color: mod === m.id ? theme.accent : theme.textSecondary,
                       opacity: kapali ? 0.4 : 1,
-                      fontSize: isMobile ? "11px" : "12px", fontWeight: 600, whiteSpace: "nowrap",
-                    }}
-                  ><I size={12} /> {m.ad}</button>
+                      fontSize: isMobile ? "11px" : "12px", fontWeight: 600, whiteSpace: "nowrap", ...secimCerceve(theme, mod === m.id),
+}}
+                  ><SecimSusu sec={mod === m.id} theme={theme} dal={false} /><I size={12} /> {m.ad}</button>
                 )
               })}
             </span>
@@ -2447,7 +2449,7 @@ export default function GorselOlustur({
           {/* YAZI RENGİ — otomatik + öneriler + son 5 renk + özel renk */}
           <AyarBaslik theme={theme} ikon={Palette}>Yazı rengi</AyarBaslik>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "4px", alignItems: "center" }}>
-            <button onClick={() => setYaziRengi(null)} style={cipStil(yaziRengi === null)}>Otomatik</button>
+            <button onClick={() => setYaziRengi(null)} style={cipStil(yaziRengi === null)}><SecimSusu sec={yaziRengi === null} theme={theme} dal={false} />Otomatik</button>
 
             {/* ÖZEL RENK — input'un KENDİSİ düğme; tıklanınca tarayıcının renk paleti açılır.
                 (Gizli/sıfır boyutlu input iOS'ta paleti açmıyordu ve panelin altında ince bir
@@ -2767,21 +2769,12 @@ export default function GorselOlustur({
                 <Download size={15} /> {hazirDosya.tur.startsWith("video") ? "Videoyu al" : "Görseli al"}
               </a>
             )}
-            <button
-              onClick={mod === "video" ? videoKaydet : indir}
-              disabled={calisiyor}
-              style={{
-                display: "flex", alignItems: "center", gap: "7px",
-                padding: isMobile ? "10px 16px" : "11px 20px", borderRadius: "10px", border: "none",
-                background: theme.accent, color: "#fff", cursor: calisiyor ? "wait" : "pointer",
-                fontSize: isMobile ? "13px" : "14px", fontWeight: 600,
-              }}
-            >
+            <OneriDugmesi tur="birincil" theme={theme} onClick={mod === "video" ? videoKaydet : indir} disabled={calisiyor} style={{ cursor: calisiyor ? "wait" : "pointer" }}>
               {calisiyor ? <Loader2 size={15} />
                 : mod === "video" ? <Film size={15} />
                 : (navigator.canShare ? <Share2 size={15} /> : <Download size={15} />)}
               {mod === "video" ? "Videoyu Kaydet" : "Kaydet"}
-            </button>
+            </OneriDugmesi>
           </>)}
         </div>
       </div>

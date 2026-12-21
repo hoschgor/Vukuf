@@ -16,6 +16,7 @@
    position:fixed ona göre konumlanırdı.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { guvenliAlan } from "../data/hooks/useEkranIcinde"
@@ -181,11 +182,7 @@ export default function RenkSeciciPencere({ acik, capa, deger, onSec, onKapat, t
               border: `1px solid ${yaziGecerli ? theme.border : "#c0392b"}`, background: theme.background, color: theme.text,
               userSelect: "text", WebkitUserSelect: "text",
             }} />
-          <button onClick={() => { onSec(hex); onKapat() }}
-            style={{
-              padding: "6px 12px", borderRadius: "8px", border: "none", cursor: "pointer", fontFamily: "inherit",
-              fontSize: "12.5px", fontWeight: 600, background: theme.accent, color: "#fff",
-            }}>Seç</button>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => { onSec(hex); onKapat() }} style={{ padding: "8px 20px", fontSize: "11.5px" }}>Seç</OneriDugmesi>
         </div>
       </div>
     </>,

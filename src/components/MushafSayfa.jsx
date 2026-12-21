@@ -21,7 +21,7 @@ import { useHarekeFont, harekeFontKimligi } from "../data/harekeFont"
 import OkunanDalSusu from "./OkunanDalSusu"
 import { kelimeAnlamAl } from "../data/kuranKelimeVeri"
 import ayetMeal from "../data/ayet-meal.json"
-import { okumaRenkleri, ayetRengi } from "../data/mealGorunum"
+import { okumaRenkleri, ayetRengi, MEAL_FONT } from "../data/mealGorunum"
 import DalCentik from "./DalCentik"
 // GEÇİCİ — dönme teşhisi sayacı (ölçüm bitince silinecek)
 // import { SAYAC as DONME_SAYAC } from "../data/donmeTeshis"   // ⏸ dönme teşhisi (yorumda)
@@ -444,7 +444,7 @@ function MushafSayfa({
             <div key={`meal-${grup.sure.id}-${grup.ayetNo}`} className="vk-ayet-meal-alt" style={{
               position: "relative",
               direction: "ltr", textAlign: "left", width: "100%", boxSizing: "border-box",
-              fontFamily: "'SouvenirDemi', Georgia, serif", fontSize: `${Math.max(12, Math.round(fontSize * 0.56))}px`,
+              fontFamily: MEAL_FONT, fontSize: `${Math.max(12, Math.round(fontSize * 0.56))}px`,
               lineHeight: 1.6, color: ar || theme.textSecondary, whiteSpace: "pre-line",
               margin: `${-fontSize * 0.05}px 0 ${fontSize * 0.45}px`, padding: `${fontSize * 0.2}px ${fontSize * 0.35}px ${fontSize * 0.2}px ${dalEn + 7}px`,
               background: `${ar || theme.accent}${ar ? "0d" : "08"}`, borderRadius: "8px",
@@ -537,7 +537,7 @@ function MushafSayfa({
               // okunan âyetin dalı açıksa dal için yer bırakılır). Ardışık kelimelerin anlamı aynıysa
               // (birleşik kelime dahil) tek öbek olarak ortalanır.
               const anlamStil = (el) => ({
-                display: "block", fontFamily: "'SouvenirDemi', Georgia, serif",
+                display: "block", fontFamily: MEAL_FONT,
                 fontSize: `${Math.max(9.5, Math.round(fontSize * 0.4 * 10) / 10)}px`, lineHeight: 1.2,
                 color: okumaRenkHaritasi?.get(el.kelime.id) || ayetRenk(el.sure.id, el.ayet.no) || theme.textSecondary,
                 textAlign: "center", whiteSpace: "normal", overflowWrap: "anywhere",

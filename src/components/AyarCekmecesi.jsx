@@ -95,7 +95,7 @@ export function AyarCekmecesi({ id, baslik, ozet, ikon, theme, olcek = 1, isMobi
         onOnceki={i > 0 ? onceki : null} onSonraki={i >= 0 && i < l.length - 1 ? sonraki : null}
         komsu={(d) => { const k = komsu(d); return k ? kitap.bilgiRef.current[k] || null : null }}>
         <KitapBasligi theme={theme} Ikon={ikon} baslik={baslik} ust={kitap.ust} onAc={() => kitap.ac(null)} kenar={kitap.kenar} dar
-          konum={{ sira: i, toplam: l.length, git: (j) => { const k = l[j]; if (k) kitap.ac(k) } }} />
+          konum={{ sira: i, toplam: l.length, git: (j) => { const k = l[j]; if (k) kitap.ac(k) }, basliklar: () => l.map(k => kitap.bilgiRef.current[k] || null) }} />
         <div style={{ padding: "10px 2px 4px", display: "flex", flexDirection: "column", gap: "12px" }}>{children}</div>
       </KitapSayfasi>
     )

@@ -18,6 +18,7 @@
    (Aa panelindeki Kaydirici ile aynı yol).
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X, Pause, Play, Pointer, PointerOff } from "lucide-react"
@@ -158,8 +159,8 @@ function KaydirmaMenusuIc({ acik, hiz, setHiz, durdu = false, setDurdu, etkilesi
             width: px(38), height: px(38), borderRadius: "50%", flexShrink: 0, padding: 0, cursor: "pointer",
             display: "flex", alignItems: "center", justifyContent: "center",
             border: `1.5px solid ${etkilesim ? ac : theme.border}`, background: etkilesim ? `${ac}22` : "transparent",
-            color: etkilesim ? ac : theme.textSecondary,
-          }}>
+            color: etkilesim ? ac : theme.textSecondary, ...secimCerceve(theme, etkilesim),
+}}><SecimSusu sec={etkilesim} theme={theme} dal={false} />
           {etkilesim ? <Pointer size={Math.round(18 * olcek)} /> : <PointerOff size={Math.round(18 * olcek)} />}
         </button>
       )}

@@ -39,7 +39,7 @@ import { useEffect, useRef, useState } from "react"
 
 export const GECMIS_AYAR = "vukuf-gecmis-acik"
 export const GECMIS_ANAHTAR = "vukuf-gecmis"
-const EN_FAZLA = 400
+const EN_FAZLA = 1000
 const DEVAM_SURESI = 10 * 60 * 1000       // aynı esere bu süre içinde dönülürse oturum sürer
 const BOSTA_SINIR = 3 * 60 * 1000         // bu kadar etkileşimsiz geçerse süre saymaz
 const ARAMA_BIRLESTIR = 2 * 60 * 1000     // aynı arama bu süre içinde tekrarlanırsa tek kayıt
@@ -129,12 +129,15 @@ function yaz(liste) {
     dene(kirpik)
     sonYazmaHatasi = null
   } catch (e) {
-    try {
-      kirpik = kirpik.slice(0, 100)            // yer aç: en eski kayıtlar düşer
-      dene(kirpik)
-      sonYazmaHatasi = null
-    } catch (e2) {
-      sonYazmaHatasi = `${(e2 && e2.name) || "hata"}: ${(e2 && e2.message) || e}`
+    // Yer aç: en eski kayıtlar kademe kademe düşer
+    let tamam = false, son = e
+    for (const n of [500, 250, 100]) {
+      if (kirpik.length <= n) continue
+      try { kirpik = kirpik.slice(0, n); dene(kirpik); tamam = true; break } catch (e2) { son = e2 }
+    }
+    if (tamam) sonYazmaHatasi = null
+    else {
+      sonYazmaHatasi = `${(son && son.name) || "hata"}: ${(son && son.message) || son}`
       teshisYaz("yazılamadı", sonYazmaHatasi, true)
     }
   }
@@ -380,7 +383,7 @@ export function oturumSayfaSayisi(e, okunanHam = okunanOku()) {
 }
 
 /* ── GÜNLÜK OKUMA SÜRELERİ (26 Ekim 2026) ───────────────────────────────────
-   Dönemlik (haftalık, aylık, yıllık) özet için. Oturum listesi en çok 400 kayıt
+   Dönemlik (haftalık, aylık, yıllık) özet için. Oturum listesi en çok 1000 kayıt
    tuttuğu için birkaç ay öncesinin süresi listeden düşüyordu; her ölçümde etkin
    süre ayrıca gün gün, eser eser toplanır:
      localStorage "vukuf-okuma-sureleri" { "YYYY-AA-GG": { "<kaynak>|<kitapId>": { baslik, sure } } }

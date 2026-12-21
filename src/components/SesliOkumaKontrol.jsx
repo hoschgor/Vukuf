@@ -22,6 +22,7 @@
    Metin motoru: data/sesliOkuma.js
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { SusDagitici } from "./HoverSus"
 import { useOdak, disaridaAyarla } from "../data/odak"
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
@@ -755,13 +756,15 @@ export default function SesliOkumaKontrol({
   const trSes = enIyiSes(sesler.tr, ayar.sesTr)
   const kariAdi = (id) => (KARILAR.find(k => k.id === id)?.label || "").replace(/\s+/g, " ").trim()
 
-  const dugme = (icerik, onClick, etiket, vurgu) => (
-    <button onClick={onClick} title={etiket} aria-label={etiket}
+  // birincil: oynat düğmesi dolu kalır; öbürlerinde açık durum (seçim, takip, ayar) dal süsüyle gösterilir
+  const dugme = (icerik, onClick, etiket, vurgu, birincil = false) => (
+    <button onClick={onClick} title={etiket} aria-label={etiket} aria-pressed={birincil ? undefined : !!vurgu}
       style={{
         width: px(36), height: px(36), borderRadius: "999px", border: "none", cursor: "pointer", flexShrink: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: vurgu ? ac : "transparent", color: vurgu ? "#fff" : theme.text,
-      }}>{icerik}</button>
+        background: vurgu && birincil ? ac : "transparent", color: vurgu ? (birincil ? "#fff" : ac) : theme.text,
+        ...(birincil ? null : secimCerceve(theme, !!vurgu)),
+      }}>{!birincil && <SecimSusu sec={!!vurgu} theme={theme} dal={false} yaricap={18} />}{icerik}</button>
   )
   const cip = (secili, etiket, onClick, kapali) => (
     <button key={etiket} onClick={kapali ? undefined : onClick} disabled={kapali}
@@ -769,7 +772,8 @@ export default function SesliOkumaKontrol({
         padding: "6px 10px", borderRadius: "999px", fontSize: "12px", fontFamily: "inherit", cursor: kapali ? "not-allowed" : "pointer",
         border: `1px solid ${secili ? ac : theme.border}`, background: secili ? `${ac}18` : "transparent",
         color: kapali ? `${theme.textSecondary}88` : (secili ? ac : theme.text), fontWeight: secili ? 700 : 500,
-      }}>{etiket}</button>
+        ...secimCerceve(theme, secili),
+      }}><SecimSusu sec={secili} theme={theme} dal={false} />{etiket}</button>
   )
   const baslik = (t, ust = 12) => <div style={{ fontWeight: 700, margin: `${ust}px 0 6px` }}>{t}</div>
   const not = (t) => <div style={{ color: theme.textSecondary, fontSize: "11px", lineHeight: 1.5, marginTop: "6px" }}>{t}</div>
@@ -1102,8 +1106,8 @@ export default function SesliOkumaKontrol({
                           flex: "1 1 0", minWidth: 0, padding: "6px 7px", borderRadius: "9px", fontFamily: "inherit", cursor: "pointer",
                           textAlign: "left", fontSize: "11.5px", fontWeight: sec ? 700 : 500, lineHeight: 1.2,
                           border: `1px solid ${sec ? ac : theme.border}`, background: sec ? `${ac}14` : "transparent",
-                          color: sec ? ac : theme.text,
-                        }}>{ad}
+                          color: sec ? ac : theme.text, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />{ad}
                           <span style={{ display: "block", marginTop: "2px", fontSize: "10px", fontWeight: 400, color: theme.textSecondary, lineHeight: 1.3 }}>{alt}</span>
                         </button>
                       )
@@ -1163,7 +1167,7 @@ export default function SesliOkumaKontrol({
                 else if (d.durum === "duraklatildi") { sesKilidiAc(); sesliOkuyucu.devam() }
                 else { sesKilidiAc(); baslatYeniden() }
               },
-              okuyor ? "Duraklat" : "Oku", true)}
+              okuyor ? "Duraklat" : "Oku", true, true)}
             {dugme(<SkipForward size={Math.round(17 * olcek)} />, () => sesliOkuyucu.ileri(), "Sonraki cümle")}
             <button
               onClick={() => { setAyarAcik(false); setSecim(false); setHizAcik(v => !v) }}
@@ -1172,9 +1176,11 @@ export default function SesliOkumaKontrol({
               style={{
                 width: px(36), height: px(36), borderRadius: "999px", border: "none", cursor: "pointer", flexShrink: 0, position: "relative",
                 display: "flex", alignItems: "center", justifyContent: "center",
-                background: hizAcik ? `${ac}33` : (Number(ayar.hiz) !== 1 || Number(ayar.ses ?? 1) !== 1) ? `${ac}1f` : "transparent",
+                background: hizAcik ? "transparent" : (Number(ayar.hiz) !== 1 || Number(ayar.ses ?? 1) !== 1) ? `${ac}1f` : "transparent",
                 color: Number(ayar.ses ?? 1) === 0 ? "#c0392b" : (hizAcik || Number(ayar.hiz) !== 1 || Number(ayar.ses ?? 1) !== 1) ? ac : theme.text,
+                ...secimCerceve(theme, hizAcik),
               }}>
+              <SecimSusu sec={hizAcik} theme={theme} dal={false} yaricap={18} />
               <SlidersHorizontal size={Math.round(16 * olcek)} />
               {Number(ayar.hiz) !== 1 && (
                 <span style={{

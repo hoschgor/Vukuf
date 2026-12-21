@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "../components/OneriDugmesi"
 import { SusDagitici } from "../components/HoverSus"
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo, lazy, Suspense } from "react"
 import { useParams, useNavigate } from "react-router-dom"
@@ -155,6 +156,8 @@ const VURGU_RENKLERI = [
 // bilgilerden yalnız OKUMA SÜRESİ gizlensin (sayfa ve kısım bilgisi görünür). Gerisi
 // Ayarlar → Sade mod içeriklerinden açılabilir. (Kayıtlı tercihi olanlarda değişmez;
 // Ayarlar → Okuma ekranı'ndan mod yeniden seçilince bu varsayılanlara dönülür.)
+// Bilgi ögeleri Öge Görüntüleme'de ayrı başlık altında (21 Aralık 2026)
+const BILGI_OGELERI = new Set(["sayfa", "sure", "kisim"])
 const BAR_OGELERI = [
   { key: "menu",  label: "İçindekiler",       sadeVarsayilan: false },
   { key: "sayfa", label: "Sayfa Bilgisi",     sadeVarsayilan: false },
@@ -1494,9 +1497,9 @@ function FontSecici({ grupId, grup, seciliFontId, onSecim, theme }) {
                 justifyContent: "space-between", padding: "10px 12px",
                 background: seciliFontId === font.id ? `${theme.accent}15` : "transparent",
                 border: "none", cursor: "pointer",
-                borderBottom: i < grup.fontlar.length - 1 ? `1px solid ${theme.border}` : "none",
-              }}
-            >
+                borderBottom: i < grup.fontlar.length - 1 ? `1px solid ${theme.border}` : "none", ...secimCerceve(theme, seciliFontId === font.id),
+}}
+            ><SecimSusu sec={seciliFontId === font.id} theme={theme} dal={false} />
               <span style={{ fontSize: "13px", color: theme.text }}>{font.label}</span>
               <span style={{ fontSize: "15px", fontFamily: font.style, color: theme.textSecondary, fontStyle: "italic" }}>
                 Elif بسم
@@ -4211,10 +4214,10 @@ const AaPanel = aaAcik && (
                 display: "flex", alignItems: "center", justifyContent: "center",
                 width: "30px", height: "26px", borderRadius: "7px", cursor: "pointer",
                 background: hizalama === h.value ? theme.accent : `${theme.accent}12`,
-                color: hizalama === h.value ? "#fff" : theme.textSecondary,
-                border: "none",
-              }}
-            >
+                color: hizalama === h.value ? theme.accent : theme.textSecondary,
+                border: "none", ...secimCerceve(theme, hizalama === h.value),
+}}
+            ><SecimSusu sec={hizalama === h.value} theme={theme} dal={false} />
               <h.Ikon size={14} />
             </button>
           ))}
@@ -4346,10 +4349,11 @@ const KayitPanel = kayitAcik && (
         ].map(s => (
           <button key={s.id} onClick={() => setKayitSekme(s.id)} style={{
             flex: 1, padding: "6px 4px", borderRadius: "8px", fontSize: "11px",
-            background: kayitSekme === s.id ? theme.accent : `${theme.accent}15`,
-            color: kayitSekme === s.id ? "#fff" : theme.text,
+            background: `${theme.accent}15`,
+            color: kayitSekme === s.id ? theme.accent : theme.text, fontWeight: kayitSekme === s.id ? 700 : 400,
             border: "none", cursor: "pointer",
-          }}>
+            ...secimCerceve(theme, kayitSekme === s.id),
+          }}><SecimSusu sec={kayitSekme === s.id} theme={theme} dal={false} />
             {s.label}
           </button>
         ))}
@@ -4361,13 +4365,9 @@ const KayitPanel = kayitAcik && (
         {kayitSekme === "isaretler" && (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-              <button onClick={() => { setIsaretDuzenle(false); setKayitKonumModu(true); setKayitAcik(false) }} style={{
-                flex: 1, padding: "9px", borderRadius: "10px",
-                background: theme.accent, color: "#fff", border: "none", cursor: "pointer",
-                fontSize: "13px", fontWeight: 600, fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-              }}>
+              <OneriDugmesi tur="birincil" theme={theme} onClick={() => { setIsaretDuzenle(false); setKayitKonumModu(true); setKayitAcik(false) }} style={{ flex: 1 }}>
                 <Bookmark size={14} /> Yeni işaret ekle
-              </button>
+              </OneriDugmesi>
               <DuzenleDugmesi duzenle={isaretDuzenle} setDuzenle={setIsaretDuzenle} theme={theme} gizli={!kayitlar.length} />
             </div>
             {kayitlar.length === 0
@@ -4409,9 +4409,9 @@ const KayitPanel = kayitAcik && (
                   outline: "none", fontFamily: "inherit", lineHeight: "1.5",
                 }}
               />
-              <button onClick={notKaydet} style={{ padding: "8px 12px", borderRadius: "8px", background: theme.accent, color: "#fff", border: "none", cursor: "pointer", alignSelf: "flex-end", fontSize: "12px" }}>
+              <OneriDugmesi tur="birincil" theme={theme} onClick={notKaydet} style={{ padding: "9px 20px", fontSize: "11.5px", alignSelf: "flex-end" }}>
                 Ekle
-              </button>
+              </OneriDugmesi>
             </div>
             {toplamNot > 0 && (
               <OnayliSil label={`Tüm notları sil (${toplamNot})`} onConfirm={notTumSil} theme={theme} />
@@ -4708,11 +4708,17 @@ const AyarlarPanel = ayarlarAcik && (
             </span>
             <ChevronRight size={15} color={theme.textSecondary} />
           </button>
-          {BAR_OGELERI.map(o => (
-            <AyarToggle key={o.key} etiket={o.label} theme={theme}
-              aktif={ogeGorunur[o.key] !== false}
-              onToggle={() => setOgeGorunur(p => ({ ...p, [o.key]: (p[o.key] === false) }))}
-            />
+          {[true, false].map(bilgi => (
+            <div key={bilgi ? "b" : "d"}>
+              <AltBaslik theme={theme}>{bilgi ? "Bilgi" : "Menü butonları"}</AltBaslik>
+              {BAR_OGELERI.filter(o => BILGI_OGELERI.has(o.key) === bilgi).map(o => (
+                <AyarToggle key={o.key} etiket={o.label} theme={theme}
+                  aktif={ogeGorunur[o.key] !== false}
+                  onToggle={() => setOgeGorunur(p => ({ ...p, [o.key]: (p[o.key] === false) }))}
+                />
+              ))}
+              {bilgi && <div style={{ height: "8px" }} />}
+            </div>
           ))}
         </AltCekmece>
 
@@ -4722,11 +4728,16 @@ const AyarlarPanel = ayarlarAcik && (
           <AltBaslik theme={theme}>Sade modda görünecek ögeler</AltBaslik>
           {/* Düz mantık: anahtar AÇIK = öğe sade modda GÖSTERİLİR. ogeSade[key]=true "gizli"
               anlamına geldiği için anahtar bunun TERSİ (gösteriliyor mu). */}
-          {BAR_OGELERI.map(o => (
-            <AyarToggle key={o.key} etiket={o.label} theme={theme}
-              aktif={!ogeSade[o.key]}
-              onToggle={() => setOgeSade(p => ({ ...p, [o.key]: !p[o.key] }))}
-            />
+          {[true, false].map(bilgi => (
+            <div key={bilgi ? "b" : "d"}>
+              <div style={{ fontSize: "10.5px", letterSpacing: "0.08em", color: theme.textSecondary, margin: bilgi ? "2px 2px 2px" : "10px 2px 2px" }}>{bilgi ? "BİLGİ" : "MENÜ BUTONLARI"}</div>
+              {BAR_OGELERI.filter(o => BILGI_OGELERI.has(o.key) === bilgi).map(o => (
+                <AyarToggle key={o.key} etiket={o.label} theme={theme}
+                  aktif={!ogeSade[o.key]}
+                  onToggle={() => setOgeSade(p => ({ ...p, [o.key]: !p[o.key] }))}
+                />
+              ))}
+            </div>
           ))}
         </AltCekmece>
       </AyarCekmecesi>
@@ -5004,9 +5015,9 @@ const SayfaGitPopup = sayfaGitAcik && (
           placeholder="Sayfa no..." autoFocus
           style={{ flex: 1, padding: "8px 12px", borderRadius: "8px", border: `1px solid ${theme.border}`, background: theme.background, color: theme.text, fontSize: "14px", outline: "none" }}
         />
-        <button onClick={() => { const n = Math.min(Math.max(1, Number(sayfaGitInput)), kitapMetni.length); donusBirak("sayfa", n); sayfayaGit(n) }} style={{ padding: "8px 14px", borderRadius: "8px", background: theme.accent, color: "#fff", fontSize: "13px", border: "none", cursor: "pointer" }}>
+        <OneriDugmesi tur="birincil" theme={theme} onClick={() => { const n = Math.min(Math.max(1, Number(sayfaGitInput)), kitapMetni.length); donusBirak("sayfa", n); sayfayaGit(n) }} style={{ padding: "8px 20px", fontSize: "11.5px" }}>
           Git
-        </button>
+        </OneriDugmesi>
       </div>
       <input type="range" min={1} max={kitapMetni.length} value={mevcutSayfa}
         onChange={e => setMevcutSayfa(Number(e.target.value))}

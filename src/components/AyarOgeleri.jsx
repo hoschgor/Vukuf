@@ -11,6 +11,7 @@
    sağdakiler kesik görünüyor ("Sonsu…", "Yıl…"), var olduğu bile fark
    edilmiyordu. Secim çok seçenekte SATIRA SARIYOR: hepsi aynı anda görünür. */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useRef, useState } from "react"
 import { Plus, X, Check, Loader2, Pipette } from "lucide-react"
 
@@ -40,10 +41,10 @@ export function Secim({ theme, secenekler, deger, onSec, kucuk, sutun }) {
               minHeight: kucuk ? "28px" : "32px", padding: s.alt ? "4px 8px" : "0 10px", borderRadius: "8px",
               border: "none", cursor: s.kapali ? "not-allowed" : "pointer", fontFamily: "inherit",
               fontSize: kucuk ? "11.5px" : "12px", fontWeight: 600, whiteSpace: "nowrap",
-              background: sec ? ac : "transparent", color: sec ? "#fff" : theme.textSecondary,
+              background: sec ? ac : "transparent", color: sec ? ac : theme.textSecondary,
               boxShadow: sec ? "0 1px 4px rgba(0,0,0,0.15)" : "none", opacity: s.kapali ? 0.4 : 1,
-              touchAction: "manipulation", transition: "background .15s ease, color .15s ease",
-            }}>
+              touchAction: "manipulation", transition: "background .15s ease, color .15s ease", ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />
             <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
               {I && <I size={13} />}{s.ad}
             </span>

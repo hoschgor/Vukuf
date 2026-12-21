@@ -13,6 +13,8 @@
      • "Mushafta aç" ile o âyete gidip perdeli çalışmak.
    İkisi de gerçek kullanım: bazen hatırladığını bilirsin, bazen bakman gerekir. */
 
+import OneriDugmesi from "../components/OneriDugmesi"
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
@@ -327,14 +329,9 @@ export default function HifzEkrani() {
         <h1 style={{ margin: 0, fontSize: "19px", fontWeight: 600 }}>Hıfz</h1>
         <div style={{ flex: 1 }} />
         {donus && (
-          <button onClick={okumayaDon} title="Bıraktığınız âyete dön" style={{
-            display: "inline-flex", alignItems: "center", gap: "6px",
-            padding: "7px 13px", borderRadius: "999px", cursor: "pointer",
-            fontSize: "12.5px", fontWeight: 600, fontFamily: "inherit",
-            border: `1px solid ${theme.accent}`, background: "transparent", color: theme.accent,
-          }}>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={okumayaDon} title="Bıraktığınız âyete dön" style={{ padding: "7px 13px", fontSize: "12.5px" }}>
             <BookOpen size={14} /> Okumaya dön
-          </button>
+          </OneriDugmesi>
         )}
       </div>
 
@@ -372,7 +369,7 @@ export default function HifzEkrani() {
             {yedekGun == null ? "Hıfz kaydınızın hiç yedeği alınmadı." : `Hıfz kaydınızın yedeği ${yedekGun} gündür alınmadı.`}
             <span style={{ color: theme.textSecondary }}> Kayıt yalnız bu cihazda duruyor.</span>
           </span>
-          <button onClick={kartaGit} style={dugme(true)}>Yedek al</button>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={kartaGit} style={{ padding: "8px 20px", fontSize: "11.5px" }}>Yedek al</OneriDugmesi>
           <button onClick={() => ayarGuncelle({ yedekErtele: bugun() + 30 })}
             aria-label="Hatırlatmayı 30 gün ertele" title="30 gün sonra yeniden hatırlat"
             style={{
@@ -406,8 +403,8 @@ export default function HifzEkrani() {
                   padding: "4px 11px", borderRadius: "999px", border: "none", cursor: "pointer",
                   fontFamily: "inherit", fontSize: "11.5px", fontWeight: 600,
                   background: tekrarModu === m.id ? theme.accent : "transparent",
-                  color: tekrarModu === m.id ? "#fff" : theme.textSecondary,
-                }}>{m.ad}</button>
+                  color: tekrarModu === m.id ? theme.accent : theme.textSecondary, ...secimCerceve(theme, tekrarModu === m.id),
+}}><SecimSusu sec={tekrarModu === m.id} theme={theme} dal={false} />{m.ad}</button>
             ))}
           </div>
           {/* Uyarıları kapat/aç — gecikme rozetleri, panel rozeti, yedek hatırlatması */}
@@ -586,9 +583,9 @@ export default function HifzEkrani() {
                         </button>
                       )}
                       {ezberli < uzunluk && (
-                        <button onClick={() => araligiEkle(o)} style={{ ...dugme(true), display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <OneriDugmesi tur="birincil" theme={theme} onClick={() => araligiEkle(o)} style={{ padding: "6px 16px", fontSize: "11px" }}>
                           <Plus size={13} /> Ekle
-                        </button>
+                        </OneriDugmesi>
                       )}
                     </div>
                   )
@@ -864,15 +861,15 @@ export default function HifzEkrani() {
           </b>.
         </p>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button onClick={yedegiIndir} style={{ ...dugme(true), display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px" }}>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={yedegiIndir}>
             <Download size={14} /> Dosya indir
-          </button>
-          <button onClick={yedegiKopyala} style={{ ...dugme(false), display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px", color: kopyalandi ? theme.accent : theme.textSecondary }}>
-            {kopyalandi ? <Check size={14} /> : <Copy size={14} />} {kopyalandi ? "Kopyalandı" : "Kopyala"}
-          </button>
-          <button onClick={() => dosyaRef.current?.click()} style={{ ...dugme(false), display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px" }}>
-            <Upload size={14} /> Yedekten yükle
-          </button>
+          </OneriDugmesi>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={yedegiKopyala} style={{ color: kopyalandi ? theme.accent : theme.text }}>
+            {kopyalandi ? <Check size={14} color={theme.accent} /> : <Copy size={14} color={theme.accent} />} {kopyalandi ? "Kopyalandı" : "Kopyala"}
+          </OneriDugmesi>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={() => dosyaRef.current?.click()}>
+            <Upload size={14} color={theme.accent} /> Yedekten yükle
+          </OneriDugmesi>
           <button onClick={() => setYapistirAcik(v => !v)} style={{ ...dugme(yapistirAcik), display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px" }}>
             <FileText size={14} /> Yapıştır
           </button>
@@ -915,9 +912,9 @@ export default function HifzEkrani() {
               </span>
             </div>
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-              <button onClick={() => yedegiUygula("birlestir")} style={dugme(true)}>Birleştir</button>
+              <OneriDugmesi tur="birincil" theme={theme} onClick={() => yedegiUygula("birlestir")} style={{ padding: "8px 20px", fontSize: "11.5px" }}>Birleştir</OneriDugmesi>
               <button onClick={() => yedegiUygula("degistir")} style={{ ...dugme(false), borderColor: "#c0392b", color: "#c0392b" }}>Değiştir</button>
-              <button onClick={() => setYedekAday(null)} style={dugme(false)}>Vazgeç</button>
+              <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setYedekAday(null)} style={{ padding: "7px 13px", fontSize: "12px" }}>Vazgeç</OneriDugmesi>
             </div>
           </div>
         )}

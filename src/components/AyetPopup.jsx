@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import { MEAL_FONT } from "../data/mealGorunum"
 import { useRef } from "react"
 import { Play, Pause, X } from "lucide-react"
 import { useEkranIcinde, BALONCUK_MAX_BOY } from "../data/hooks/useEkranIcinde"
@@ -121,6 +122,7 @@ export default function AyetPopup({ sure, ayetNo, meal, mealGizli = false, konum
 
         {/* Meal — ayarlardan "Âyet meali" kapalıysa çizilmez (balon yine açılır) */}
         {!mealGizli && <div style={{
+          fontFamily: MEAL_FONT,
           fontSize: "13px",
           color: theme.text,
           lineHeight: "1.75",

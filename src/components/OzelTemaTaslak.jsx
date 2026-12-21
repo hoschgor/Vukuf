@@ -6,6 +6,7 @@
    değişiklikle kapatılırken sorulur; kaydetmeden kapatılırsa kayıtlı tema geri gelir.
    Yeni tema (taslak.yeni) henüz kayıtlı değildir: değişiklik olmasa da ilk seferde kaydedilebilir,
    kaydetmeden kapatılırsa eklenmez. */
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useRef, useState } from "react"
 import { Check, Undo2 } from "lucide-react"
 import { useApp } from "../AppContext"
@@ -63,8 +64,8 @@ export function TaslakDugmeleri({ theme, tt, yazi = "inherit" }) {
           {tt.yeni ? "Yeni tema henüz kaydedilmedi. Kaydetmeden kapatılırsa eklenmez." : "Değişiklikler kaydedilmedi. Kaydetmeden kapatılırsa önceki renkler geri gelir."}
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button onClick={() => { tt.kaydet(); tt.kapat() }} style={ana(true)}>Kaydet ve kapat</button>
-          <button onClick={tt.kapat} style={ikincil}>Kaydetmeden kapat</button>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => { tt.kaydet(); tt.kapat() }} style={{ flex: "1 1 auto" }}>Kaydet ve kapat</OneriDugmesi>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={tt.kapat}>Kaydetmeden kapat</OneriDugmesi>
           <button onClick={() => tt.setSoru(false)} style={{ ...ikincil, border: "none" }}>Düzenlemeye dön</button>
         </div>
       </div>
@@ -73,10 +74,10 @@ export function TaslakDugmeleri({ theme, tt, yazi = "inherit" }) {
   return (
     <div style={{ marginTop: "16px" }}>
       <div style={{ display: "flex", gap: "8px" }}>
-        <button onClick={tt.degisti ? tt.kaydet : undefined} aria-disabled={!tt.degisti} style={ana(tt.degisti)}>
+        <OneriDugmesi tur="birincil" theme={theme} onClick={tt.degisti ? tt.kaydet : undefined} aria-disabled={!tt.degisti} style={{ flex: 1, opacity: tt.degisti ? 1 : 0.55, cursor: tt.degisti ? "pointer" : "default" }}>
           {tt.degisti ? "Temayı kaydet" : tt.kaydedildi ? (<><Check size={16} /> Kaydedildi</>) : "Değişiklik yok"}
-        </button>
-        {tt.farkli && <button onClick={tt.geriAl} style={ikincil} title={tt.yeni ? "İlk renklere dön" : "Son kaydedilen renklere dön"}><Undo2 size={15} /> Geri al</button>}
+        </OneriDugmesi>
+        {tt.farkli && <OneriDugmesi tur="ikincil" theme={theme} onClick={tt.geriAl}  title={tt.yeni ? "İlk renklere dön" : "Son kaydedilen renklere dön"}><Undo2 size={15} /> Geri al</OneriDugmesi>}
       </div>
       <div style={{ fontSize: "11px", color: theme.textSecondary, textAlign: "center", marginTop: "8px", lineHeight: 1.45 }}>
         Seçilen renk hemen uygulanır; kalıcı olması için kaydedilmelidir.

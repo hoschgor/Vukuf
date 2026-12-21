@@ -26,6 +26,7 @@
      şeridine (çentik / dinamik ada) kadar uzanır: üst şerit bant çizmez, yalnız hafif bir gölge
      geçişi verir. Saat şeridi "tema renginde" (opak) seçiliyse şerit, resmin üst kenarının
      karartılmış ortalama rengiyle boyanır; çıkınca tema rengine döner. */
+import { MEAL_FONT } from "../data/mealGorunum"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { X, Settings2, ChevronLeft, ChevronRight, Play, Pause, Clock, BookOpen, Image as ImageIcon, BookOpenText, Eye, Palette, Info, Gauge, Plus, Loader2 } from "lucide-react"
 import ayetMeal from "../data/ayet-meal.json"
@@ -488,7 +489,7 @@ export default function BolumOkuma({ theme: temaAsil, mushafData, baslangic, ara
             {ayar.meal && meal && (
               <div data-kaydir="" style={{
                 flexShrink: 0, maxHeight: "32vh", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", margin: "0 14px 10px", padding: "10px 14px",
-                borderRadius: "14px", border: `1px solid ${theme.border}`, background: theme.surface, fontSize: "15px", lineHeight: 1.6, color: theme.text,
+                borderRadius: "14px", border: `1px solid ${theme.border}`, background: theme.surface, fontFamily: MEAL_FONT, fontSize: "15px", lineHeight: 1.6, color: theme.text,
                 backdropFilter: arkaVar ? "blur(6px)" : undefined, WebkitBackdropFilter: arkaVar ? "blur(6px)" : undefined,
               }}>
                 <span style={{ color: ac, fontWeight: 600, fontSize: "12px" }}>{x.a.no}. </span>{meal}

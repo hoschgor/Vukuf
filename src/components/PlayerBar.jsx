@@ -1,5 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "./OneriDugmesi"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { SusDagitici } from "./HoverSus"
 import { useRef, useEffect, useState } from "react"
 import {
@@ -662,8 +664,8 @@ export default function PlayerBar({
                     flex: "1 1 0", minWidth: 0, padding: "5px 6px", borderRadius: "8px", fontFamily: "inherit", cursor: "pointer",
                     fontSize: "11px", fontWeight: sec ? 700 : 500, lineHeight: 1.2,
                     border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? `${theme.accent}14` : "transparent",
-                    color: sec ? theme.accent : theme.textSecondary, textAlign: "left",
-                  }}>{ad}
+                    color: sec ? theme.accent : theme.textSecondary, textAlign: "left", ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />{ad}
                     <span style={{ display: "block", marginTop: "2px", fontSize: "9.5px", fontWeight: 400, color: theme.textSecondary, lineHeight: 1.3 }}>{alt}</span>
                   </button>
                 )
@@ -738,8 +740,8 @@ export default function PlayerBar({
                       style={{
                         padding: "4px 8px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11px", cursor: "pointer",
                         fontWeight: sec ? 700 : 500, border: `1px solid ${sec ? theme.accent : theme.border}`,
-                        background: sec ? `${theme.accent}22` : "transparent", color: sec ? theme.accent : theme.text,
-                      }}>{ad}</button>
+                        background: sec ? `${theme.accent}22` : "transparent", color: sec ? theme.accent : theme.text, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />{ad}</button>
                   )
                 })}
               </span>
@@ -779,14 +781,8 @@ export default function PlayerBar({
                 âyet penceresi gibi kelimedeki diğer dokunma etkileşimleri çalışmaz. Oynatıcı kapalıyken her şey eskisi gibidir.
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px", marginTop: "7px" }}>
-                <button onClick={() => setDokunUyari(false)} style={{
-                  padding: "5px 12px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11.5px", cursor: "pointer",
-                  border: `1px solid ${theme.border}`, background: "transparent", color: theme.text,
-                }}>Vazgeç</button>
-                <button onClick={() => { setDokunCal(true); setDokunUyari(false) }} style={{
-                  padding: "5px 12px", borderRadius: "999px", fontFamily: "inherit", fontSize: "11.5px", fontWeight: 700, cursor: "pointer",
-                  border: `1px solid ${theme.accent}`, background: theme.accent, color: "#fff",
-                }}>Aç</button>
+                <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setDokunUyari(false)} style={{ padding: "6px 12px", fontSize: "11.5px" }}>Vazgeç</OneriDugmesi>
+                <OneriDugmesi tur="birincil" theme={theme} onClick={() => { setDokunCal(true); setDokunUyari(false) }} style={{ padding: "7px 18px", fontSize: "11px" }}>Aç</OneriDugmesi>
               </div>
             </div>
           )}
@@ -910,9 +906,9 @@ export default function PlayerBar({
               width: isMobile ? "27px" : "29px", height: isMobile ? "27px" : "29px", borderRadius: "50%",
               border: "none", cursor: "pointer", flexShrink: 0, touchAction: "manipulation", padding: 0,
               background: ceviriAktif ? theme.accent : "transparent",
-              color: ceviriAktif ? "#fff" : theme.textSecondary,
-            }}
-          >
+              color: ceviriAktif ? theme.accent : theme.textSecondary, ...secimCerceve(theme, ceviriAktif),
+}}
+          ><SecimSusu sec={ceviriAktif} theme={theme} dal={false} />
             <CeviriIkonu size={isMobile ? 16 : 17} />
           </button>
         )}
@@ -927,9 +923,9 @@ export default function PlayerBar({
               width: isMobile ? "27px" : "29px", height: isMobile ? "27px" : "29px", borderRadius: "50%",
               border: "none", cursor: "pointer", flexShrink: 0, touchAction: "manipulation", padding: 0,
               background: izlemeAktif ? theme.accent : "transparent",
-              color: izlemeAktif ? "#fff" : theme.textSecondary,
-            }}
-          >
+              color: izlemeAktif ? theme.accent : theme.textSecondary, ...secimCerceve(theme, izlemeAktif),
+}}
+          ><SecimSusu sec={izlemeAktif} theme={theme} dal={false} />
             <IzlemeIkonu size={isMobile ? 16 : 17} />
           </button>
         )}
@@ -1172,8 +1168,8 @@ function OkunanPaneli({ theme, geri, satirStil, ikonDugme }) {
                 fontSize: "11px", fontWeight: se ? 700 : 500,
                 border: `1px solid ${se ? theme.accent : theme.border}`,
                 background: se ? `${theme.accent}1f` : "transparent",
-                color: se ? theme.accent : theme.text,
-              }}>{st.ad}</button>
+                color: se ? theme.accent : theme.text, ...secimCerceve(theme, se),
+}}><SecimSusu sec={se} theme={theme} dal={false} />{st.ad}</button>
           )
         })}
       </div>

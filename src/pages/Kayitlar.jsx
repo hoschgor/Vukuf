@@ -15,6 +15,7 @@
    ("vukuf-donus" = "kayitlar"), ayrılınan okuma yeri de dönüş noktası olarak bırakılır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Bookmark, BookOpen, BookMarked, StickyNote, Highlighter, Search, X, ChevronRight } from "lucide-react"
@@ -158,8 +159,8 @@ export default function Kayitlar() {
               <button key={f.id} role="radio" aria-checked={filtre === f.id} onClick={() => setFiltre(f.id)} style={{
                 minHeight: "32px", borderRadius: "8px", border: "none", cursor: "pointer", fontFamily: "inherit",
                 fontSize: "12px", fontWeight: 600, padding: "0 2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-                background: filtre === f.id ? ac : "transparent", color: filtre === f.id ? "#fff" : theme.textSecondary,
-              }}>
+                background: filtre === f.id ? ac : "transparent", color: filtre === f.id ? ac : theme.textSecondary, ...secimCerceve(theme, filtre === f.id),
+}}><SecimSusu sec={filtre === f.id} theme={theme} dal={false} />
                 {f.ad} <span style={{ opacity: 0.75, fontWeight: 500 }}>{sayilar[f.id]}</span>
               </button>
             ))}

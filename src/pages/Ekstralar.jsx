@@ -59,6 +59,8 @@
      başlıktaki Ümmü'l-Kurâ hesabı kaldırıldı: Diyanet takviminden bir gün sapabiliyordu).
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "../components/OneriDugmesi"
+import SecimSusu, { secimCerceve } from "../components/SecimSusu"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ScrollText, BellRing, Table2, Radio, Compass, MapPin, Sparkles, ExternalLink, RotateCcw, Navigation, Loader2, Clock, CalendarPlus, Moon, LocateFixed, ShieldCheck, Trash2, PowerOff, Pencil, Check, Eye, EyeOff, GripVertical, ListChecks, Headphones, Tv, ChevronRight, Library } from "lucide-react"
 import { useApp } from "../AppContext"
@@ -209,9 +211,9 @@ function NamazVakitleri({ theme }) {
       alt={secim ? `${secim.ilceAdi}${secim.sehirAdi && secim.sehirAdi !== secim.ilceAdi ? " · " + secim.sehirAdi : ""}` : "Diyanet aylık vakitleri"}>
       {seciyor ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <button onClick={konumla} disabled={konumAraniyor} style={dugmeStil(theme, true)}>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={konumla} disabled={konumAraniyor}>
             {konumAraniyor ? <Loader2 size={15} className="vk-don" /> : <LocateFixed size={15} />} Konumumdan bul
-          </button>
+          </OneriDugmesi>
           <div style={{ fontSize: "11.5px", color: theme.textSecondary, textAlign: "center" }}>ya da</div>
           <select value={taslakSehir} onChange={e => setTaslakSehir(e.target.value)} style={secStil} aria-label="İl">
             <option value="">İl seçiniz</option>
@@ -227,14 +229,14 @@ function NamazVakitleri({ theme }) {
             {ilceler.map(i => <option key={i.IlceID} value={i.IlceID}>{i.IlceAdi}</option>)}
           </select>
           {hata && <div style={{ fontSize: "12px", color: "#c0392b", lineHeight: 1.5 }}>{hata}</div>}
-          {secim && <button onClick={() => setSeciyor(false)} style={{ ...dugmeStil(theme, false), alignSelf: "center" }}>Vazgeç</button>}
+          {secim && <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setSeciyor(false)} style={{ alignSelf: "center" }}>Vazgeç</OneriDugmesi>}
         </div>
       ) : durum === "hata" ? (
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: "12.5px", color: "#c0392b", lineHeight: 1.5, marginBottom: "10px" }}>{hata}</div>
           <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap" }}>
-            <button onClick={() => setSecim({ ...secim })} style={dugmeStil(theme, true)}><RotateCcw size={14} /> Tekrar dene</button>
-            <button onClick={() => setSeciyor(true)} style={dugmeStil(theme, false)}>Konumu değiştir</button>
+            <OneriDugmesi tur="birincil" theme={theme} onClick={() => setSecim({ ...secim })}><RotateCcw size={14} /> Tekrar dene</OneriDugmesi>
+            <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setSeciyor(true)}>Konumu değiştir</OneriDugmesi>
           </div>
         </div>
       ) : !d || !d.bugun ? (
@@ -274,17 +276,17 @@ function NamazVakitleri({ theme }) {
             </button>
             {islevlerAcik && (
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center", marginTop: "10px" }}>
-                <button onClick={() => setTakvimAcik(v => !v)} aria-expanded={takvimAcik} style={dugmeStil(theme, true)}><CalendarPlus size={15} /> Takvime ekle</button>
-                <button onClick={() => setTabloAcik(v => !v)} aria-expanded={tabloAcik} style={dugmeStil(theme, false)}><Table2 size={15} /> {ramazanAyi ? "İmsakiye" : "Aylık vakitler"}</button>
-                <button onClick={() => setSeciyor(true)} style={dugmeStil(theme, false)}><MapPin size={15} /> Konumu değiştir</button>
+                <OneriDugmesi tur="birincil" theme={theme} onClick={() => setTakvimAcik(v => !v)} aria-expanded={takvimAcik}><CalendarPlus size={15} /> Takvime ekle</OneriDugmesi>
+                <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setTabloAcik(v => !v)} aria-expanded={tabloAcik}><Table2 size={15} /> {ramazanAyi ? "İmsakiye" : "Aylık vakitler"}</OneriDugmesi>
+                <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setSeciyor(true)}><MapPin size={15} /> Konumu değiştir</OneriDugmesi>
                 {kutuphaneKarti ? (
-                  <button onClick={() => namazKartiYaz(false)} style={dugmeStil(theme, false)} title="Kitaplık'taki vakit kartını kaldır">
+                  <OneriDugmesi tur="ikincil" theme={theme} onClick={() => namazKartiYaz(false)}  title="Kitaplık'taki vakit kartını kaldır">
                     <Library size={15} /> Kütüphaneden kaldır
-                  </button>
+                  </OneriDugmesi>
                 ) : (
-                  <button onClick={() => namazKartiYaz(true)} style={dugmeStil(theme, false)} title="Vakitler Kitaplık'ta rafların üstünde görünsün">
+                  <OneriDugmesi tur="ikincil" theme={theme} onClick={() => namazKartiYaz(true)}  title="Vakitler Kitaplık'ta rafların üstünde görünsün">
                     <Library size={15} /> Kütüphane'ye kart olarak ekle
-                  </button>
+                  </OneriDugmesi>
                 )}
               </div>
             )}
@@ -302,16 +304,16 @@ function NamazVakitleri({ theme }) {
                       style={{
                         padding: "4px 9px", borderRadius: "999px", fontSize: "11.5px", fontFamily: "inherit", cursor: "pointer",
                         border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? theme.accent : "transparent",
-                        color: sec ? "#fff" : theme.textSecondary,
-                      }}>
+                        color: sec ? theme.accent : theme.textSecondary, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />
                       {dk == null ? "Yok" : dk === 0 ? "Vaktinde" : `${dk} dk önce`}
                     </button>
                   )
                 })}
               </div>
-              <button onClick={() => icsIndir(liste, secim, hatirlatma)} style={{ ...dugmeStil(theme, true), width: "100%" }}>
+              <OneriDugmesi tur="birincil" theme={theme} onClick={() => icsIndir(liste, secim, hatirlatma)} style={{ width: "100%" }}>
                 <CalendarPlus size={15} /> Takvim dosyasını indir
-              </button>
+              </OneriDugmesi>
               <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.5, marginTop: "8px" }}>
                 Elde olan yaklaşık 30 günün vakitleri telefonun takvimine aktarılır; hatırlatmayı uygulama kapalıyken de takvim verir. Ay dolunca yeniden eklenebilir. Bazı takvim uygulamaları dosyadaki hatırlatmayı almayabilir; o durumda takvimden ayarlanabilir.
               </div>
@@ -385,12 +387,12 @@ function CumaHutbesi({ theme }) {
         Diyanet her hafta Cuma hutbesini metni ve sesli hâliyle yayımlar; hutbeler resmî sayfada okunabilir ve dinlenebilir.
       </div>
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
-        <a href={HUTBE_ADRESI} target="_blank" rel="noopener noreferrer" style={dugmeStil(theme, true)}>
+        <OneriDugmesi tur="birincil" theme={theme} as="a" href={HUTBE_ADRESI} target="_blank" rel="noopener noreferrer">
           <ScrollText size={15} /> Hutbeler · Diyanet
-        </a>
-        <a href={HUTBE_EDEVLET} target="_blank" rel="noopener noreferrer" style={dugmeStil(theme, false)}>
+        </OneriDugmesi>
+        <OneriDugmesi tur="ikincil" theme={theme} as="a" href={HUTBE_EDEVLET} target="_blank" rel="noopener noreferrer">
           <ExternalLink size={14} /> e-Devlet
-        </a>
+        </OneriDugmesi>
       </div>
       <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.5, marginTop: "8px" }}>
         Hutbe metni Diyanet'in sayfasında açılır; uygulamaya kopyalanmaz.
@@ -639,10 +641,10 @@ function KiblePusulasi({ theme }) {
       ozet={kible != null ? `Kıble ${Math.round(kible)}° (${yonAdi(kible)})` : undefined}>
       {durum !== "hazir" ? (
         <div style={{ textAlign: "center", padding: "6px 0 4px" }}>
-          <button onClick={baslat} disabled={durum === "konum"} style={dugmeStil(theme, true)}>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={baslat} disabled={durum === "konum"}>
             {durum === "konum" ? <Loader2 size={16} className="vk-don" /> : <Navigation size={16} />}
             {durum === "konum" ? "Konum alınıyor…" : "Kıbleyi bul"}
-          </button>
+          </OneriDugmesi>
           {hata && <div style={{ fontSize: "12px", color: "#c0392b", marginTop: "10px", lineHeight: 1.5 }}>{hata}</div>}
           <div style={{ fontSize: "11.5px", color: theme.textSecondary, marginTop: "10px", lineHeight: 1.5 }}>
             Konum izni istenir{iosMu() ? "; iPhone'da ayrıca hareket ve yön izni sorulur" : ""}. Konum yalnız yön hesabı için cihazda kullanılır, bir yere gönderilmez.
@@ -699,9 +701,9 @@ function KiblePusulasi({ theme }) {
           </div>
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
             {pusulaUyuyor
-              ? <button onClick={pusulaAc} style={dugmeStil(theme, true)}><Compass size={14} /> Pusulayı aç</button>
-              : yon != null && <button onClick={pusulaKapat} style={dugmeStil(theme, false)}><PowerOff size={14} /> Pusulayı kapat</button>}
-            <button onClick={baslat} style={dugmeStil(theme, false)}><RotateCcw size={14} /> Konumu yenile</button>
+              ? <OneriDugmesi tur="birincil" theme={theme} onClick={pusulaAc}><Compass size={14} /> Pusulayı aç</OneriDugmesi>
+              : yon != null && <OneriDugmesi tur="ikincil" theme={theme} onClick={pusulaKapat}><PowerOff size={14} /> Pusulayı kapat</OneriDugmesi>}
+            <OneriDugmesi tur="ikincil" theme={theme} onClick={baslat}><RotateCcw size={14} /> Konumu yenile</OneriDugmesi>
           </div>
           <div style={{ fontSize: "11px", color: theme.textSecondary, textAlign: "center", lineHeight: 1.45 }}>
             Pil için pusula, uygulama arka plandayken çalışmaz ve 5 dakika sonra kendiliğinden kapanır.
@@ -748,9 +750,9 @@ function KonumIzni({ theme }) {
         İzin istendiğinde <strong>"Bir kez izin ver"</strong> seçilirse izin saklanmaz, her kullanımda yeniden sorulur.
       </div>
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
-        <button onClick={sil} disabled={!kayitli && !silindi} style={{ ...dugmeStil(theme, false), opacity: kayitli || silindi ? 1 : 0.55 }}>
+        <OneriDugmesi tur="ikincil" theme={theme} onClick={sil} disabled={!kayitli && !silindi} style={{ opacity: kayitli || silindi ? 1 : 0.55 }}>
           <Trash2 size={14} /> {silindi ? "Silindi" : "Kayıtlı konumu sil"}
-        </button>
+        </OneriDugmesi>
       </div>
       <div style={{ fontSize: "11.5px", color: theme.textSecondary, lineHeight: 1.55, marginTop: "10px" }}>
         <strong style={{ color: theme.text }}>Tarayıcı iznini sıfırlamak için</strong> (izin uygulamanın içinden geri alınamıyor; menü adları sürüme göre biraz değişebilir):
@@ -794,13 +796,13 @@ function YakinCamiler({ theme }) {
   return (
     <Kart theme={theme} Ikon={MapPin} sus="pusula" baslik="Yakındaki Camiler" alt="Harita uygulamasında açılır" bolum={bolum}>
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        <button onClick={() => ac("google")} disabled={durum === "konum"} style={dugmeStil(theme, true)}>
+        <OneriDugmesi tur="birincil" theme={theme} onClick={() => ac("google")} disabled={durum === "konum"}>
           {durum === "konum" ? <Loader2 size={15} className="vk-don" /> : <MapPin size={15} />} Google Haritalar
-        </button>
+        </OneriDugmesi>
         {iosMu() && (
-          <button onClick={() => ac("apple")} disabled={durum === "konum"} style={dugmeStil(theme, false)}>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={() => ac("apple")} disabled={durum === "konum"}>
             <MapPin size={15} /> Apple Haritalar
-          </button>
+          </OneriDugmesi>
         )}
       </div>
       <div style={{ fontSize: "11.5px", color: theme.textSecondary, marginTop: "8px", lineHeight: 1.5 }}>
@@ -854,9 +856,9 @@ function Zikirmatik({ theme }) {
               {h ? h : "Sınırsız"}
             </button>
           ))}
-          <button onClick={() => setZ(o => ({ ...o, sayi: 0, tur: 0 }))} style={{ ...dugmeStil(theme, false), padding: "6px 12px", fontSize: "12px" }}>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setZ(o => ({ ...o, sayi: 0, tur: 0 }))} style={{ padding: "6px 12px", fontSize: "12px" }}>
             <RotateCcw size={13} /> Sıfırla
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </Kart>

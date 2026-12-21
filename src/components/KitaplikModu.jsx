@@ -26,12 +26,17 @@
    GÖRÜNENİ süzer, "Tüm eserler"e dönünce her şey eskisi gibidir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Library, BookOpen, ListChecks, ChevronDown, ChevronLeft, X } from "lucide-react"
 import { kategoriler as TUM_KATEGORILER } from "../data/kitaplar"
 import { rafPaleti, rafResmiBul } from "./rafGorselleri"
 import DalSusu from "./DalSusu"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import TemaSecici from "./TemaSecici"
+import { hapGorunumYaz } from "../data/hapGorunum"
+import { donusAyarla } from "../data/donusNoktalari"
+import { mealGorunumYaz } from "../data/mealGorunum"
 
 export const MOD_ANAHTAR = "vukuf-kitaplik-modu"
 export const SECIM_ANAHTAR = "vukuf-kitaplik-secim"
@@ -561,17 +566,62 @@ const KOSELER = [
    Okuma ekranı "vukuf-sade-mode", mushaf "vukuf-sade-mod" anahtarını okuyor; ikisi
    de yazılır. */
 const OKUMA_MODLARI = [
+  { id: "onerilen", ad: "Önerilen", aciklama: "Sade düzene yakın; az kullanılan düğmeler kapalı, kelime ve âyet meali dokununca açılır, bilgi şeridi kaydırırken çekilir. Kur'ân Klasik yazı tipiyle kaydırmalı açılır." },
   { id: "sade", ad: "Sade", aciklama: "Barda temel öğeler: içerik menüsü, yazı tipi, otomatik kaydırma, ayarlar ve sayfa bilgisi. Kelime ve âyet meali kapalı başlar. Diğerleri Ayarlar'dan açılabilir." },
   { id: "tam",  ad: "Tam",  aciklama: "Bütün öğeler barda görünür (lügat, arama, kayıtlar, görsel, paylaş…); kelime ve âyet meali açık başlar." },
 ]
 /* Seçilen mod "sıfırdan" uygulanır (3 Kasım 2026 — mod Ayarlar'dan da değişir ve değişince seçilen düzenle baştan kurulur): sade mod bayrağı iki ekrana yazılır, sade modda gizlenecekler listesi de
    silinir → ekranlar açılınca varsayılan sade düzenine döner. */
+const OKUMA_MODU_ANAHTAR = "vukuf-okuma-modu"
 export function okumaModuOku() {
-  try { return localStorage.getItem("vukuf-sade-mode") === "true" ? "sade" : "tam" } catch { return "tam" }
+  try {
+    if (localStorage.getItem(OKUMA_MODU_ANAHTAR) === "onerilen") return "onerilen"
+    return localStorage.getItem("vukuf-sade-mode") === "true" ? "sade" : "tam"
+  } catch { return "tam" }
+}
+// Önerilen düzende kapatılan / değiştirilen bar ve bilgi anahtarları; Sade ve Tam seçilince varsayılana döner
+const KURAN_DUGME_ANAHTARLARI = ["vukuf-btn-tekrar", "vukuf-btn-bilgi", "vukuf-btn-gorsel", "vukuf-btn-paylas", "vukuf-btn-hifz", "vukuf-btn-inceleme", "vukuf-btn-sade"]
+const KURAN_BILGI_ANAHTARLARI = ["vukuf-okuma-zamani", "vukuf-sure-bilgisi", "vukuf-cuz-bilgisi", "vukuf-hizb-bilgisi", "vukuf-kuran-sayfa-bilgisi"]
+/* ÖNERİLEN (21 Aralık 2026): sade moda yakın, fazlalıklar kapalı. Bar öğeleri sade mod listesiyle
+   değil doğrudan görünürlük anahtarlarıyla kapatılır (Ayarlar → Öge Görüntüleme'de kapalı görünür). */
+function onerilenYaz() {
+  const ls = localStorage
+  ls.setItem(OKUMA_MODU_ANAHTAR, "onerilen")
+  ls.setItem("vukuf-sade-mode", "false"); ls.setItem("vukuf-sade-mod", "false")
+  ls.removeItem("vukuf-bar-sade"); ls.removeItem("vukuf-kuran-sade-gizli")
+  // Kur'ân: bilgiler (hizb dışında açık), düğmeler, düzen, meal, yazı tipi ve boyutu
+  KURAN_BILGI_ANAHTARLARI.forEach(k => ls.setItem(k, k === "vukuf-hizb-bilgisi" ? "false" : "true"))
+  KURAN_DUGME_ANAHTARLARI.forEach(k => ls.setItem(k, "false"))
+  ls.setItem("vukuf-kitap-modu-kuran", "0")
+  ls.setItem("vukuf-kelime-meali", "true"); ls.setItem("vukuf-ayet-meali", "true")
+  mealGorunumYaz({ kelime: "gizli", ayet: "gizli" })
+  ls.setItem("vukuf-kuran-arapca-font", "Vukuf"); ls.setItem("vukuf-kuran-meal-font", "Vukuf")
+  const mobil = window.matchMedia?.("(max-width: 768px)").matches
+  // Bilgisayarda ekran ölçüsüne göre (1920×1080 ≈ 34 px)
+  const boyut = mobil ? 35 : Math.round(Math.min(42, Math.max(26, Math.min(window.innerWidth / 48, window.innerHeight / 28))))
+  ls.setItem("vukuf-kuran-yazi-boyutu", String(boyut))
+  // Eserler: kitap modu kapalı, kelime altında anlam açık; düğmelerden bazıları kapalı, bilgiler açık
+  ls.setItem("vukuf-kitap-modu-eser", "0")
+  ls.setItem("vukuf-risale-alt-anlam", "1")
+  ls.setItem("vukuf-bar-gorunur", JSON.stringify({ lugatAra: false, vurgu: false, gorsel: false, paylas: false, sade: false }))
+  // Menü düzeni ve alttaki bilgi şeridi (kaydırma yönüne göre), opaklık
+  ls.setItem("vukuf-bar-orta", "1")
+  ls.setItem("vukuf-orta-bilgi", "1")
+  ls.setItem("vukuf-orta-bilgi-oto-gizle", "1"); ls.setItem("vukuf-orta-bilgi-gizle-tip", "kaydirma")
+  const opak = { menu: 0.8, bilgi: 0.3 }
+  ls.setItem("vukuf-orta-opaklik", JSON.stringify(opak))
+  import("./OrtaMenu").then(m => m.ortaOpaklikYaz(opak)).catch(() => { /* yoksay */ })
+  // Gezinme: Geri dön 8 sn, köprü düğmeleri 30 sn sonra kaybolur
+  donusAyarla(true)
+  hapGorunumYaz("geri", { sureli: true, sure: 8 })
+  hapGorunumYaz("kopru", { acik: true, sureli: true, sure: 30 })
 }
 export function okumaModuYaz(okuma) {
+  if (okuma === "onerilen") { try { onerilenYaz() } catch { /* yoksay */ } return }
   const v = okuma === "sade" ? "true" : "false"
   try {
+    localStorage.removeItem(OKUMA_MODU_ANAHTAR)
+    ;[...KURAN_DUGME_ANAHTARLARI, ...KURAN_BILGI_ANAHTARLARI, "vukuf-bar-gorunur"].forEach(k => localStorage.removeItem(k))
     localStorage.setItem("vukuf-sade-mode", v); localStorage.setItem("vukuf-sade-mod", v)
     localStorage.removeItem("vukuf-bar-sade"); localStorage.removeItem("vukuf-kuran-sade-gizli")
     // MEAL (11 Kasım 2026 — tam modda kelime meali açık, sade modda kelime ve âyet meali kapalı başlar). Kur'ân ekranı açılışta okur.
@@ -590,19 +640,20 @@ export function OkumaModuSecici({ theme, deger, onSec }) {
         <span style={{ fontSize: "11px", letterSpacing: "0.14em", color: theme.textSecondary, fontWeight: 600 }}>OKUMA EKRANI</span>
         <span style={{ flex: 1, height: "1px", background: `${p.gold}66` }} />
       </div>
-      <div role="radiogroup" style={{ display: "flex", gap: "8px" }}>
+      {/* Önerilen tam genişlikte üstte, Sade ve Tam yan yana altta */}
+      <div role="radiogroup" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
         {OKUMA_MODLARI.map(m => {
           const sec = deger === m.id
           return (
             <button key={m.id} role="radio" aria-checked={sec} onClick={() => onSec(m.id)} style={{
-              flex: 1, textAlign: "left", padding: "10px 11px", borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
-              background: sec ? `${ac}14` : theme.surface, color: theme.text,
-              border: `1px solid ${sec ? p.gold : `${ac}33`}`,
-              boxShadow: sec ? `inset 0 0 0 2px ${theme.surface}, inset 0 0 0 3px ${p.gold}99` : "none",
+              flex: m.id === "onerilen" ? "1 1 100%" : "1 1 0", minWidth: 0, textAlign: "left", padding: "10px 11px", borderRadius: "12px", cursor: "pointer", fontFamily: "inherit",
+              background: theme.surface, color: theme.text,
+              border: `1px solid ${`${ac}33`}`,
+              ...secimCerceve(theme, sec),
             }}>
+              <SecimSusu sec={sec} theme={theme} yaricap={12} />
               <span style={{ display: "flex", alignItems: "center", gap: "6px", fontFamily: "PlayfairDisplay, serif", fontSize: "15px", fontWeight: 700, color: sec ? ac : theme.text }}>
-                <span aria-hidden="true" style={{ width: "12px", height: "12px", borderRadius: "50%", border: `1.5px solid ${sec ? ac : theme.border}`, background: sec ? ac : "transparent", boxShadow: sec ? `inset 0 0 0 2px ${theme.surface}` : "none", flexShrink: 0 }} />
-                {m.ad}{m.id === "sade" && <span style={{ fontFamily: "inherit", fontSize: "10.5px", fontWeight: 600, color: theme.textSecondary }}>· önerilen</span>}
+                {m.ad}
               </span>
               <span style={{ display: "block", fontSize: "11.5px", color: theme.textSecondary, lineHeight: 1.45, marginTop: "4px" }}>{m.aciklama}</span>
             </button>
@@ -619,7 +670,7 @@ export function ModPenceresi({ theme, ilk = false, baslangicAdim = "mod", kapat 
   const [mod, setMod] = useState(() => modOku() || "tum")
   const [secim, setSecim] = useState(secimOku)
   const [adim, setAdim] = useState(baslangicAdim)
-  const [okuma, setOkuma] = useState("sade")
+  const [okuma, setOkuma] = useState("onerilen")
   const { raf, alim } = useMemo(() => secimSayilari(secim), [secim])
   const bosSecim = raf === 0 && alim === 0
 
@@ -710,12 +761,11 @@ export function ModPenceresi({ theme, ilk = false, baslangicAdim = "mod", kapat 
         </div>
 
         <div style={{ display: "flex", gap: "8px", padding: "10px 10px calc(8px + env(safe-area-inset-bottom))", borderTop: `1px solid ${p.gold}55`, flexShrink: 0 }}>
-          {!ilk && adim === "mod" && <button onClick={kapat} style={dugme(false)}>VAZGEÇ</button>}
-          {adim !== "mod" && <button onClick={geri} style={dugme(false)}>GERİ</button>}
-          <button onClick={() => { if (!(adim === "secim" && bosSecim)) devam() }} disabled={adim === "secim" && bosSecim}
-            style={dugme(true, adim === "secim" && bosSecim)}>
+          {!ilk && adim === "mod" && <OneriDugmesi tur="ikincil" theme={theme} onClick={kapat} style={{ flex: 1 }}>VAZGEÇ</OneriDugmesi>}
+          {adim !== "mod" && <OneriDugmesi tur="ikincil" theme={theme} onClick={geri} style={{ flex: 1 }}>GERİ</OneriDugmesi>}
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => { if (!(adim === "secim" && bosSecim)) devam() }} disabled={adim === "secim" && bosSecim} style={{ flex: 2 }}>
             {adim === "mod" && mod === "secili" ? "RAF VE ÂLİM SEÇ →" : ilk && adim !== "tema" ? "DEVAM →" : ilk ? "BAŞLA" : "KAYDET"}
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </>

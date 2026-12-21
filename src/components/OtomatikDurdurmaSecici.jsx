@@ -13,6 +13,7 @@
    süreyi doğrudan kurar, özel süre seçiliyken dokunmak süreyi değiştirme kutusunu açar.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState } from "react"
 import { Moon, Check } from "lucide-react"
 import { UYKU_SURELERI, kalanDakika } from "../data/otomatikDurdurma"
@@ -53,7 +54,7 @@ export default function OtomatikDurdurmaSecici({ theme, uyku, baslik = "Otomatik
   const cip = (sec) => ({
     padding: "3px 8px", borderRadius: "999px", fontSize: "11px", fontFamily: "inherit",
     cursor: "pointer", border: `1px solid ${sec ? ac : theme.border}`,
-    background: sec ? ac : "transparent", color: sec ? "#fff" : theme.textSecondary,
+    background: sec ? ac : "transparent", color: sec ? ac : theme.textSecondary, ...secimCerceve(theme, sec),
   })
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "5px", padding: "5px 0" }}>
@@ -84,13 +85,13 @@ export default function OtomatikDurdurmaSecici({ theme, uyku, baslik = "Otomatik
         {UYKU_SURELERI.filter(dk => !(anahtarli && !dk)).map(dk => {
           const sec = (uyku.dk || 0) === dk
           return (
-            <button key={dk} onClick={(e) => { e.stopPropagation(); setOzelAcik(false); uyku.kur(dk) }} aria-pressed={sec} style={cip(sec)}>
+            <button key={dk} onClick={(e) => { e.stopPropagation(); setOzelAcik(false); uyku.kur(dk) }} aria-pressed={sec} style={cip(sec)}><SecimSusu sec={sec} theme={theme} dal={false} />
               {dk ? `${dk} dk` : "Kapalı"}
             </button>
           )
         })}
         <button onClick={(e) => { e.stopPropagation(); ozelDokun() }} aria-pressed={ozelSecili} aria-expanded={ozelAcik}
-          title={ozelSecili ? "Süreyi değiştir" : ozelSon ? `${ozelSon} dk kurulur` : "Süre yazılabilir"} style={cip(ozelSecili)}>
+          title={ozelSecili ? "Süreyi değiştir" : ozelSon ? `${ozelSon} dk kurulur` : "Süre yazılabilir"} style={cip(ozelSecili)}><SecimSusu sec={ozelSecili} theme={theme} dal={false} />
           {ozelSecili ? `Özel · ${uyku.dk} dk` : ozelSon ? `Özel · ${ozelSon} dk` : "Özel"}
         </button>
       </div>}
@@ -102,7 +103,7 @@ export default function OtomatikDurdurmaSecici({ theme, uyku, baslik = "Otomatik
             style={{ width: "70px", padding: "4px 7px", borderRadius: "8px", border: `1px solid ${theme.border}`, background: theme.background, color: theme.text, fontFamily: "inherit", fontSize: "12px" }} />
           <span style={{ fontSize: "11px", color: theme.textSecondary }}>dakika</span>
           <button onClick={ozelKur} disabled={!(parseInt(ozelDk, 10) > 0)}
-            style={{ ...cip(true), display: "inline-flex", alignItems: "center", gap: "3px", opacity: parseInt(ozelDk, 10) > 0 ? 1 : 0.5 }}>
+            style={{ ...cip(false), background: ac, color: "#fff", border: `1px solid ${ac}`, display: "inline-flex", alignItems: "center", gap: "3px", opacity: parseInt(ozelDk, 10) > 0 ? 1 : 0.5 }}>
             <Check size={11} /> Kur
           </button>
         </div>

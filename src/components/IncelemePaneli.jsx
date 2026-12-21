@@ -198,8 +198,8 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
               style={{
                 flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", padding: "8px 4px", borderRadius: "9px",
                 border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "13px",
-                background: sekme === id ? `${ac}22` : "transparent", color: sekme === id ? ac : theme.textSecondary,
-              }}><Ikon size={14} /> {ad}</button>
+                background: sekme === id ? `${ac}22` : "transparent", color: sekme === id ? ac : theme.textSecondary, ...secimCerceve(theme, sekme === id),
+}}><SecimSusu sec={sekme === id} theme={theme} dal={false} /><Ikon size={14} /> {ad}</button>
           ))}
         </div>
 
@@ -889,8 +889,8 @@ function HazirListesi({ theme, sayilar, secili, onSec }) {
                 <button key={h.id} onClick={() => onSec(h)} aria-pressed={sec}
                   style={{
                     display: "flex", alignItems: "center", gap: "10px", padding: "7px 10px", borderRadius: "10px", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
-                    border: `1px solid ${sec ? `${ac}88` : theme.border}`, background: sec ? `${ac}14` : "transparent", color: theme.text,
-                  }}>
+                    border: `1px solid ${sec ? `${ac}88` : theme.border}`, background: sec ? `${ac}14` : "transparent", color: theme.text, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ fontSize: "13px", color: sec ? ac : theme.text }}>{h.ad}</span>
                     <span style={{ fontSize: "11.5px", color: theme.textSecondary }}> · {h.anlam}</span>

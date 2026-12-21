@@ -24,6 +24,10 @@
 
 import { useSyncExternalStore } from "react"
 
+/* MEAL YAZI TİPİ (21 Aralık 2026) — Kur'ân ekranının Yazı tipi panelinde seçilir; KuranOkuma
+   seçimi kök öğeye --kuran-meal-font olarak yazar. Meal gösteren yerler bu değişkeni kullanır. */
+export const MEAL_FONT = "var(--kuran-meal-font, 'SouvenirDemi', Georgia, serif)"
+
 const ANAHTAR = "vukuf-meal-gorunum"
 const VARSAYILAN = { kelime: "gizli", ayet: "gizli", renkli: false, tohum: 1, morfoloji: true, ayetRenkli: false, ayetTohum: 1 }
 const duzelt = (v) => {

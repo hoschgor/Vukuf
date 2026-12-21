@@ -91,6 +91,100 @@ export function KitapSatiri({ theme, Ikon, baslik, ozet, onAc, sira }) {
 // dar: dar panellerde (okuma ekranı Ayarlar'ı) geri düğmesi yalnız ok — başlığa yer kalsın
 // konum = { sira, toplam, git(i) } verilirse süs çizgisinin ortasında sayfa noktaları (dokununca o bölüm)
 // duz: yapışkan değil (komşu önizlemesinde)
+/* BAŞLIK ŞERİDİ (21 Aralık 2026) — kitap sayfasının başlığı kayan bir şerit: açık bölüm
+   ortada, komşu başlıklar iki yanda soluk ve yarım görünür. Şerit parmakla (fare tekerleğiyle)
+   kaydırılıp başka başlığa dokununca o bölüme geçilir; yazı tipi panelindeki sekme şeridi gibi.
+   Açık başlığa dokunmak eskisi gibi fihriste döner. Sayfa sürüklemesi şeritten başlamaz.
+   Kaydırılıp bırakılınca ortaya gelen başlığın bölümü kendiliğinden açılır. */
+function BaslikSeridi({ theme, basliklar, sira, git, onAc, Ikon, baslik }) {
+  const kutu = useRef(null)
+  const ilk = useRef(true)
+  const siraRef = useRef(sira); siraRef.current = sira
+  const gitRef = useRef(git); gitRef.current = git
+  useLayoutEffect(() => {
+    const k = kutu.current, el = k && k.querySelector('[aria-current="true"]')
+    if (!el) return
+    const hedef = el.offsetLeft - (k.clientWidth - el.offsetWidth) / 2
+    if (ilk.current) { k.scrollLeft = hedef; ilk.current = false } else k.scrollTo({ left: hedef, behavior: "smooth" })
+  }, [sira])
+  useEffect(() => {
+    const k = kutu.current
+    if (!k) return
+    /* DURULUNCA GEÇİŞ (21 Aralık 2026): şerit elle kaydırılıp durunca ortadaki başlığın bölümü
+       kendiliğinden açılır; ayrıca dokunmak gerekmez. Yalnız parmak / tekerlekle başlayan
+       kaydırma sayılır (başlığı ortalayan kod kaydırması geçiş yapmaz). */
+    let basili = false, elle = false, t = 0
+    const otur = () => {
+      if (basili || !elle) return
+      elle = false
+      const orta = k.scrollLeft + k.clientWidth / 2
+      let en = null, fark = Infinity
+      k.querySelectorAll("[data-sira]").forEach(b => {
+        const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - orta)
+        if (d < fark) { fark = d; en = b }
+      })
+      if (!en) return
+      const j = Number(en.dataset.sira)
+      if (j !== siraRef.current) gitRef.current(j)
+      else k.scrollTo({ left: en.offsetLeft - (k.clientWidth - en.offsetWidth) / 2, behavior: "smooth" })
+    }
+    const zamanla = () => { clearTimeout(t); t = setTimeout(otur, 220) }
+    const kaydi = () => { if (basili) elle = true; if (elle) zamanla() }
+    // Dokunmada kaydırma başlayınca tarayıcı pointercancel gönderiyor: parmak için yalnız touch olayları
+    const bas = (e) => { if (e.pointerType === "touch") return; basili = true; clearTimeout(t) }
+    const birak = (e) => { if (e.pointerType === "touch") return; basili = false; if (elle) zamanla() }
+    const teker = (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) { k.scrollBy({ left: e.deltaY, behavior: "smooth" }); e.preventDefault() }
+      elle = true; zamanla()
+    }
+    k.addEventListener("wheel", teker, { passive: false })
+    k.addEventListener("scroll", kaydi, { passive: true })
+    k.addEventListener("pointerdown", bas); k.addEventListener("touchstart", bas, { passive: true })
+    window.addEventListener("pointerup", birak); window.addEventListener("pointercancel", birak)
+    window.addEventListener("touchend", birak); window.addEventListener("touchcancel", birak)
+    return () => {
+      clearTimeout(t)
+      k.removeEventListener("wheel", teker); k.removeEventListener("scroll", kaydi)
+      k.removeEventListener("pointerdown", bas); k.removeEventListener("touchstart", bas)
+      window.removeEventListener("pointerup", birak); window.removeEventListener("pointercancel", birak)
+      window.removeEventListener("touchend", birak); window.removeEventListener("touchcancel", birak)
+    }
+  }, [])
+  const solma = "linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent)"
+  return (
+    <div ref={kutu} data-kaydir-yok="" role="tablist" aria-label="Bölümler" style={{
+      position: "relative",   // offsetLeft şeride göre ölçülsün (yapışkan başlığa göre değil)
+      flex: 1, minWidth: 0, display: "flex", alignItems: "center", overflowX: "auto", scrollbarWidth: "none",
+      overscrollBehaviorX: "contain", touchAction: "pan-x", scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch",
+      WebkitMaskImage: solma, maskImage: solma,
+    }}>
+      <span aria-hidden="true" style={{ flex: "0 0 45%" }} />
+      {basliklar.map((b, j) => {
+        if (!b) return null
+        const ac = j === sira
+        const Ik = ac ? (Ikon || b.Ikon) : null
+        return (
+          <button key={j} role="tab" data-sira={j} aria-current={ac} aria-selected={ac}
+            onClick={() => (ac ? onAc() : git(j))}
+            aria-expanded={ac ? true : undefined}
+            style={{
+              flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: "7px",
+              padding: ac ? "6px 12px" : "6px 10px", margin: 0, border: "none", background: "none", cursor: "pointer",
+              fontFamily: "inherit", whiteSpace: "nowrap", scrollSnapAlign: "center",
+              color: ac ? theme.accent : theme.textSecondary, opacity: ac ? 1 : 0.62,
+              fontSize: ac ? "16px" : "13px", fontWeight: ac ? 600 : 500,
+              transition: "color .2s ease, opacity .2s ease, font-size .2s ease",
+            }}>
+            {Ik && <Ik size={16} style={{ flexShrink: 0 }} />}
+            {ac ? baslik : b.baslik}
+          </button>
+        )
+      })}
+      <span aria-hidden="true" style={{ flex: "0 0 45%" }} />
+    </div>
+  )
+}
+
 export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar = false, konum = null, duz = false }) {
   const cizgi = (yon) => ({
     flex: 1, height: "1px",
@@ -121,6 +215,9 @@ export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar =
           {!dar && ust}
           <Kandil renk={theme.accent} />
         </button>
+        {konum && konum.basliklar && konum.toplam > 1 ? (
+          <BaslikSeridi theme={theme} basliklar={konum.basliklar()} sira={konum.sira} git={konum.git} onAc={onAc} Ikon={Ikon} baslik={baslik} />
+        ) : (
         <button
           onClick={onAc}
           aria-expanded={true}
@@ -133,6 +230,7 @@ export function KitapBasligi({ theme, Ikon, baslik, ust, onAc, kenar = 20, dar =
           {Ikon && <Ikon size={16} style={{ flexShrink: 0 }} />}
           <span style={{ fontSize: "16px", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{baslik}</span>
         </button>
+        )}
         {/* Başlık ortada kalsın diye geri düğmesi kadar boşluk (görünmez) */}
         <span aria-hidden="true" style={{ visibility: "hidden", display: "inline-flex", alignItems: "center", gap: "2px", padding: dar ? "6px" : "6px 10px 6px 4px", fontSize: "12.5px", flexShrink: 0 }}>
           <ChevronLeft size={18} />{!dar && ust}

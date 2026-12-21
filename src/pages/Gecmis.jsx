@@ -429,7 +429,7 @@ export default function Gecmis() {
   // Okunan sayfalar: gün → eser → sayfalar; dönem toplamları
   const okunanHam = useOkunanSayfalar()
   const okunan = useMemo(() => okunanSayfalar(okunanHam), [okunanHam])
-  const sureKaydi = useOkumaSureKaydi()             // gün gün süre (dönemlik özet; liste 400 kayıtla sınırlı)
+  const sureKaydi = useOkumaSureKaydi()             // gün gün süre (dönemlik özet; liste 1000 kayıtla sınırlı)
   const sureler = useMemo(() => okumaSureleri(liste, sureKaydi), [liste, sureKaydi])
   const [ozetKip, setOzetKip] = useState("son")      // "son" (Bugün/7/30) | "donem" (dönemlik özet)
   const donemSonuclari = useMemo(() => {
@@ -622,8 +622,8 @@ export default function Gecmis() {
                 <button key={f.id} role="radio" aria-checked={filtre === f.id} onClick={() => setFiltre(f.id)} style={{
                   minHeight: "32px", borderRadius: "8px", border: "none", cursor: "pointer", fontFamily: "inherit",
                   fontSize: "12.5px", fontWeight: 600,
-                  background: filtre === f.id ? ac : "transparent", color: filtre === f.id ? "#fff" : theme.textSecondary,
-                }}>
+                  background: filtre === f.id ? ac : "transparent", color: filtre === f.id ? ac : theme.textSecondary, ...secimCerceve(theme, filtre === f.id),
+}}><SecimSusu sec={filtre === f.id} theme={theme} dal={false} />
                   {f.ad} <span style={{ opacity: 0.75, fontWeight: 500 }}>{sayilar[f.id]}</span>
                 </button>
               ))}

@@ -1,8 +1,9 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
-import { useEffect, useRef } from "react"
+import { MEAL_FONT } from "../data/mealGorunum"
+import { useEffect, useRef, useState } from "react"
 import { useEkranIcinde, BALONCUK_MAX_BOY } from "../data/hooks/useEkranIcinde"
-import { Play, Pause, X, Link2, Type, Brackets } from "lucide-react"
+import { Play, Pause, X, Link2, Type, Brackets, ScanSearch, EyeOff } from "lucide-react"
 import { tecvidAyikla, ozelOkuyusAyikla } from "./MushafKelime"
 // KELİME SESİ ARTIK ORTAK MODÜLDE (29 Eylül 2026) — bkz. data/kelimeSes.js:
 //  • tek çalar: baloncuk kapanınca ses DURUYOR (eskiden arkadan çalmaya devam
@@ -31,7 +32,13 @@ export default function KelimePopup({
   sarf = null,
   // SES DÜĞMELERİ (19 Aralık 2026) — { kelime, ayet }: Ayarlar → Öge Görüntüleme → Kelime penceresi
   sesDugmeleri = { kelime: true, ayet: true },
+  // İNCELEME (21 Aralık 2026): Kelime penceresi ayarında açıksa kelime buradan İnceleme panelinde açılır
+  onInceleme = null,
+  // Kelime mealini kapatma (21 Aralık 2026): başta açık gelen meal rahatsız ederse buradan kapanır
+  onMealKapat = null,
+  mealFont,
 }) {
+  const [kapatSor, setKapatSor] = useState(false)
   // Bu baloncuğun kelimesi — çalan sesin kime ait olduğunu tanımak için
   const sesAnahtar = kelime ? `${sureNo}:${ayetNo}:${kelime.id || kelime.position || ""}` : null
   const kelimeCaliyor = useKelimeCaliyor(sesAnahtar)
@@ -248,14 +255,43 @@ export default function KelimePopup({
             )}
           </div>
 
-          <button onClick={onKapat} style={{
-            background: "none", border: "none",
-            cursor: "pointer", color: theme.textSecondary,
-            display: "flex", padding: "2px", flexShrink: 0,
-          }}>
-            <X size={14} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "2px", flexShrink: 0 }}>
+            {onMealKapat && (
+              <button onClick={() => setKapatSor(v => !v)} title="Kelime mealini kapat" aria-label="Kelime mealini kapat" aria-expanded={kapatSor} style={{
+                background: kapatSor ? `${theme.accent}18` : "none", border: "none", borderRadius: "999px",
+                cursor: "pointer", color: kapatSor ? theme.accent : theme.textSecondary,
+                display: "flex", padding: "3px", opacity: kapatSor ? 1 : 0.75,
+              }}>
+                <EyeOff size={13} />
+              </button>
+            )}
+            <button onClick={onKapat} aria-label="Kapat" style={{
+              background: "none", border: "none",
+              cursor: "pointer", color: theme.textSecondary,
+              display: "flex", padding: "2px",
+            }}>
+              <X size={14} />
+            </button>
+          </div>
         </div>
+
+        {/* Kelime mealini kapatma onayı: yanlışlıkla dokunuşta hemen kapanmasın */}
+        {kapatSor && (
+          <div style={{
+            display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap",
+            padding: "7px 9px", margin: "0 0 10px", borderRadius: "10px",
+            background: `${theme.accent}10`, border: `1px dashed ${theme.accent}55`,
+          }}>
+            <span style={{ flex: "1 1 120px", fontSize: "11.5px", lineHeight: 1.4, color: theme.text }}>
+              Kelime meali kapatılsın mı?
+              <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary }}>Ayarlar → Meal'den yeniden açılabilir.</span>
+            </span>
+            <span style={{ display: "flex", gap: "6px" }}>
+              <button onClick={() => setKapatSor(false)} style={{ ...butonStil(false), background: "transparent" }}>Vazgeç</button>
+              <button onClick={() => onMealKapat()} style={butonStil(true)}>Kapat</button>
+            </span>
+          </div>
+        )}
 
         {/* Rozetler: birleşik kelime + fiil çekimi. Aynı satırda, sarabilir. */}
         {(birlesik || sarfEtiket || kelime.obek) && (
@@ -325,6 +361,7 @@ export default function KelimePopup({
         <div style={{
           fontSize: "13px", color: theme.text,
           lineHeight: "1.7", marginBottom: "12px",
+          fontFamily: mealFont || MEAL_FONT,
         }}>
           {anlamlar
             ? anlamlar.map((a, i) => (
@@ -360,7 +397,7 @@ export default function KelimePopup({
         </div>
 
         {/* Alt: ses butonları (ikisi de gizliyse satır hiç çizilmez) */}
-        {(sesDugmeleri.kelime || sesDugmeleri.ayet) && <div style={{
+        {(sesDugmeleri.kelime || sesDugmeleri.ayet || onInceleme) && <div style={{
           borderTop: `1px solid ${theme.border}`,
           paddingTop: "10px",
           display: "flex", alignItems: "center",
@@ -375,14 +412,21 @@ export default function KelimePopup({
             </button>
           ) : <span />}
 
+          {onInceleme && (
+            <button onClick={onInceleme} style={butonStil(false)} title="Kelimeyi İnceleme panelinde aç">
+              <ScanSearch size={11} />
+              İncele
+            </button>
+          )}
+
           {/* Ayet sesi */}
-          {sesDugmeleri.ayet && (
+          {sesDugmeleri.ayet ? (
             <button onClick={ayetTikla} style={butonStil(ayetCaliniyor)}
               title={ayetCaliniyor ? "Duraklat" : "Âyeti dinle"}>
               {ayetCaliniyor ? <Pause size={10} /> : <Play size={10} />}
               Âyet
             </button>
-          )}
+          ) : <span />}
         </div>}
       </div>
     </>

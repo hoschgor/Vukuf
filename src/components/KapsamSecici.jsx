@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useMemo, useEffect, useRef } from "react"
 import { ChevronDown, Check } from "lucide-react"
 import { kategoriler, kitaplar } from "../data/kitaplar"
@@ -20,8 +21,8 @@ const dolular = (alim) =>
 const optStil = (theme, sec) => ({
   width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "9px 11px",
   borderRadius: "8px", border: "none", cursor: "pointer", fontSize: "14px", fontFamily: "inherit",
-  background: sec ? `${theme.accent}15` : "transparent", color: sec ? theme.accent : theme.text,
-})
+  background: sec ? `${theme.accent}15` : "transparent", color: sec ? theme.accent : theme.text, ...secimCerceve(theme, sec),
+  })
 
 // Temaya uygun tek açılır menü
 function Dropdown({ theme, label, value, options, onSelect, placeholder, disabled }) {
@@ -49,12 +50,12 @@ function Dropdown({ theme, label, value, options, onSelect, placeholder, disable
             background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: "10px",
             boxShadow: "0 8px 24px rgba(0,0,0,0.18)", maxHeight: "260px", overflowY: "auto", padding: "4px",
           }}>
-            <button onClick={() => { onSelect(""); setAcik(false) }} style={optStil(theme, value === "")}>
+            <button onClick={() => { onSelect(""); setAcik(false) }} style={optStil(theme, value === "")}><SecimSusu sec={value === ""} theme={theme} dal={false} />
               <span style={{ flex: 1, textAlign: "left" }}>{placeholder}</span>
               {value === "" && <Check size={14} color={theme.accent} />}
             </button>
             {options.map(o => (
-              <button key={o.id} onClick={() => { onSelect(o.id); setAcik(false) }} style={optStil(theme, value === o.id)}>
+              <button key={o.id} onClick={() => { onSelect(o.id); setAcik(false) }} style={optStil(theme, value === o.id)}><SecimSusu sec={value === o.id} theme={theme} dal={false} />
                 <span style={{ flex: 1, textAlign: "left" }}>{o.ad}</span>
                 {value === o.id && <Check size={14} color={theme.accent} />}
               </button>

@@ -13,6 +13,7 @@
    bozmasın).
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X, RotateCcw, Check } from "lucide-react"
@@ -96,12 +97,12 @@ export default function OdakKonumAyari({ acik, kapat, theme }) {
         <input type="range" min={KONUM_SINIR[0]} max={KONUM_SINIR[1]} step={0.01} value={deger} aria-label="Karşılama yüksekliği"
           onChange={e => setDeger(parseFloat(e.target.value))} style={{ width: "100%", accentColor: ac, marginTop: "12px" }} />
         <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
-          <button onClick={() => setDeger(KONUM_VARSAYILAN)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "10px", border: `1px solid ${theme.border}`, background: "transparent", color: theme.text, fontFamily: "inherit", fontSize: "13px", cursor: "pointer" }}>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setDeger(KONUM_VARSAYILAN)} style={{ flex: 1 }}>
             <RotateCcw size={14} /> Varsayılan (%{Math.round(KONUM_VARSAYILAN * 100)})
-          </button>
-          <button onClick={kaydet} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "10px", border: "none", background: ac, color: "#fff", fontFamily: "inherit", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
+          </OneriDugmesi>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={kaydet} style={{ flex: 1 }}>
             <Check size={15} /> Tamam
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </div>,

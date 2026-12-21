@@ -18,6 +18,7 @@
    Kayıtlar yalnız bu cihazda; yedeğe girer (data/vukufVeri.js → "takip").
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -40,12 +41,12 @@ function OnayDugmesi({ theme, children, onay = "Emin misiniz? Bir daha dokunun",
   const t = useRef(0)
   useEffect(() => () => clearTimeout(t.current), [])
   return (
-    <button onClick={() => {
+    <OneriDugmesi tur="ikincil" theme={theme} onClick={() => {
       if (bekliyor) { clearTimeout(t.current); setBekliyor(false); tikla(); return }
       setBekliyor(true); t.current = setTimeout(() => setBekliyor(false), 3000)
-    }} style={{ ...dugmeStil(theme, false), ...(bekliyor ? { borderColor: "#c0392b", color: "#c0392b" } : null), ...stil }}>
+    }} style={{ ...(bekliyor ? { borderColor: "#c0392b", color: "#c0392b" } : null), ...stil }}>
       {bekliyor ? onay : children}
-    </button>
+    </OneriDugmesi>
   )
 }
 
@@ -152,8 +153,8 @@ export default function NamazHatimTakibi({ theme }) {
             style={{
               flex: 1, padding: "7px 6px", borderRadius: "8px", border: "none", cursor: "pointer", fontFamily: "inherit",
               fontSize: "13px", fontWeight: sekme === id ? 700 : 500,
-              background: sekme === id ? theme.accent : "transparent", color: sekme === id ? "#fff" : theme.text,
-            }}>{ad}</button>
+              background: sekme === id ? theme.accent : "transparent", color: sekme === id ? theme.accent : theme.text, ...secimCerceve(theme, sekme === id),
+}}><SecimSusu sec={sekme === id} theme={theme} dal={false} />{ad}</button>
         ))}
       </div>
       {sekme === "gunluk" && <Gunluk theme={theme} gunluk={gunluk} setGunluk={setGunluk} setKaza={setKaza} />}
@@ -418,7 +419,7 @@ function Hatim({ theme, hatim, setHatim, gruplar, setGruplar, davetler, setDavet
               </button>
             )
           })}
-          <button onClick={() => setYeniGrup(true)} style={{ ...dugmeStil(theme, false), width: "100%" }}><Users size={15} /> Yeni grup hatmi</button>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setYeniGrup(true)} style={{ width: "100%" }}><Users size={15} /> Yeni grup hatmi</OneriDugmesi>
         </>
       )}
     </div>
@@ -435,10 +436,10 @@ function KendiHatmim({ theme, hatim, setHatim, kuranCuzAc }) {
       <div style={kutu(theme)}>
         <div style={{ fontSize: "12.5px", color: theme.text, marginBottom: "8px", lineHeight: 1.5 }}>Başlangıç ve bitiş tarihi seçilerek bir hatim planı kurulabilir.</div>
         <TarihAraligi theme={theme} bas={bas} bitis={bitis} setBas={setBas} setBitis={setBitis} />
-        <button onClick={() => setHatim({ bas, bitis, okunan: new Array(T.CUZ).fill(false), biten: 0 })}
-          disabled={T.gunFarki(bas, bitis) < 0} style={{ ...dugmeStil(theme, true), width: "100%", marginTop: "10px" }}>
+        <OneriDugmesi tur="birincil" theme={theme} onClick={() => setHatim({ bas, bitis, okunan: new Array(T.CUZ).fill(false), biten: 0 })}
+          disabled={T.gunFarki(bas, bitis) < 0} style={{ width: "100%", marginTop: "10px" }}>
           <CalendarRange size={15} /> Planı başlat
-        </button>
+        </OneriDugmesi>
       </div>
     )
   }
@@ -590,14 +591,13 @@ function YeniGrup({ theme, kur, vazgec }) {
         <button onClick={() => setYontem("donusumlu")} style={kucukDugme(theme, yontem === "donusumlu")}>Dönüşümlü</button>
       </div>
       <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "4px", lineHeight: 1.5 }}>Grup kurulduktan sonra cüzler elle de yeniden dağıtılabilir.</div>
-      <button disabled={!kisiler.length || T.gunFarki(bas, bitis) < 0}
+      <OneriDugmesi tur="birincil" theme={theme} disabled={!kisiler.length || T.gunFarki(bas, bitis) < 0}
         onClick={() => kur({
           id: T.yeniKimlik(), ad: ad.trim() || "Grup hatmi", bas, bitis, hatimSayisi, kisiler,
           dagitim: T.dagit(toplam, kisiler.length, yontem), okunan: {}, kuruldu: bugun,
-        })}
-        style={{ ...dugmeStil(theme, true), width: "100%", marginTop: "12px", opacity: kisiler.length ? 1 : 0.5 }}>
+        })} style={{ width: "100%", marginTop: "12px", opacity: kisiler.length ? 1 : 0.5 }}>
         <Check size={15} /> Grubu kur ve cüzleri dağıt
-      </button>
+      </OneriDugmesi>
     </div>
   )
 }
@@ -644,8 +644,8 @@ function GrupDetay({ theme, grup, guncelle, sil, kapat, paylas, kopyala }) {
             <button key={id} role="radio" aria-checked={paylasimTur === id} onClick={() => setPaylasimTur(id)}
               style={{
                 flex: 1, padding: "6px", borderRadius: "7px", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "12.5px",
-                fontWeight: paylasimTur === id ? 700 : 500, background: paylasimTur === id ? theme.accent : "transparent", color: paylasimTur === id ? "#fff" : theme.text,
-              }}>{ad}</button>
+                fontWeight: paylasimTur === id ? 700 : 500, background: paylasimTur === id ? theme.accent : "transparent", color: paylasimTur === id ? theme.accent : theme.text, ...secimCerceve(theme, paylasimTur === id),
+}}><SecimSusu sec={paylasimTur === id} theme={theme} dal={false} />{ad}</button>
           ))}
         </div>
         {paylasimTur === "toplu" ? (
@@ -720,7 +720,7 @@ function GrupDetay({ theme, grup, guncelle, sil, kapat, paylas, kopyala }) {
               </select>
             </label>
           ))}
-          <button onClick={() => setDuzenle(false)} style={{ ...dugmeStil(theme, true), marginTop: "6px" }}><Check size={14} /> Dağıtım tamam</button>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={() => setDuzenle(false)} style={{ marginTop: "6px" }}><Check size={14} /> Dağıtım tamam</OneriDugmesi>
           <div style={{ fontSize: "11px", color: theme.textSecondary, lineHeight: 1.5 }}>Dağıtım değiştiyse kişilere yeni davet bağlantısı gönderilmesi gerekir.</div>
         </div>
       ) : (

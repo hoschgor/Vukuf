@@ -26,6 +26,7 @@
      ve "geri yükleme çalışmadı" sanılır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Download, Upload, Copy, Check, AlertTriangle, Trash2, FileText, X, HardDrive, Wifi, Loader, CloudOff, BookOpen, Search, Music, RotateCw, PackageOpen, AudioLines } from "lucide-react"
@@ -240,7 +241,7 @@ function DonmeTeshisi({ theme, bilgiVer }) {
     padding: "6px 10px", borderRadius: "999px", cursor: "pointer", fontFamily: "inherit",
     fontSize: "11.5px", fontWeight: 600,
     border: `1px solid ${secili ? theme.accent : theme.border}`,
-    background: secili ? theme.accent : "transparent", color: secili ? "#fff" : theme.textSecondary,
+    background: secili ? theme.accent : "transparent", color: secili ? theme.accent : theme.textSecondary, ...secimCerceve(theme, secili),
   })
   const DENEYLER = [
 
@@ -265,13 +266,13 @@ function DonmeTeshisi({ theme, bilgiVer }) {
         hangi durumların tetiklediğini de yazar.
       </div>
       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
-        <button style={cip(acik)} onClick={() => { teshisAyarla(!acik); setAcik(!acik); setMetin(donmeTeshisMetni()) }}>
+        <button style={cip(acik)} onClick={() => { teshisAyarla(!acik); setAcik(!acik); setMetin(donmeTeshisMetni()) }}><SecimSusu sec={acik} theme={theme} dal={false} />
           Ölçüm {acik ? "açık" : "kapalı"}
         </button>
         {DENEYLER.map(([ad, etiket]) => (
           <button key={ad} style={cip(!!deney[ad])} onClick={() => {
             deneyAyarla(ad, !deney[ad]); setDeney({ ...DENEY }); setMetin(donmeTeshisMetni())
-          }}>{etiket}</button>
+          }}><SecimSusu sec={!!deney[ad]} theme={theme} dal={false} />{etiket}</button>
         ))}
       </div>
       <pre
@@ -770,25 +771,16 @@ export default function VeriAyarlari({ theme }) {
         ozet={`${doluKutular.reduce((t, k) => t + k.adet, 0)} kayıt`}
         {...kapak("yedek")}
       >
-      <div style={{ display: "flex", gap: "8px" }}>
-        <button onClick={indir} style={{
-          flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
-          padding: "11px 12px", borderRadius: "10px",
-          background: theme.accent, color: "#fff", border: "none",
-          fontSize: "13px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-        }}>
+      {/* Öneri düğmeleri: birincil kartuş + ikincil dallı (components/OneriDugmesi.jsx) */}
+      <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <OneriDugmesi tur="birincil" theme={theme} onClick={indir} style={{ flex: 1 }}>
           <Download size={15} /> Dosya indir
-        </button>
-        <button onClick={panoyaKopyala} title="Yedeği panoya kopyala" style={{
-          display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-          padding: "11px 14px", borderRadius: "10px",
-          background: "transparent", border: `1px solid ${theme.border}`,
-          color: kopyalandi ? theme.accent : theme.textSecondary,
-          fontSize: "13px", fontFamily: "inherit", cursor: "pointer",
-        }}>
-          {kopyalandi ? <Check size={15} /> : <Copy size={15} />}
+        </OneriDugmesi>
+        <OneriDugmesi tur="ikincil" theme={theme} onClick={panoyaKopyala} title="Yedeği panoya kopyala"
+          style={{ color: kopyalandi ? theme.accent : theme.text }}>
+          {kopyalandi ? <Check size={15} color={theme.accent} /> : <Copy size={15} color={theme.accent} />}
           {kopyalandi ? "Kopyalandı" : "Kopyala"}
-        </button>
+        </OneriDugmesi>
       </div>
       {indirmeHatasi && (
         <div style={{ fontSize: "11px", color: theme.textSecondary, marginTop: "6px", lineHeight: 1.5 }}>
@@ -807,23 +799,13 @@ export default function VeriAyarlari({ theme }) {
       {!aday && (
         <>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={() => dosyaRef.current?.click()} style={{
-              flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
-              padding: "11px 12px", borderRadius: "10px",
-              background: "transparent", border: `1px solid ${theme.accent}`,
-              color: theme.accent, fontSize: "13px", fontWeight: 600,
-              fontFamily: "inherit", cursor: "pointer",
-            }}>
+            <OneriDugmesi tur="birincil" theme={theme} onClick={() => dosyaRef.current?.click()} style={{ flex: 1 }}>
               <Upload size={15} /> Dosya seç
-            </button>
-            <button onClick={() => setYapistirAcik(v => !v)} style={{
-              display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-              padding: "11px 14px", borderRadius: "10px",
-              background: "transparent", border: `1px solid ${theme.border}`,
-              color: theme.textSecondary, fontSize: "13px", fontFamily: "inherit", cursor: "pointer",
-            }}>
-              <FileText size={15} /> Yapıştır
-            </button>
+            </OneriDugmesi>
+            <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setYapistirAcik(v => !v)} aria-expanded={yapistirAcik}
+              style={{ color: yapistirAcik ? theme.accent : theme.text }}>
+              <FileText size={15} color={theme.accent} /> Yapıştır
+            </OneriDugmesi>
           </div>
           <input ref={dosyaRef} type="file" accept=".json,application/json"
             onChange={dosyaSecildi} style={{ display: "none" }} />
@@ -841,13 +823,8 @@ export default function VeriAyarlari({ theme }) {
                   fontSize: "12px", fontFamily: "ui-monospace, monospace", resize: "vertical",
                 }}
               />
-              <button onClick={yapistirilaniAl} disabled={!yapistirMetni.trim()} style={{
-                width: "100%", marginTop: "6px", padding: "9px", borderRadius: "10px",
-                background: "transparent", border: `1px solid ${theme.accent}`,
-                color: theme.accent, fontSize: "13px", fontWeight: 600,
-                fontFamily: "inherit", cursor: yapistirMetni.trim() ? "pointer" : "default",
-                opacity: yapistirMetni.trim() ? 1 : 0.5,
-              }}>Yedeği oku</button>
+              <OneriDugmesi tur="birincil" theme={theme} onClick={yapistirilaniAl} disabled={!yapistirMetni.trim()}
+                style={{ width: "100%", marginTop: "8px" }}>Yedeği oku</OneriDugmesi>
             </div>
           )}
         </>
@@ -1162,14 +1139,7 @@ export default function VeriAyarlari({ theme }) {
                           <Check size={13} /> hazır
                         </span>
                       ) : (
-                        <button onClick={() => indirBasla(r.adresler, r.ad)} disabled={!cevrimdisi?.destek || Boolean(indirme)}
-                          style={{
-                            flexShrink: 0, display: "flex", alignItems: "center", gap: "5px",
-                            padding: "6px 10px", borderRadius: "8px", background: "transparent",
-                            border: `1px solid ${theme.accent}`, color: theme.accent,
-                            fontSize: "11px", fontWeight: 600, fontFamily: "inherit",
-                            cursor: indirme ? "default" : "pointer", opacity: indirme ? 0.5 : 1,
-                          }}><Download size={12} /> indir</button>
+                        <OneriDugmesi tur="ikincil" theme={theme} onClick={() => indirBasla(r.adresler, r.ad)} disabled={!cevrimdisi?.destek || Boolean(indirme)} style={{ flexShrink: 0, padding: "6px 11px", fontSize: "11px" }}><Download size={12} /> indir</OneriDugmesi>
                       )}
                     </div>
                   )

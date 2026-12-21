@@ -12,6 +12,7 @@
    PWA'ya taşınırken ikisi birlikte alınır, tek bağımlılığı `theme` nesnesi.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useState, useMemo } from "react"
 import {
@@ -243,9 +244,9 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
               ) : (
                 <>
                   Hatırlatmaların gelmesi için bildirim izni gerekiyor.
-                  <button onClick={bd.izinIste} style={{ ...dugme("vurgu"), marginTop: "8px", padding: "7px 12px" }}>
+                  <OneriDugmesi tur="birincil" theme={theme} onClick={bd.izinIste} style={{ marginTop: "8px", padding: "9px 22px" }}>
                     <Bell size={14} /> İzin ver
-                  </button>
+                  </OneriDugmesi>
                 </>
               )}
             </div>
@@ -312,9 +313,9 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
 
             {/* Deneme + dürüst durum notu */}
             <div style={{ marginTop: "14px", paddingTop: "12px", borderTop: `1px solid ${theme.border}` }}>
-              <button onClick={denemeYap} style={dugme()}>
+              <OneriDugmesi tur="ikincil" theme={theme} onClick={denemeYap}>
                 <Bell size={14} /> Deneme bildirimi gönder
-              </button>
+              </OneriDugmesi>
               {denemeDurum && denemeDurum !== "gonderiliyor" && (
                 <div style={{ fontSize: "11.5px", color: theme.textSecondary, marginTop: "7px", lineHeight: 1.5 }}>
                   {denemeDurum}
@@ -389,32 +390,9 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
                         execCommand denenir, o da olmazsa metin ekranda açılır ve
                         kullanıcı elle seçer. Kullanıcı ekran görüntüsü göndermek
                         zorunda kalmasın diye. */}
-                    <button
-                      onClick={() => {
-                        const yedek = () => {
-                          try {
-                            const ta = document.createElement("textarea")
-                            ta.value = dokum
-                            ta.style.position = "fixed"; ta.style.opacity = "0"
-                            document.body.appendChild(ta)
-                            ta.focus(); ta.select()
-                            const oldu = document.execCommand && document.execCommand("copy")
-                            document.body.removeChild(ta)
-                            setKopyaDurum(oldu ? "kopyalandı" : "acik")
-                          } catch { setKopyaDurum("acik") }
-                        }
-                        try {
-                          if (navigator.clipboard && navigator.clipboard.writeText) {
-                            navigator.clipboard.writeText(dokum)
-                              .then(() => setKopyaDurum("kopyalandı"))
-                              .catch(yedek)
-                          } else yedek()
-                        } catch { yedek() }
-                      }}
-                      style={{ ...dugme(), marginTop: "9px", padding: "6px 10px", fontSize: "11.5px" }}
-                    >
+                    <OneriDugmesi tur="ikincil" theme={theme} onClick={() => { const yedek = () => { try { const ta = document.createElement("textarea") ta.value = dokum ta.style.position = "fixed"; ta.style.opacity = "0" document.body.appendChild(ta) ta.focus(); ta.select() const oldu = document.execCommand && document.execCommand("copy") document.body.removeChild(ta) setKopyaDurum(oldu ? "kopyalandı" : "acik") } catch { setKopyaDurum("acik") } } try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(dokum) .then(() => setKopyaDurum("kopyalandı")) .catch(yedek) } else yedek() } catch { yedek() } }} style={{ marginTop: "9px", padding: "7px 12px", fontSize: "11.5px" }}>
                       {kopyaDurum === "kopyalandı" ? "Kopyalandı" : "Panoya kopyala"}
-                    </button>
+                    </OneriDugmesi>
 
                     {kopyaDurum === "acik" && (
                       <textarea
@@ -456,8 +434,8 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
                     width: "20px", height: "20px", borderRadius: "6px", flexShrink: 0,
                     border: `1.5px solid ${s ? theme.accent : theme.border}`,
                     background: s ? theme.accent : "transparent",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}>
+                    display: "flex", alignItems: "center", justifyContent: "center", ...secimCerceve(theme, s),
+}}><SecimSusu sec={s} theme={theme} dal={false} />
                     {s && <Check size={13} color="#fff" />}
                   </div>
                   <div style={{ fontSize: "16px", fontWeight: 600, color: theme.text, minWidth: "52px", fontVariantNumeric: "tabular-nums" }}>
@@ -479,11 +457,9 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
             })}
 
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "14px" }}>
-              <button
-                onClick={() => setSecili(secili.length === siraliListe.length ? [] : siraliListe.map(b => b.id))}
-                style={dugme()}>
+              <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setSecili(secili.length === siraliListe.length ? [] : siraliListe.map(b => b.id))}>
                 {secili.length === siraliListe.length && siraliListe.length > 0 ? "Seçimi bırak" : "Tümünü seç"}
-              </button>
+              </OneriDugmesi>
               <button
                 disabled={secili.length === 0}
                 onClick={() => { bd.sil(secili); setSecili([]) }}
@@ -506,7 +482,7 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
                   </span>
                   <button onClick={() => { bd.hepsiniSil(); setSilOnay(false); setSecili([]); setGorunum("liste") }}
                     style={dugme("tehlike")}>Evet, sil</button>
-                  <button onClick={() => setSilOnay(false)} style={dugme()}>Vazgeç</button>
+                  <OneriDugmesi tur="ikincil" theme={theme} onClick={() => setSilOnay(false)}>Vazgeç</OneriDugmesi>
                 </div>
               )}
             </div>
@@ -609,9 +585,9 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
             })()}
 
             <div style={{ display: "flex", gap: "8px", marginTop: "2px" }}>
-              <button onClick={formuKaydet} style={{ ...dugme("vurgu"), flex: 1, padding: "11px" }}>
+              <OneriDugmesi tur="birincil" theme={theme} onClick={formuKaydet} style={{ flex: 1 }}>
                 <Check size={15} /> {duzenlenenId ? "Kaydet" : "Ekle"}
-              </button>
+              </OneriDugmesi>
               {duzenlenenId && (
                 <button onClick={() => { bd.sil(duzenlenenId); setGorunum("liste"); setDuzenlenenId(null) }}
                   style={dugme("tehlike")}>

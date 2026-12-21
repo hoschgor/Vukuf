@@ -17,6 +17,7 @@
    renk eşitleme süzgeci bu resme de uygulanır.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import { useEffect, useRef, useState } from "react"
 import { X, ImagePlus, Trash2, Check, Move } from "lucide-react"
 
@@ -233,14 +234,12 @@ export default function RafResimSecici({ acik, raf, hazirlar = [], oran = 4.2, t
             </button>
           )}
           <span style={{ flex: 1 }} />
-          <button onClick={kapat}
-            style={{ padding: "10px 14px", borderRadius: "12px", border: `1px solid ${theme.border}`, background: "transparent", color: theme.textSecondary, fontSize: "14px", fontFamily: "inherit", cursor: "pointer" }}>
+          <OneriDugmesi tur="ikincil" theme={theme} onClick={kapat}>
             Vazgeç
-          </button>
-          <button onClick={kaydetTikla} disabled={isleniyor}
-            style={{ padding: "10px 16px", borderRadius: "12px", border: "none", background: ac, color: "#fff", fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>
+          </OneriDugmesi>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={kaydetTikla} disabled={isleniyor}>
             Kaydet
-          </button>
+          </OneriDugmesi>
         </div>
       </div>
     </div>

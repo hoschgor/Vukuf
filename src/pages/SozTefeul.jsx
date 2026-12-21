@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "../components/OneriDugmesi"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useApp } from "../AppContext"
@@ -438,13 +439,9 @@ export default function Tefeul() {
               {sureAdi} Sûresi, {kart.ayetNo}. âyet
             </div>
           )}
-          <button onClick={kuranaGit} style={{
-            display: "inline-flex", alignItems: "center", gap: "8px", padding: "10px 20px", borderRadius: "999px",
-            border: "none", background: theme.accent, color: "#fff", fontSize: "14px", fontWeight: 600,
-            cursor: "pointer", fontFamily: "inherit",
-          }}>
+          <OneriDugmesi tur="birincil" theme={theme} onClick={kuranaGit}>
             {kart.tip === "ayet" ? "Âyete git" : "Sûreyi aç"} <ArrowRight size={15} />
-          </button>
+          </OneriDugmesi>
         </div>
       ) : (
         <div style={{ ...kartKabi, color: theme.textSecondary, opacity: 1, transform: "none" }}>

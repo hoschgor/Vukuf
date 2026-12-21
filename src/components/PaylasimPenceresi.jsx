@@ -20,6 +20,7 @@
    Marka logoları çizilmedi: düğmeler genel simge + uygulamanın adı + tanıdık rengiyle.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { X, Link2, Copy, Check, Share2, MessageCircle, Send, ThumbsUp, AtSign, Mail, MessageSquare, Smartphone, BookOpen, Headphones, Timer } from "lucide-react"
@@ -221,8 +222,8 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
                   style={{
                     flex: 1, padding: "7px 8px", borderRadius: "8px", border: "none", cursor: "pointer",
                     fontSize: "13px", fontFamily: "inherit", fontWeight: secim === id ? 700 : 500,
-                    background: secim === id ? ac : "transparent", color: secim === id ? "#fff" : theme.text,
-                  }}>{ad}</button>
+                    background: secim === id ? ac : "transparent", color: secim === id ? ac : theme.text, ...secimCerceve(theme, secim === id),
+}}><SecimSusu sec={secim === id} theme={theme} dal={false} />{ad}</button>
               ))}
             </div>
           )}
@@ -235,24 +236,12 @@ export default function PaylasimPenceresi({ acik, veri, kapat, theme, isMobile }
 
           {/* Kopyalama */}
           <div style={{ display: "flex", gap: "8px", marginBottom: "4px" }}>
-            <button onClick={() => kopyala(m.baglanti, "Bağlantı kopyalandı")}
-              style={{
-                flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
-                padding: "11px 12px", borderRadius: "12px", border: "none", background: ac, color: "#fff",
-                fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-              }}>
+            <OneriDugmesi tur="birincil" theme={theme} onClick={() => kopyala(m.baglanti, "Bağlantı kopyalandı")} style={{ flex: 1 }}>
               <Link2 size={16} /> Bağlantıyı kopyala
-              <TezhipKose renk={ac} />
-            </button>
-            <button onClick={() => kopyala(m.metin, "Mesaj kopyalandı")} title="Metin, kaynak ve bağlantı birlikte"
-              style={{
-                display: "flex", alignItems: "center", justifyContent: "center", gap: "7px",
-                padding: "11px 12px", borderRadius: "12px", border: `1px solid ${ac}66`, background: "transparent", color: ac,
-                fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap",
-              }}>
+            </OneriDugmesi>
+            <OneriDugmesi tur="ikincil" theme={theme} onClick={() => kopyala(m.metin, "Mesaj kopyalandı")} title="Metin, kaynak ve bağlantı birlikte">
               <Copy size={15} /> Mesajı kopyala
-              <TezhipKose renk={ac} />
-            </button>
+            </OneriDugmesi>
           </div>
           <div aria-live="polite" style={{
             minHeight: "22px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",

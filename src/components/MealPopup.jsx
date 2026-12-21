@@ -13,6 +13,7 @@
    engellemeyen bir şerit. Aynı bileşene iki işi birden yaptırmak ikisini de
    bozardı. */
 
+import { MEAL_FONT } from "../data/mealGorunum"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { X, Settings2 } from "lucide-react"
 import { useIzlemeAyar, VARSAYILAN } from "../data/izlemeAyar"
@@ -291,6 +292,7 @@ export default function MealPopup({
 
         {/* MEAL */}
         <div ref={metinRef} style={{
+          fontFamily: MEAL_FONT,
           fontSize: px(m.yaziBoyu), lineHeight: 1.75, color: theme.text,
           maxHeight: isMobile ? "24vh" : "30vh", overflowY: "auto",
           whiteSpace: "pre-line", direction: "ltr",

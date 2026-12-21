@@ -1,5 +1,6 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import OneriDugmesi from "../components/OneriDugmesi"
 import { useState, useMemo, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { Shuffle, Loader, Sparkles } from "lucide-react"
@@ -133,17 +134,10 @@ export default function OkumaTefeulu() {
         Kapsam: <span style={{ color: theme.accent }}>{scope.etiket}</span>
       </div>
 
-      <button onClick={tefeulEt} disabled={yukleniyor}
-        style={{
-          width: "100%", marginTop: "10px", padding: "15px", borderRadius: "14px",
-          background: theme.accent, color: "#fff", border: "none", cursor: yukleniyor ? "default" : "pointer",
-          fontSize: "16px", fontWeight: 600, fontFamily: "PlayfairDisplay, serif",
-          display: "flex", alignItems: "center", justifyContent: "center", gap: "10px",
-          boxShadow: `0 4px 16px ${theme.accent}44`, opacity: yukleniyor ? 0.7 : 1,
-        }}>
+      <OneriDugmesi tur="birincil" theme={theme} onClick={tefeulEt} disabled={yukleniyor} style={{ width: "100%", marginTop: "10px", padding: "15px 30px", fontSize: "14px", gap: "10px" }}>
         {yukleniyor ? <Loader size={19} className="tef-spin" /> : <Shuffle size={19} />}
         {yukleniyor ? "Açılıyor…" : "Tefeül"}
-      </button>
+      </OneriDugmesi>
 
       {hata && <div style={{ textAlign: "center", fontSize: "13px", color: "#c0392b", marginTop: "12px" }}>{hata}</div>}
 

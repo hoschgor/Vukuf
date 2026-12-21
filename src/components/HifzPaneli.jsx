@@ -25,6 +25,8 @@
      verilebiliyor. Takvim düğmesi (rozetli) artık bu sekmeyi açıyor; Hıfz
      ekranına geçiş sekmenin altında. */
 
+import OneriDugmesi from "./OneriDugmesi"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useMemo, useState } from "react"
 import {
   X, Settings2, ChevronLeft, ChevronRight, Play, Pause, Square, Check, Eye, Volume2,
@@ -87,10 +89,10 @@ function Secim({ theme, secenekler, deger, onSec, kucuk }) {
               minHeight: kucuk ? "28px" : "32px", padding: "0 10px", borderRadius: "8px",
               border: "none", cursor: "pointer", fontFamily: "inherit",
               fontSize: kucuk ? "11.5px" : "12px", fontWeight: 600, whiteSpace: "nowrap",
-              background: sec ? ac : "transparent", color: sec ? "#fff" : theme.textSecondary,
+              background: sec ? ac : "transparent", color: sec ? ac : theme.textSecondary,
               boxShadow: sec ? "0 1px 4px rgba(0,0,0,0.15)" : "none",
-              touchAction: "manipulation", transition: "background .15s ease, color .15s ease",
-            }}>{s.ad}</button>
+              touchAction: "manipulation", transition: "background .15s ease, color .15s ease", ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />{s.ad}</button>
         )
       })}
     </div>
@@ -360,10 +362,11 @@ export default function HifzPaneli({
               <Square size={13} />
             </button>
           )}
-          <button onClick={onEzberledim} style={{ ...hap(true), flex: "1 1 auto", maxWidth: "190px", opacity: ezberliMi ? 0.85 : 1 }}
+          <OneriDugmesi tur="birincil" theme={theme} onClick={onEzberledim}
+            style={{ flex: "1 1 auto", maxWidth: "200px", padding: "10px 22px", opacity: ezberliMi ? 0.85 : 1 }}
             title="Ezberledim — işaretle ve zincirde sıradaki âyete geç (tekrar takvimine girer)">
             <Check size={15} strokeWidth={2.6} /> Ezberledim
-          </button>
+          </OneriDugmesi>
           </div>
         </div>
 
@@ -422,8 +425,8 @@ export default function HifzPaneli({
                                     display: "inline-flex", alignItems: "center", gap: "5px", padding: "0 9px 0 11px",
                                     height: "30px", border: "none", cursor: "pointer", fontFamily: "inherit",
                                     fontSize: "12px", fontWeight: 600,
-                                    background: sec ? ac : "transparent", color: sec ? "#fff" : theme.textSecondary,
-                                  }}>
+                                    background: sec ? ac : "transparent", color: sec ? ac : theme.textSecondary, ...secimCerceve(theme, sec),
+}}><SecimSusu sec={sec} theme={theme} dal={false} />
                                   {k.isim}
                                   <span style={{ fontWeight: 400, opacity: 0.7, fontSize: "10.5px" }}>{k.ayetSayisi}</span>
                                 </button>

@@ -15,6 +15,7 @@
                       "yerine koy" (ad korunur, konum yenilenir). Hiç kayıt yoksa yalnız ad + Kaydet.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useRef, useState } from "react"
 import { Bookmark, ChevronRight, Pencil, Trash2, Check, X, Plus, RefreshCw } from "lucide-react"
@@ -206,13 +207,9 @@ export function YerineKoySorusu({ acik, yeniEtiket, kayitlar = [], etiket, theme
             fontSize: "16px", fontFamily: "inherit", outline: "none",
           }} />
 
-        <button onClick={yeniEkle} style={{
-          display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", margin: ilk ? "12px 0 2px" : "10px 0 14px",
-          padding: "11px 12px", borderRadius: "12px", border: "none", background: ac, color: "#fff",
-          fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
-        }}>
+        <OneriDugmesi tur="birincil" theme={theme} onClick={yeniEkle} style={{ margin: ilk ? "12px 0 2px" : "10px 0 14px" }}>
           {ilk ? <><Check size={16} /> Kaydet</> : <><Plus size={16} /> Yeni kayıt olarak ekle</>}
-        </button>
+        </OneriDugmesi>
 
         {!ilk && <>
         <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", fontWeight: 700, color: theme.textSecondary, margin: "0 2px 6px", letterSpacing: ".02em" }}>
@@ -243,14 +240,9 @@ export function YerineKoySorusu({ acik, yeniEtiket, kayitlar = [], etiket, theme
             )
           })}
         </div>
-        <button onClick={() => secKayit && onYerine?.(secKayit.id)} disabled={!secKayit}
-          style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
-            padding: "11px 12px", borderRadius: "12px", border: `1px solid ${ac}`, background: "transparent", color: ac,
-            fontSize: "14px", fontWeight: 600, fontFamily: "inherit", cursor: secKayit ? "pointer" : "not-allowed", opacity: secKayit ? 1 : 0.5,
-          }}>
+        <OneriDugmesi tur="ikincil" theme={theme} onClick={() => secKayit && onYerine?.(secKayit.id)} disabled={!secKayit} style={{ whiteSpace: "normal", textAlign: "center", marginTop: "4px" }}>
           <RefreshCw size={15} /> {secKayit ? `“${secKayit.baslik}” kaydının yerine koy` : "Yerine koy"}
-        </button>
+        </OneriDugmesi>
         </>}
       </div>
     </div>

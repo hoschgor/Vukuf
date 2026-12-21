@@ -29,8 +29,8 @@
 import { SusDagitici } from "./HoverSus"
 import { Children, Fragment, cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { hexHsl, hsl } from "./rafGorselleri"
-import IosSwitch from "./IosSwitch"
-import BarGizlemeSekli from "./BarGizlemeSekli"
+import SecimSusu, { secimCerceve } from "./SecimSusu"
+import { AyarKarti, ElmasCizgi, SeritOnizleme } from "./AyarKarti"
 import { kitapDokunusuMu } from "./SayfaKitabi"
 import { kendiKaydirmaMi } from "../data/kendiKaydirma"
 
@@ -172,13 +172,25 @@ export function useOrtaBilgiGizleSekli() {
 }
 // Şerit görünsün mü: otomatik gizleme kapalıysa hep; açıksa seçilen şekle göre
 const SERIT_YON_ESIK = 24
+/* KAYDIRMA YÖNÜNDE GEÇ GİZLENME (21 Aralık 2026): aşağı kaydırınca şerit hemen kaybolmaz; önce
+   biraz küçülür (kucuk), kısa süre (SERIT_GEC_MS) ya da ekran boyunun ~%80'i kadar daha kaydırılınca
+   kaybolur. Yukarı kaydırınca hemen geri gelir. */
+const SERIT_GEC_MS = 1600
 function useSeritGorunur(otoGizle, tip, sn) {
   const [gorunur, setGorunur] = useState(true)
+  const [kucuk, setKucuk] = useState(false)
   useEffect(() => {
-    if (!otoGizle || tip !== "kaydirma") return
-    setGorunur(true)
+    if (!otoGizle || tip !== "kaydirma") { setKucuk(false); return }
+    setGorunur(true); setKucuk(false)
     // Yalnız elle kaydırma sayılır: otomatik kaydırma / âyet takibi şeridi oynatmasın
-    let son = null, birikim = 0, elle = 0
+    let son = null, birikim = 0, elle = 0, zaman = 0, asama = 0   // asama: 0 görünür · 1 küçük · 2 gizli
+    const asamaYaz = (a) => {
+      if (a === asama) return
+      asama = a
+      clearTimeout(zaman)
+      setGorunur(a < 2); setKucuk(a === 1)
+      if (a === 1) zaman = setTimeout(() => asamaYaz(2), SERIT_GEC_MS)
+    }
     const el_ = () => { elle = performance.now() }
     const kaydi = (e) => {
       const el = e.target === document ? (document.scrollingElement || document.documentElement) : e.target
@@ -188,16 +200,18 @@ function useSeritGorunur(otoGizle, tip, sn) {
       if (!son || son.el !== el) { son = { el, y }; birikim = 0; return }
       const d = y - son.y
       son.y = y
-      if (y <= 4) { birikim = 0; setGorunur(true); return }
+      if (y <= 4) { birikim = 0; asamaYaz(0); return }
       if (!d || performance.now() - elle > 900) return
       if (Math.sign(d) !== Math.sign(birikim)) birikim = 0
       birikim += d
-      if (birikim >= SERIT_YON_ESIK) setGorunur(false)
-      else if (birikim <= -SERIT_YON_ESIK) setGorunur(true)
+      if (birikim >= (window.innerHeight || 700) * 0.8) asamaYaz(2)
+      else if (birikim >= SERIT_YON_ESIK) { if (asama === 0) asamaYaz(1) }
+      else if (birikim <= -SERIT_YON_ESIK) asamaYaz(0)
     }
     window.addEventListener("scroll", kaydi, { capture: true, passive: true })
     for (const o of ["wheel", "touchmove", "keydown"]) window.addEventListener(o, el_, { capture: true, passive: true })
     return () => {
+      clearTimeout(zaman)
       window.removeEventListener("scroll", kaydi, { capture: true })
       for (const o of ["wheel", "touchmove", "keydown"]) window.removeEventListener(o, el_, { capture: true })
     }
@@ -229,7 +243,7 @@ function useSeritGorunur(otoGizle, tip, sn) {
       window.removeEventListener("scroll", kaydir, { capture: true })
     }
   }, [otoGizle, tip, sn])
-  return gorunur
+  return { gorunur, kucuk }
 }
 
 // ── SEÇİM VURGUSU (CSS Custom Highlight; desteklemeyen tarayıcıda sessizce yok) ──
@@ -875,7 +889,8 @@ export function OrtaIpucu({ menu, theme, metin = "Menüyü açmak için metne do
    bilgi okunaklı), aşağı kaydırılınca (okurken) küçük durur. Geçiş yumuşak (transform).
    Ölçüler şeridin olağan boyuna göre: büyük ×0,94, küçük ×0,8. Yalnız büyük kaydırma alanları
    sayılır (paneller, listeler değil); yön birkaç piksel birikince değişir (titreme olmasın). */
-const SERIT_BUYUK = 0.94, SERIT_KUCUK = 0.8, YON_ESIK = 24
+// Yukarı kaydırınca şerit belirgin biçimde büyür (21 Aralık 2026: 0.94 → 1.08); gizlenmeden önce 0.68
+const SERIT_BUYUK = 1.08, SERIT_KUCUK = 0.8, SERIT_GIDERKEN = 0.68, YON_ESIK = 24
 function useSeritBuyuk() {
   const [buyuk, setBuyuk] = useState(false)
   useEffect(() => {
@@ -904,7 +919,7 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
   const { bilgi: bilgiOpak } = useOrtaOpaklik()
   const [otoGizle] = useOrtaBilgiGizle()
   const { tip: gizleTip, sn: gizleSn } = useOrtaBilgiGizleSekli()
-  const gorunur = useSeritGorunur(otoGizle, gizleTip, gizleSn)
+  const { gorunur, kucuk: giderken } = useSeritGorunur(otoGizle, gizleTip, gizleSn)
   const buyuk = useSeritBuyuk()
   // Kaydırma yönüyle gizlenirken küçülüp aşağı süzülerek kaybolur, dönerken büyüyerek gelir
   const kucukGizli = otoGizle && gizleTip === "kaydirma" && !gorunur
@@ -933,7 +948,7 @@ export function BilgiSeridi({ theme, ogeler, olcek = 1, altPay = 0, onYukseklik 
   return (
     <div ref={ref} aria-label="Okuma bilgisi" style={{
       position: "fixed", left: "50%",
-      transform: kucukGizli ? "translateX(-50%) translateY(10px) scale(.5)" : `translateX(-50%) scale(${buyuk ? SERIT_BUYUK : SERIT_KUCUK})`,
+      transform: kucukGizli ? "translateX(-50%) translateY(10px) scale(.5)" : `translateX(-50%) scale(${giderken ? SERIT_GIDERKEN : buyuk ? SERIT_BUYUK : SERIT_KUCUK})`,
       transformOrigin: "50% 100%",
       // altPay: altta başka bir çubuk varsa (mushafta oynatıcı) onun üstünde durur
       // zIndex 70: sûre menüsü / içindekiler (80+) ve paneller şeridin ÜSTÜNDE kalır
@@ -1001,11 +1016,12 @@ export function BarKonumSecici({ theme, deger, onSec, UstIkon, AltIkon, ikonBoy 
         {SECENEK.map(({ k, ad, Ikon }) => (
           <button key={k} onClick={() => onSec(k)} aria-pressed={deger === k} style={{
             flex: "1 1 auto", minWidth: 0, padding: "8px 6px", whiteSpace: "nowrap", borderRadius: "8px", fontSize: `${yaziBoy}px`, fontFamily: "inherit",
-            background: deger === k ? theme.accent : `${theme.accent}15`,
-            color: deger === k ? "#fff" : theme.text,
+            background: `${theme.accent}12`, color: deger === k ? theme.accent : theme.text, fontWeight: deger === k ? 700 : 500,
             display: "flex", alignItems: "center", justifyContent: "center", gap: "4px",
-            border: "none", cursor: "pointer",
+            border: "1px solid transparent", cursor: "pointer",
+            ...secimCerceve(theme, deger === k),
           }}>
+            <SecimSusu sec={deger === k} theme={theme} dal={false} yaricap={8} />
             {Ikon ? <Ikon size={ikonBoy} /> : <MenuSimgesi boy={ikonBoy} />}
             {ad}
           </button>
@@ -1016,49 +1032,33 @@ export function BarKonumSecici({ theme, deger, onSec, UstIkon, AltIkon, ikonBoy 
           <div style={{ fontSize: `${Math.max(11, yaziBoy - 1.5)}px`, color: theme.textSecondary, lineHeight: 1.45, marginTop: "7px" }}>
             Bar ekranda durmaz; metne dokununca ortada menü olarak açılır, başka bir yere dokununca kapanır.
           </div>
-          <div onClick={() => onBilgi(!bilgiAcik)} role="button" aria-pressed={bilgiAcik} style={{
-            width: "100%", padding: "7px 10px", marginTop: "6px", borderRadius: "8px", fontSize: `${yaziBoy}px`,
-            color: theme.text, boxSizing: "border-box",
-            cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
-          }}>
-            <span>
-              Altta bilgi şeridi
-              <span style={{ display: "block", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginTop: "2px", lineHeight: 1.4 }}>
-                Sayfa, süre gibi bilgiler; bar öğelerinin açık/kapalı ayarına göre.
-              </span>
-            </span>
-            <IosSwitch acik={bilgiAcik} theme={theme} boyut={0.82} />
-          </div>
-          {bilgiAcik && (
-            <div onClick={() => setOtoGizle(!otoGizle)} role="button" aria-pressed={otoGizle} style={{
-              width: "100%", padding: "6px 10px 7px 22px", borderRadius: "8px", fontSize: `${yaziBoy}px`,
-              color: theme.text, boxSizing: "border-box", borderLeft: `2px solid ${theme.accent}33`,
-              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px",
-            }}>
-              <span>
-                Otomatik gizle
-                <span style={{ display: "block", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginTop: "2px", lineHeight: 1.4 }}>
-                  Şerit, seçilen şekle göre gizlenip görünür.
-                </span>
-              </span>
-              <IosSwitch acik={otoGizle} theme={theme} boyut={0.82} />
-            </div>
-          )}
-          {bilgiAcik && otoGizle && (
-            <BarGizlemeSekli theme={theme} yazi={yaziBoy} altYazi={Math.max(10.5, yaziBoy - 2)}
-              deger={gizleSekli.tip} onSec={(tip) => gizleSekli.yaz({ tip })}
-              sureAciklama="Dokununca ya da hızlı kaydırınca görünür, süre sonunda gizlenir"
-              kaydirmaAciklama="Aşağı kaydırınca küçülerek gizlenir, yukarı kaydırınca büyüyerek gelir"
-              stil={{ padding: "0 0 4px 22px", borderLeft: `2px solid ${theme.accent}33` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginBottom: "4px" }}>
-                <span>Görünme süresi</span><span>{gizleSekli.sn} sn.</span>
+          {/* BİLGİ ŞERİDİ (21 Aralık 2026) — kart: önizleme + anahtar; görünme şekli tek elmas çizgide */}
+          <div style={{ marginTop: "8px" }}>
+            <AyarKarti theme={theme} yazi={yaziBoy} altYazi={Math.max(10.5, yaziBoy - 2)}
+              acik={bilgiAcik} onDegis={onBilgi} onizleme={<SeritOnizleme theme={theme} />}
+              baslik="Altta bilgi şeridi" aciklama="Sayfa, süre gibi bilgiler; Öge Görüntüleme'deki bilgi ayarlarına göre.">
+              <ElmasCizgi theme={theme} etiket="GÖRÜNME" yazi={Math.max(10.5, yaziBoy - 2)}
+                secenekler={[{ id: "hep", ad: "Hep" }, { id: "sure", ad: "Süreli" }, { id: "kaydirma", ad: "Kaydırınca" }]}
+                secili={otoGizle ? gizleSekli.tip : "hep"}
+                onSec={(id) => { if (id === "hep") setOtoGizle(false); else { setOtoGizle(true); gizleSekli.yaz({ tip: id }) } }} />
+              <div style={{ fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, lineHeight: 1.4, margin: "8px 2px 0", textAlign: "center" }}>
+                {!otoGizle ? "Şerit hep ekranda; yukarı kaydırınca büyür."
+                  : gizleSekli.tip === "sure" ? "Dokununca ya da hızlı kaydırınca görünür, süre sonunda gizlenir."
+                  : "Aşağı kaydırınca küçülür, biraz sonra gizlenir; yukarı kaydırınca büyüyerek gelir."}
               </div>
-              <input type="range" min="2" max="15" value={gizleSekli.sn}
-                aria-label="Bilgi şeridinin görünme süresi"
-                onChange={e => gizleSekli.yaz({ sn: Number(e.target.value) })}
-                style={{ width: "100%", accentColor: theme.accent }} />
-            </BarGizlemeSekli>
-          )}
+              {otoGizle && gizleSekli.tip === "sure" && (
+                <div style={{ marginTop: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: `${Math.max(10.5, yaziBoy - 2)}px`, color: theme.textSecondary, marginBottom: "4px" }}>
+                    <span>Görünme süresi</span><span style={{ color: theme.accent, fontWeight: 700 }}>{gizleSekli.sn} sn.</span>
+                  </div>
+                  <input type="range" min="2" max="15" value={gizleSekli.sn}
+                    aria-label="Bilgi şeridinin görünme süresi"
+                    onChange={e => gizleSekli.yaz({ sn: Number(e.target.value) })}
+                    style={{ width: "100%", accentColor: theme.accent }} />
+                </div>
+              )}
+            </AyarKarti>
+          </div>
         </>
       )}
     </>

@@ -6,16 +6,15 @@
    21 Aralık 2026 — dal artık VARSAYILAN çizgi: rakamdan dışa doğru uzanan ince bir dal (yaprakları
    karşılıklı), dış ucu solar. Tek bir kutunun arka planına tekrarlanan SVG desen olarak çizilir:
    sayfa başına DOM ögesi eklenmez, canlandırma yok → kaydırmaya yükü yok.
-   CANLANDIRMA isteğe bağlı (Ayarlar; varsayılan kapalı, anahtar "vukuf-dalli-cizgi" = "1"):
-   çizgi ilk kez ekrandayken dal rakamın yanından dışa doğru açılır. Açılma, dalın üstündeki zemin
-   renkli örtünün kayıp gitmesidir (yalnız transform → ekran kartında). Kasmayı önlemek için:
+   CANLANDIRMA isteğe bağlı (Ayarlar; kapsam: Kur'ân / eserler / ikisi; varsayılan Kur'ân):
+   çizgi ilk kez ekrana gelince dal rüzgârda yumuşak bir dal gibi kıvrılıp durulur (yalnız transform;
+   süre boyunca çizgi ince dilimlere ayrılır, bitince dilimler silinir).
+   Kasmayı önlemek için:
    • Gözlemci (IntersectionObserver) yok; kayıtlı çizgiler kayma durunca tek döngüde taranır.
-     Uzaktaki çizgi, ona varacak kadar kaydırılana dek yeniden ölçülmez (toplam kayma mesafesiyle;
-     eskiden tur sayısıyla atlanıyordu, uzun sayfalı eserlerde ekrana gelen çizgi birkaç saniye
-     geç açılıyordu).
-   • Kayarken canlandırma işlemez: kayma başlarken açılmakta olanlar duraklatılır, kayma durunca
-     (220 ms) sürer; yeni açılma da kayma durunca başlar (sûre başlığı oynat düğmesi nabzındaki yol).
-   • React durumu yok: örtü doğrudan eklenir, açılma bitince kaldırılır. Hareketi azalt ayarında açılmaz. */
+     Uzaktaki çizgi, ona varacak kadar kaydırılana dek yeniden ölçülmez (toplam kayma mesafesiyle).
+   • Sallanma kayma durunca başlar. Eserlerde kayma başlayınca duraklar, durunca sürer; Kur'ân'da
+     kayma onu durdurmaz.
+   • React durumu yok; dilimler yalnız sallanırken var. Hareketi azalt ayarında sallanmaz. */
 import { useEffect, useMemo, useRef, useState } from "react"
 import { dalPaleti } from "./DalSusu"
 
@@ -29,15 +28,44 @@ export const DAL_KAPSAMLARI = [
 ]
 const OLAY = "vukuf-dalli-cizgi"
 const SESSIZ = 220            // kayma bu kadar durunca açılır / sürer
-const ACILMA = 900            // ms
+const SALLANMA = 2600         // ms
+
+// ── Rüzgâr eğrisi ────────────────────────────────────────────────────────────
+// Kök (rakam tarafı) sabit, uca doğru genlik artar; dalga kökten uca gecikmeyle yürür (esnek dal).
+// Zarf: kısa bir esinti, sonra sönerek durulma. Başta ve sonda sapma tam 0 → geçişte sıçrama olmaz.
+const KARE = 40
+const DILIM = 7       // px
+const PAY = 10        // kutunun dikey taşma payı (px)
+function sapma(u, t, A) {
+  const zarf = (1 - Math.exp(-t / 0.07)) * Math.exp(-2.6 * t) * (1 - t ** 4)
+  const itki = Math.sin(Math.PI * Math.min(t / 0.45, 1)) ** 2 * 0.55          // rüzgârın ilk itişi
+  const salinim = Math.sin(2 * Math.PI * (2.9 * t - 0.55 * u))                // uç kökten geride kalır
+  return A * u ** 1.7 * (itki * (t < 0.45 ? 1 : 0) + zarf * salinim) * -1     // eksi: yukarı
+}
+function egriHazirla(W, H, yon) {
+  const A = Math.max(3, H * 0.3)
+  const uOf = x => (yon === "sol" ? W - x : x) / W
+  return x => {
+    const kareler = []
+    for (let i = 0; i <= KARE; i++) {
+      const t = i / KARE
+      const y = sapma(uOf(x), t, A)
+      const egim = (sapma(uOf(x + 2), t, A) - sapma(uOf(x - 2), t, A)) / 4
+      const derece = (Math.atan(egim) * 180) / Math.PI
+      kareler.push({ transform: `translateY(${y.toFixed(2)}px) rotate(${derece.toFixed(2)}deg)` })
+    }
+    return kareler
+  }
+}
 
 // ── Ayar ───────────────────────────────────────────────────────────────────
 const kapsamOku = () => {
   try {
     const v = localStorage.getItem(ANAHTAR)
     if (v === "1") return "hepsi"
-    return DAL_KAPSAMLARI.some(k => k.id === v) ? v : "kapali"
-  } catch { return "kapali" }
+    // Varsayılan yalnız Kur'ân (21 Aralık 2026): eserlerde telefonda açılma geç kalabiliyor
+    return DAL_KAPSAMLARI.some(k => k.id === v) ? v : "kuran"
+  } catch { return "kuran" }
 }
 export function dalAnimasyonuYaz(kapsam) {
   const v = kapsam === true ? "hepsi" : kapsam === false ? "kapali" : kapsam
@@ -121,9 +149,11 @@ function sessiz() {
   zaman = 0
   const kalan = SESSIZ - (performance.now() - sonKaydirma)
   if (kalan > 0) { zaman = setTimeout(sessiz, kalan + 10); return }
-  if (durdu) { durdu = false; calanlar.forEach(a => { try { a.play() } catch { /* yoksay */ } }) }
+  if (durdu) { durdu = false; calanlar.forEach(a => { if (!a.vkKesintisiz) try { a.play() } catch { /* yoksay */ } }) }
   tara()
 }
+/* KESİNTİSİZ (Kur'ân, 21 Aralık 2026): sallanma kaydırma durunca başlar, başladıktan sonra kaydırma
+   onu durdurmaz (sûre başlığındaki oynat düğmesi gibi). Eserlerde kaydırmada duraklar. */
 function kaydi(e) {
   const t = e && (e.target === document ? (document.scrollingElement || document.documentElement) : e.target)
   if (t && typeof t.scrollTop === "number") {
@@ -133,7 +163,7 @@ function kaydi(e) {
     sonKonum.set(t, [y, x])
   }
   sonKaydirma = performance.now()
-  if (!durdu && calanlar.size) { durdu = true; calanlar.forEach(a => { try { a.pause() } catch { /* yoksay */ } }) }
+  if (!durdu && calanlar.size) { durdu = true; calanlar.forEach(a => { if (!a.vkKesintisiz) try { a.pause() } catch { /* yoksay */ } }) }
   if (!zaman) zaman = setTimeout(sessiz, SESSIZ + 10)
 }
 const planla = () => { if (!zaman) zaman = setTimeout(sessiz, 30) }
@@ -167,37 +197,72 @@ export default function DalliCizgi({ yon = "sag", renk, zemin, cizgi, style, olc
   useEffect(() => {
     const el = ref.current
     if (!el || !animasyon || !dal || azHareket()) return
-    // Açılmamış çizgide dal gizli (arka plan yok; fazladan öğe yok → binlerce çizgide isabet/boyama
-    // hesabı ağırlaşmasın). Ekrana gelince dal geri konur, üstüne zemin renkli bir örtü eklenip
-    // rakam tarafından dışa doğru kaydırılır, bitince örtü kaldırılır.
-    const orjinal = el.style.backgroundImage
-    el.style.backgroundImage = "none"
-    let anim = null, ortu = null
-    const temizle = () => { if (anim) { calanlar.delete(anim); try { anim.cancel() } catch { /* yoksay */ } anim = null } if (ortu) { ortu.remove(); ortu = null } }
-    kayit.set(el, { sonraki: 0, uzak: 0, oynat: () => {
-      el.style.backgroundImage = orjinal
-      try {
-        ortu = document.createElement("div")
-        ortu.setAttribute("aria-hidden", "true")
-        ortu.style.cssText = `position:absolute;inset:-2px 0;background:${zeminRef.current || "transparent"};pointer-events:none`
-        el.appendChild(ortu)
-        hazirlanan++
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          hazirlanan--
-          if (!ortu) return
-          try {
-            anim = ortu.animate([{ transform: "translate3d(0,0,0)" }, { transform: `translate3d(${yon === "sol" ? "-100%" : "100%"},0,0)` }],
-              { duration: ACILMA, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" })
-            calanlar.add(anim)
-            if (durdu) anim.pause()
-            anim.onfinish = () => { temizle(); birak() }
-          } catch { temizle() }
-        }))
-      } catch { temizle() }
+    /* RÜZGÂR (21 Aralık 2026): dal hep yerinde ve çizili; ekrana ilk gelişinde rakam tarafı sabit kalır,
+       uç tarafı yumuşak bir dal gibi kıvrılarak sallanıp durulur. Başlangıç gecikse bile dal zaten
+       çizili olduğu için bozuk görünmez. */
+    const desen = dalDeseni(dal, yon)
+    const boy = `${52 * olcek}px ${16 * olcek}px`, konum = `${yon === "sol" ? "right" : "left"} center`
+    const solma = /^#[0-9a-f]{6}$/i.test(zeminRef.current || "")
+      ? `linear-gradient(${yon === "sol" ? "to right" : "to left"}, transparent 0, #000 38%)` : "none"
+    let anim = null, dilimler = null
+    const temizle = () => {
+      if (dilimler) {
+        for (const a of dilimler.animler) { calanlar.delete(a); try { a.cancel() } catch { /* yoksay */ } }
+        dilimler.kutu.remove(); el.style.backgroundImage = dilimler.bg; el.style.overflow = ""
+        dilimler = null
+      }
+      anim = null
+    }
+    const kesintisiz = kapsam === "kuran"
+    kayit.set(el, { sonraki: 0, uzak: 0, kesintisiz, oynat: () => {
+      hazirlanan++
+      requestAnimationFrame(() => {
+        hazirlanan--
+        if (!ref.current || dilimler) return
+        try {
+          const W = Math.round(el.offsetWidth), H = el.offsetHeight
+          if (W < 8) return
+          // Çizgi süre boyunca ince dilimlere ayrılır; her dilim dalın o noktasındaki eğimiyle kayar
+          // ve döner → dal tek parça dönmek yerine yumuşak bir dal gibi kıvrılır. Bitince dilimler silinir.
+          const kutu = document.createElement("div")
+          // Kutu dikeyde taşar (uç kalkınca kesilmesin); dış uç solması kutuda tek maske ile yapılır —
+          // solma katmanı dilimlerle dönünce kenarları seçiliyordu
+          kutu.style.cssText = `position:absolute;left:0;right:0;top:${-PAY}px;bottom:${-PAY}px;pointer-events:none;` +
+            `-webkit-mask-image:${solma};mask-image:${solma}`
+          // Tam sayı genişlik: kesirli konumda desen her dilimde farklı alt piksele düşüp kırık görünüyordu
+          const dw = DILIM, n = Math.ceil(W / dw)
+          const bg = el.style.backgroundImage
+          const egri = egriHazirla(W, H, yon)
+          const animler = []
+          for (let d = 0; d < n; d++) {
+            const x0 = d * dw
+            const dilim = document.createElement("div")
+            const g = Math.min(dw, W - x0)
+            dilim.style.cssText = `position:absolute;top:${PAY}px;bottom:${PAY}px;left:${x0 - 1}px;width:${g + 2}px;overflow:hidden`
+            const ic = document.createElement("div")
+            ic.style.cssText = `position:absolute;top:0;bottom:0;left:${1 - x0}px;width:${W}px;` +
+              `background-image:${desen};background-repeat:repeat-x;background-size:${boy};background-position:${konum}`
+            dilim.appendChild(ic); kutu.appendChild(dilim)
+            animler.push([dilim, egri(x0 + g / 2)])
+          }
+          el.style.overflow = "visible"
+          el.appendChild(kutu)
+          el.style.backgroundImage = "none"
+          dilimler = { kutu, bg, animler: [] }
+          for (const [dilim, kareler] of animler) {
+            const a = dilim.animate(kareler, { duration: SALLANMA, easing: "linear" })
+            a.vkKesintisiz = kesintisiz
+            calanlar.add(a); dilimler.animler.push(a)
+            if (durdu && !kesintisiz) a.pause()
+          }
+          anim = dilimler.animler[0]
+          anim.onfinish = () => { temizle(); birak() }
+        } catch { temizle() }
+      })
     } })
     dinle(); planla()
-    return () => { if (kayit.has(el)) el.style.backgroundImage = orjinal; kayit.delete(el); temizle(); birak() }
-  }, [animasyon, dal, yon])
+    return () => { kayit.delete(el); temizle(); birak() }
+  }, [animasyon, dal, yon, kapsam, olcek])
   // Dış ucun solması maske ile DEĞİL, zemin renginden saydama giden bir üst katmanla: maske her çizgiyi
   // ayrı bir boyama katmanı yapıyordu (kitapta ~2000 çizgi) ve isabet/boyama hesabını ağırlaştırıyordu
   const dis = yon === "sol" ? "to right" : "to left"

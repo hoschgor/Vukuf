@@ -136,7 +136,7 @@ function DalAnimasyonuSatiri({ theme }) {
     <div style={{ padding: "4px 4px 12px" }}>
       <span style={{ display: "block", fontSize: "15px", color: theme.text, fontWeight: 500 }}>Sayfa sonu dal canlandırması</span>
       <span style={{ display: "block", fontSize: "12px", color: theme.textSecondary, margin: "2px 0 10px", lineHeight: 1.45 }}>
-        Sayfa numarasının yanındaki dal, ilk görününce rakamdan dışa doğru açılır. Kapalı olan ekranda dal hareketsiz durur.
+        Sayfa numarasının yanındaki dal, ilk görününce rüzgâr esmiş gibi sallanır. Kapalı olan ekranda dal hareketsiz durur.
       </span>
       <ElmasCizgi theme={theme} secenekler={DAL_KAPSAMLARI} secili={kapsam} onSec={yaz} yazi={12} />
     </div>

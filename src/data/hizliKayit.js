@@ -108,7 +108,9 @@ export function sessizligiKirp(ctx, b) {
     let tepe = 0
     for (const d of kanallar) for (let i = 0; i < N; i += 4) { const v = Math.abs(d[i]); if (v > tepe) tepe = v }
     if (tepe < 0.01) return b
-    const esik = Math.max(0.003, tepe * 0.016)
+    // Eşik tepenin ~50 dB altı: yalnız gerçek sessizlik (oda gürültüsü, dijital boşluk) atılır.
+    // Daha yüksek eşik (−36 dB) âyet başındaki/sonundaki doğal nefes seslerini de kırpıyordu.
+    const esik = Math.max(0.0006, tepe * 0.0032)
     const pencereAsiyor = (bas) => {
       const son = Math.min(N, bas + pen)
       for (const d of kanallar) for (let i = bas; i < son; i++) if (Math.abs(d[i]) > esik) return true
@@ -121,7 +123,7 @@ export function sessizligiKirp(ctx, b) {
     // Son duyulabilir örnek (dijital dolgu bunun ötesinde)
     let sonOrnek = N
     while (sonOrnek > 0 && kanallar.every(d => Math.abs(d[sonOrnek - 1]) < 1e-4)) sonOrnek--
-    const bas = Math.max(0, ilk - Math.round(sr * 0.005))
+    const bas = Math.max(0, ilk - Math.round(sr * 0.02))      // nefesin yumuşak girişi kalsın
     const bit = Math.min(sonOrnek, son + pen + Math.round(sr * 0.12))
     const L = bit - bas
     if (L < sr * 0.25) return b
@@ -167,10 +169,13 @@ export function ortusmeBul(a, b, azami = 0.2) {
     // Solma: uçtan içeri doğru, olağan seviyenin 6 dB altında kalan kısım
     let k = nA - 1
     while (k > nA / 2 && dA[k] < sevA - 6) k--
-    const solA = (nA - 1 - k) * 0.005
     let m = 0
     while (m < nB / 2 && dB[m] < sevB - 6) m++
-    const solB = m * 0.005
+    // Kesim solması kısa (yarısı ≤ 70 ms). Daha uzun alçak kısım nefes ya da doğal sönüş:
+    // onun üstüne bindirilirse nefes önceki âyetin sesinin altında kayboluyor → yalnız tık payı
+    const solma = (x) => (x > 0.07 ? 0.01 : x)
+    const solA = solma((nA - 1 - k) * 0.005)
+    const solB = solma(m * 0.005)
     // −6 dB noktası doğrusal solmanın yarısına denk geliyor → iki yarımın toplamı ≈ solma süresi
     return Math.min(azami, Math.max(SES_ORTUSME, solA + solB))
   } catch { return SES_ORTUSME }

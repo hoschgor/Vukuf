@@ -10,7 +10,8 @@ import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
 import { satirKutulari, dalArkaPlan, dalBoyu } from "../data/okumaIsaret"
 import { useOkunanGorunum } from "../data/okunanGorunum"
-import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi } from "../data/risaleAnlam"
+import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi, useKelimeEtki, kelimeEtkiYaz, etkiRenkTercihi, KELIME_ETKILERI } from "../data/risaleAnlam"
+import { ElmasCizgi } from "../components/AyarKarti"
 import { kavramRengi } from "../styles/themes"
 import { kelimeAltBekle } from "../data/kuranKelimeVeri"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
@@ -639,6 +640,8 @@ function MetinParcasiIc({
   eslemeli = null, altAnlamGoster = false, anlamRenk,
   // Eşleme verisi olmayan eserde alt anlam sözlükten (Risale'de Risale lügati, öbürlerinde genel lügat)
   sozlukAnlam = false,
+  // Alt anlam açıkken anlamlı kelimeler: "lugat" (lügat davranışı) | "renk" (yalnız renk) | "renksiz"
+  kelimeEtki = "lugat",
 }) {
   const [secimBaslangic, setSecimBaslangic] = useState(null)
   // VURGU ARTIK ZAMANLAYICIYLA DEĞİL, BALONCUĞUN ÖMRÜYLE YAŞIYOR.
@@ -865,7 +868,7 @@ function MetinParcasiIc({
             anlamGrupSon.add(j)
             ki = j
           }
-        } else if (altAnlamGoster && sozlukAnlam && lugatAktif && (genelMod ? genelVerisi : lugatHazir)) {
+        } else if (altAnlamGoster && sozlukAnlam && (genelMod ? genelVerisi : lugatHazir)) {
           // Eşleme verisi yok (Risale dışı eser ya da Muhtelif Eserler gibi eşlenmemiş Risale kitabı):
           // lügatte bulunan kelimenin ilk anlamı altına yazılır
           for (let ki = 0; ki < kelimeler.length; ki++) {
@@ -878,6 +881,9 @@ function MetinParcasiIc({
             anlamGrupSon.add(ki)
           }
         }
+        // "Renk" etkisi: lügat kapalıyken anlamı yazılan kelimeler lügat renginde (dokunma yok)
+        const altRenkli = new Set()
+        if (!lugatAktif && kelimeEtki === "renk") for (const [ki, g] of anlamGrup) for (let k = ki; k <= g.son; k++) altRenkli.add(k)
         // Anlam öbeğin altında. Öbek en az anlamın (en fazla 6,5em'lik) genişliği kadar olur:
         // kısa kelimede yan yana anlamlar üst üste binmez; uzun kelimede anlam kelime genişliğini
         // kullanır. Görünmez ölçü kopyası (yükseklik 0) yalnız bu en küçük genişliği verir.
@@ -1103,7 +1109,7 @@ function MetinParcasiIc({
                   style={{
                     ...(vurgulu ? { background: vurgulu.renk } : basiliZemin(lgKey, kelimeRenk)),
                     borderRadius: vurgulu ? "2px" : "0",
-                    color: arapKelime ? arapRenk : (lugatliMi && !kok ? kelimeRenk : "inherit"),
+                    color: arapKelime ? arapRenk : (lugatliMi && !kok ? kelimeRenk : altRenkli.has(ki) ? kelimeRenk : "inherit"),
                     borderBottom: "none",
                     cursor: vurguModu ? "text" : ((lugatliMi || arapDp) ? "pointer" : "default"),
                     padding: vurgulu ? "0 1px" : "0",
@@ -1205,6 +1211,39 @@ function HasiyeSup({ metin, onDipnotTikla, theme, vurguModu }) {
       <Feather size={10} style={{ verticalAlign: "middle", marginLeft: "0.5px" }} />
     </sup>
   )
+}
+
+/* HAŞİYE İÇİNDE LÜGAT (22 Aralık 2026): haşiye penceresindeki lügatli kelimeler renkli ve dokununca
+   lügat açılır. Alt anlam değil, metindeki gibi kelime içi renk: ekli kelimede yalnız kök renkli. */
+function HasiyeLugatli({ metin, lugatRenk, kavramRenk, onKelimeTikla, lugatSurum }) {
+  const parcalar = useMemo(() => {
+    void lugatSurum                                            // lügat verisi gelince yeniden hesapla
+    return String(metin || "").split(/(\s+)/).map((p) => {
+      if (!p || /^\s+$/.test(p) || ARAP_RE.test(p)) return { p }
+      const bas = (p.match(/^[^\p{L}]*/u) || [""])[0], son = (p.match(/[^\p{L}]*$/u) || [""])[0]
+      const govde = p.slice(bas.length, p.length - son.length)
+      if (govde.length < 2) return { p }
+      let anlam = kelimeAra(govde), kavram = kavramAra(govde), kok = null
+      if (!anlam && !kavram) { kok = kokBul(govde); if (kok) { anlam = kok.anlam; kavram = kok.kavram } }
+      if (!anlam && !kavram) return { p }
+      return { p, bas, son, govde, anlam, kavram, kokSon: kok ? kok.son : null }
+    })
+  }, [metin, lugatSurum])
+  return parcalar.map((x, i) => {
+    if (!x.govde) return x.p
+    const renk = kavramVarMi(x.kavram) ? (kavramRenk || lugatRenk) : lugatRenk
+    const kelime = x.kokSon ? x.govde.slice(0, x.kokSon) : x.govde
+    const tikla = (e) => { e.stopPropagation(); onKelimeTikla(kelime, x.anlam, x.kavram, e) }
+    return (
+      <span key={i}>{x.bas}
+        <span className="lugat-kelime" onClick={tikla} style={{ cursor: "pointer" }}>
+          {x.kokSon
+            ? <><span style={{ color: renk }}>{x.govde.slice(0, x.kokSon)}</span>{x.govde.slice(x.kokSon)}</>
+            : <span style={{ color: renk }}>{x.govde}</span>}
+        </span>{x.son}
+      </span>
+    )
+  })
 }
 
 // Bir satırdaki [n] dipnot ve ⟦Hn⟧ haşiye işaretlerini tıklanır işaretlere çevirir
@@ -1659,6 +1698,15 @@ useEffect(() => {
 // yüklenince lügat bu eşlemeden çalışır (sözlükten kök tahmini yapılmaz)
 const anlamVar = RISALE_ANLAM.has(id)
 const altAnlamAcik = useAltAnlam()
+// KELİME ETKİSİ (data/risaleAnlam.js): kelime altında anlam açıkken lügat anahtarı bu seçime bağlı.
+// Açılışta ve anlam açılınca lügat seçime eşitlenir; menüdeki lügat anahtarı da seçimi günceller.
+const kelimeEtki = useKelimeEtki()
+const kelimeEtkiRef = useRef(kelimeEtki)
+kelimeEtkiRef.current = kelimeEtki
+useEffect(() => { if (altAnlamAcik && !lugatYok) setLugatActive(kelimeEtkiRef.current === "lugat") }, [altAnlamAcik, lugatYok])   // eslint-disable-line react-hooks/exhaustive-deps
+const lugatDegistir = (v) => { setLugatActive(v); if (altAnlamAcik) kelimeEtkiYaz(v ? "lugat" : etkiRenkTercihi()) }
+const kelimeEtkiSec = (v) => { kelimeEtkiYaz(v); setLugatActive(v === "lugat") }
+const sayfaEtki = lugatEtkin ? "lugat" : kelimeEtki
 const okunanGorunum = useOkunanGorunum()   // vurgu dallarının salınımı mushaftaki ayarla aynı
 const anlamGerek = anlamVar && (altAnlamAcik || lugatEtkin)
 const [anlamVeri, setAnlamVeri] = useState(null)
@@ -2327,6 +2375,7 @@ const sayfaIcerik = (sayfa, mod) => (
     lugatAktif={lugatEtkin}
     eslemeli={sayfaEslemeli(sayfa)}
     altAnlamGoster={altAnlamAcik}
+    kelimeEtki={sayfaEtki}
     sozlukAnlam={!anlamVar}
     kayitModu={kayitKonumModu}
     onKelimeTikla={sabit.kelimeTikla}
@@ -2897,7 +2946,7 @@ const yukImzasi = () => {
   const en = Math.round((k.getBoundingClientRect().width - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)) * 100) / 100
   if (en < 50) return ""
   return [en, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont,
-    altAnlamAcik && (anlamVar ? anlamVeri : lugatEtkin && (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-"].join("|")
+    altAnlamAcik && (anlamVar ? anlamVeri : (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-"].join("|")
 }
 const yukKaydet = () => {
   const d = yukRef.current
@@ -3905,8 +3954,15 @@ function dipnotTikla(metin, e, etiket = "DİPNOT") {
   const altK = kutu && kutu.height && kutu.height < 120 ? kutu.bottom : gy
   const ustBarP = (barKonum === "ust" && barGorunur) ? barYuk : 0
   const ustYer = ust - 6 - ustBarP - 8
-  if (ustYer >= 120 || gy + 12 + 260 > H) {
-    setDipnotPopup({ metin, x, y: null, alt: Math.max(10, H - ust + 6), maxH: Math.max(120, ustYer), etiket })
+  if (ustYer >= 120) {
+    setDipnotPopup({ metin, x, y: null, alt: Math.max(10, H - ust + 6), maxH: ustYer, etiket })
+    return
+  }
+  // Ne üstte ne altta yeterli yer yok: pencere ekranın dışına taşmasın, üst sınırdan başlasın
+  // (22 Aralık 2026 — eskiden en az 120 px yükseklik verilip alt kenara bağlanıyor, üstü ekran dışına çıkıyordu)
+  if (gy + 12 + 260 > H) {
+    const ustSinir = ustBarP + 8
+    setDipnotPopup({ metin, x, y: ustSinir, maxH: Math.max(120, H - ustSinir - 10), etiket })
     return
   }
   setDipnotPopup({ metin, x, y: altK + 6, etiket })
@@ -4596,10 +4652,8 @@ const AyarlarPanel = ayarlarAcik && (
               </span>
               {/* Durum: veri yüklendi mi, okunan sayfa veride bulundu mu (sorun olursa nedeni görünsün) */}
               <span style={{ display: "block", fontSize: "10.5px", color: anlamHata ? "#c0392b" : theme.accent, lineHeight: 1.35, marginTop: "3px" }}>
-                {genelLugat ? (!lugatEtkin ? "Anlamlar lügat açıkken görünür (Osmanlıca–Türkçe sözlük)."
-                  : genelHazir ? "Sözlük hazır · anlamlar Osmanlıca–Türkçe sözlükten" : "Sözlük yükleniyor…")
-                  : !anlamVar ? (!lugatEtkin ? "Anlamlar lügat açıkken görünür (Risale lügati)."
-                  : lugatHazir ? "Lügat hazır · anlamlar Risale lügatinden" : "Lügat yükleniyor…")
+                {genelLugat ? (genelHazir ? "Sözlük hazır · anlamlar Osmanlıca–Türkçe sözlükten" : "Sözlük yükleniyor…")
+                  : !anlamVar ? (lugatHazir ? "Lügat hazır · anlamlar Risale lügatinden" : "Lügat yükleniyor…")
                   : anlamHata ? `Anlamlar yüklenemedi: ${anlamYuklemeHatasi() || "bilinmeyen hata"}`
                   : !anlamGerek ? "Lügat ya da bu anahtar açılınca anlamlar yüklenir."
                   : !anlamVeri ? "Anlamlar yükleniyor…"
@@ -4611,6 +4665,17 @@ const AyarlarPanel = ayarlarAcik && (
               </span>
             </span>
             <IosSwitch acik={altAnlamAcik} theme={theme} boyut={0.82} />
+          </div>
+        )}
+        {(anlamVar || !lugatYok) && altAnlamAcik && (
+          <div style={{ margin: "10px 4px 2px 30px" }}>
+            <ElmasCizgi theme={theme} etiket="KELİME ETKİSİ" secenekler={KELIME_ETKILERI}
+              secili={sayfaEtki} onSec={kelimeEtkiSec} yazi={12} />
+            <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary, lineHeight: 1.35, marginTop: "4px" }}>
+              {sayfaEtki === "lugat" ? "Anlamlı kelimeler renkli; dokununca lügat açılır."
+                : sayfaEtki === "renk" ? "Anlamlı kelimeler renkli; dokunma lügat açmaz."
+                  : "Kelimeler renklendirilmez; yalnız alttaki anlam görünür (en hafif)."}
+            </span>
           </div>
         )}
 
@@ -5307,7 +5372,7 @@ const Bar = (
     )}
 
     {gorunurMu("lugat") && !lugatYok && (
-      <button onClick={() => setLugatActive(!lugatActive)} style={{ ...barButonStil(lugatActive), ...barOge("lugat") }} title="Lügat">
+      <button onClick={() => lugatDegistir(!lugatActive)} style={{ ...barButonStil(lugatActive), ...barOge("lugat") }} title="Lügat">
         <svg width={bIkon(15)} height={bIkon(15)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z" />
           <circle cx="12" cy="12" r="3" />
@@ -5711,7 +5776,9 @@ return (
             <button onClick={() => setDipnotPopup(null)} style={{ background: "none", border: "none", cursor: "pointer", color: theme.textSecondary, padding: "2px" }}><X size={14} /></button>
           </div>
           <div style={{ color: theme.text, fontSize: `${Math.round(15 * bilgiOlcegi)}px`, lineHeight: "1.7", whiteSpace: "pre-wrap" }}>
-            {dipnotPopup.metin}
+            {dipnotPopup.etiket === "HAŞİYE" && lugatEtkin
+              ? <HasiyeLugatli metin={dipnotPopup.metin} lugatRenk={lugatRenk} kavramRenk={kavramRenk} onKelimeTikla={kelimeTikla} lugatSurum={lugatSurum} />
+              : dipnotPopup.metin}
           </div>
           {/* Dipnotta ayet atfı/atıfları → Kur'an Okuma'ya köprü (birden fazlaysa hepsi) */}
           {atifOklari(ayetAtiflari(dipnotPopup.metin))}
@@ -6002,6 +6069,7 @@ return (
                       lugatAktif={lugatEtkin}
                       eslemeli={sayfaEslemeli(sayfa)}
                       altAnlamGoster={altAnlamAcik}
+                      kelimeEtki={sayfaEtki}
                       sozlukAnlam={!anlamVar}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={sabit.kelimeTikla}

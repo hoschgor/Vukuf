@@ -37,6 +37,49 @@ export function useAltAnlam() {
   return useSyncExternalStore(f => { dinleyiciler.add(f); return () => dinleyiciler.delete(f) }, oku, () => false)
 }
 
+/* KELİME ETKİSİ (22 Aralık 2026) — kelime altında anlam açıkken anlamlı kelimeler nasıl görünsün:
+   "lugat"  : lügat açık (renkli, dokununca lügat penceresi)
+   "renk"   : yalnız renkli (dokunma yok)
+   "renksiz": renk yok; yalnız alttaki anlam (en hafif)
+   "lugat" seçimi menüdeki lügat anahtarıyla aynıdır (OkumaEkrani ikisini birlikte günceller).
+   Varsayılan okuma moduna göre: Sade → renksiz, Önerilen → renk, Tam → lügat. */
+const ETKI_ANAHTAR = "vukuf-kelime-etki"
+const ETKI_RENK_ANAHTAR = "vukuf-kelime-etki-renk"       // lügat kapanınca dönülecek seçim
+export const KELIME_ETKILERI = [
+  { id: "lugat", ad: "Lügat" },
+  { id: "renk", ad: "Renk" },
+  { id: "renksiz", ad: "Renksiz" },
+]
+const etkiDinleyiciler = new Set()
+const etkiVarsayilan = () => {
+  try {
+    if (localStorage.getItem("vukuf-okuma-modu") === "onerilen") return "renk"
+    if (localStorage.getItem("vukuf-sade-mode") === "true") return "renksiz"
+  } catch { /* yoksay */ }
+  return "lugat"
+}
+export function kelimeEtkiOku() {
+  try { const v = localStorage.getItem(ETKI_ANAHTAR); if (KELIME_ETKILERI.some(e => e.id === v)) return v } catch { /* yoksay */ }
+  return etkiVarsayilan()
+}
+/** Lügat kapatılınca dönülecek renk seçimi ("renk" | "renksiz") */
+export function etkiRenkTercihi() {
+  try { const v = localStorage.getItem(ETKI_RENK_ANAHTAR); if (v === "renk" || v === "renksiz") return v } catch { /* yoksay */ }
+  const d = etkiVarsayilan()
+  return d === "lugat" ? "renk" : d
+}
+export function kelimeEtkiYaz(v) {
+  if (!KELIME_ETKILERI.some(e => e.id === v)) return
+  try {
+    localStorage.setItem(ETKI_ANAHTAR, v)
+    if (v !== "lugat") localStorage.setItem(ETKI_RENK_ANAHTAR, v)
+  } catch { /* yoksay */ }
+  etkiDinleyiciler.forEach(f => f())
+}
+export function useKelimeEtki() {
+  return useSyncExternalStore(f => { etkiDinleyiciler.add(f); return () => etkiDinleyiciler.delete(f) }, kelimeEtkiOku, () => "lugat")
+}
+
 // ── VERİ ────────────────────────────────────────────────────────────────────
 const YUKLEYICILER = import.meta.glob("./risale-anlam/*.json")
 const bellek = new Map()      // kitapId → Promise<veri|null>

@@ -603,6 +603,7 @@ function onerilenYaz() {
   // Eserler: kitap modu kapalı, kelime altında anlam açık; düğmelerden bazıları kapalı, bilgiler açık
   ls.setItem("vukuf-kitap-modu-eser", "0")
   ls.setItem("vukuf-risale-alt-anlam", "1")
+  ls.setItem("vukuf-kelime-etki", "renk"); ls.setItem("vukuf-kelime-etki-renk", "renk")   // anlamlı kelimeler renkli, lügat dokunuşu kapalı
   ls.setItem("vukuf-bar-gorunur", JSON.stringify({ lugatAra: false, vurgu: false, gorsel: false, paylas: false, sade: false }))
   // Menü düzeni ve alttaki bilgi şeridi (kaydırma yönüne göre), opaklık
   ls.setItem("vukuf-bar-orta", "1")
@@ -628,6 +629,9 @@ export function okumaModuYaz(okuma) {
     const tam = okuma !== "sade"
     localStorage.setItem("vukuf-kelime-meali", String(tam))
     localStorage.setItem("vukuf-ayet-meali", String(tam))
+    // Kelime altında anlam açıkken kelime etkisi: Sade → renksiz (daha hafif), Tam → lügat
+    if (tam) { localStorage.removeItem("vukuf-kelime-etki"); localStorage.removeItem("vukuf-kelime-etki-renk") }
+    else { localStorage.setItem("vukuf-kelime-etki", "renksiz"); localStorage.setItem("vukuf-kelime-etki-renk", "renksiz") }
   } catch { /* yoksay */ }
 }
 export function OkumaModuSecici({ theme, deger, onSec }) {

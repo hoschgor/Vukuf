@@ -15,7 +15,7 @@ import { DESENLER, GORSELLER } from "../data/arkaplanlar"
 import { HAREKETLER as SAHNE_HAREKETLERI, HIZLAR, HAVALAR, ISIKLAR, GECIS_SN, resimCiz, gecisCiz, havaKur, havaCiz, isikCiz, videoCiz, videoSigar, videoKalis, VIDEO_YERLESIMLERI } from "../data/izlemeSahne"
 import { galeriBlobu, videoKaresi } from "../data/izlemeGaleri"
 import { useIzlemeAyar, ayarOku, ayarYaz } from "../data/izlemeAyar"
-import { hizliKayitOlasi, hizliKodekler, sesleriBirlestir, hizliKaydet, videoOkuyucuKur, sessizligiKirp, SES_ORTUSME } from "../data/hizliKayit"
+import { hizliKayitOlasi, hizliKodekler, sesleriBirlestir, hizliKaydet, videoOkuyucuKur, sessizligiKirp, ortusmeBul } from "../data/hizliKayit"
 import { Secim, Anahtar, AyarBaslik, ArkaPlanIzgara, desenOnizleme, useGaleriOgeleri, SusRenkleri } from "./AyarOgeleri"
 import GaleriDuzenleyici, { GaleriKolaj, GaleriOzeti } from "./GaleriDuzenleyici"
 // Özel okuyuş işaretlerinin (kasr/medd/nûn-i sağîre) kuralı TEK YERDE, mushaf
@@ -436,6 +436,14 @@ function seritStiliKur() {
 }
 
 const SON_RENK_ANAHTAR = "vukuf-gorsel-son-renkler"
+/* SON TASARIM AYARLARI (22 Aralık 2026): pencere yeniden açıldığında (uygulama kapanıp açılsa da)
+   en son seçilen çerçeve, renkler, arka plan, efektler, oran, mod ve kapsam aynen gelir.
+   Âyete bağlı olanlar (özel aralık) ve kayıt sırasında dinleme saklanmaz. */
+const TASARIM_ANAHTAR = "vukuf-tasarim-ayar"
+const tasarimOku = () => {
+  try { const v = JSON.parse(localStorage.getItem(TASARIM_ANAHTAR) || "{}"); return v && typeof v === "object" ? v : {} } catch { return {} }
+}
+const KAPSAMLAR = ["tek", 3, 5, 10, "sayfa", "sure"]
 export const sonRenkleriOku = () => {
   try {
     const d = JSON.parse(localStorage.getItem(SON_RENK_ANAHTAR) || "[]")
@@ -1222,8 +1230,9 @@ export default function GorselOlustur({
   // Âyet sonu rozeti süslemesi — bir kez yüklenir, canvas'a senkron çizilir.
   const rozetImgRef = useRef(null)
   const [varliklarSurum, setVarliklarSurum] = useState(0)   // görseller yüklenince yeniden çiz
-  const [oran, setOran] = useState("4:5")
-  const [arkaId, setArkaId] = useState("zumrut")
+  const kayitli = useMemo(tasarimOku, [])
+  const [oran, setOran] = useState(kayitli.oran || "4:5")
+  const [arkaId, setArkaId] = useState(kayitli.arkaId || "zumrut")
   // Galeri İZLEME MODUYLA ORTAK (IndexedDB): birinde eklenen resim öbüründe de görünür
   const [izAyar, izGuncelle] = useIzlemeAyar()
   const galeri = izAyar.izleme.galeri || []
@@ -1235,12 +1244,12 @@ export default function GorselOlustur({
     return m
   }, [galeriOgeleri])
   const [galeriDuzenleAcik, setGaleriDuzenleAcik] = useState(false)
-  const [cerceve, setCerceve] = useState("ince")
-  const [karartma, setKarartma] = useState("orta")
-  const [arapcaAcik, setArapcaAcik] = useState(!!arapca)
-  const [mealAcik, setMealAcik] = useState(!!meal)
-  const [kaynakAcik, setKaynakAcik] = useState(true)
-  const [rahleAcik, setRahleAcik] = useState(true)
+  const [cerceve, setCerceve] = useState(kayitli.cerceve || "ince")
+  const [karartma, setKarartma] = useState(kayitli.karartma || "orta")
+  const [arapcaAcik, setArapcaAcik] = useState(!!arapca && kayitli.arapcaAcik !== false)
+  const [mealAcik, setMealAcik] = useState(!!meal && kayitli.mealAcik !== false)
+  const [kaynakAcik, setKaynakAcik] = useState(kayitli.kaynakAcik !== false)
+  const [rahleAcik, setRahleAcik] = useState(kayitli.rahleAcik !== false)
   const [gecerliGorseller, setGecerliGorseller] = useState([])   // dosyası GERÇEKTEN olanlar
   const [durum, setDurum] = useState("")                          // kullanıcıya kısa bilgi
   const [calisiyor, setCalisiyor] = useState(false)
@@ -1249,20 +1258,20 @@ export default function GorselOlustur({
   const [hazirDosya, setHazirDosya] = useState(null)   // {url, ad, tur, blob} | null
   const kaydirRef = useRef(null)                       // panelin dikey kaydırma kutusu
   const [uyari, setUyari] = useState("")
-  const [yaziRengi, setYaziRengi] = useState(null)          // null = otomatik
+  const [yaziRengi, setYaziRengi] = useState(kayitli.yaziRengi || null)          // null = otomatik
   // Süs renkleri (13 Ekim 2026): sûre adı (Arapça) · kaynak (Türkçe) · rahle — null = otomatik
-  const [susRenk, setSusRenk] = useState({ sureAdi: null, kaynak: null, rahle: null })
+  const [susRenk, setSusRenk] = useState({ sureAdi: null, kaynak: null, rahle: null, ...(kayitli.susRenk || {}) })
   // Vakıf vb. işaretlerin rengi (8 Ekim 2026) — "kapali" | "mushaf" | "vurgu" | "ozel"
-  const [isaretRenk, setIsaretRenk] = useState("kapali")
-  const [isaretOzel, setIsaretOzel] = useState("#e0503c")
+  const [isaretRenk, setIsaretRenk] = useState(kayitli.isaretRenk || "kapali")
+  const [isaretOzel, setIsaretOzel] = useState(kayitli.isaretOzel || "#e0503c")
   // ── VİDEO
-  const [mod, setMod] = useState("foto")                     // "foto" | "video"
-  const [videoSure, setVideoSure] = useState(6)
+  const [mod, setMod] = useState(kayitli.mod === "video" ? "video" : "foto")   // "foto" | "video"
+  const [videoSure, setVideoSure] = useState(Number(kayitli.videoSure) || 6)
   // Efektler (izleme modundan aktarıldı) — fotoğrafta da, videoda da
-  const [hava, setHava] = useState("yok")
-  const [isik, setIsik] = useState("yok")
-  const [hiz, setHiz] = useState("yavas")
-  const [hareket, setHareket] = useState("yakinlas")
+  const [hava, setHava] = useState(kayitli.hava || "yok")
+  const [isik, setIsik] = useState(kayitli.isik || "yok")
+  const [hiz, setHiz] = useState(kayitli.hiz || "yavas")
+  const [hareket, setHareket] = useState(kayitli.hareket || "yakinlas")
   /* SLAYT GÖSTERİSİ (13 Ekim 2026) — yalnız videoda, galeride 2+ resim varken.
      "kapali": seçili tek arka plan · "sure": her resim belirli süre · "ayet": her
      âyette (video parçasında) sıradaki resim. Açıkken arka plan galeriden sırayla gelir. */
@@ -1275,7 +1284,7 @@ export default function GorselOlustur({
   const videoHareket = izOrtak.videoHareket === "resim" ? "resim" : "sabit"
   const videoYerlesim = ["kapla", "sigdir"].includes(izOrtak.videoYerlesim) ? izOrtak.videoYerlesim : "oto"
   // Video VARSAYILAN SESSİZ üretilir; kullanıcı isterse ayarlardaki "Ses" seçiminden açar.
-  const [sesAcik, setSesAcik] = useState(false)
+  const [sesAcik, setSesAcik] = useState(!!kayitli.sesAcik)
   // DİNLEME (monitör): kayıt SIRASINDA sesin hoparlörden duyulup duyulmayacağı. Kapalı başlar —
   // çıktı alırken kullanıcıya zorla ses çalmaz. Kâri sesinin videoya KAYDEDİLMESİ ayrı ayardır
   // (yukarıdaki `sesAcik`); dinlemeyi kapatmak kaydı sessizleştirmez.
@@ -1289,7 +1298,7 @@ export default function GorselOlustur({
       try { monitorRef.current.gain.value = dinle ? 1 : 0 } catch { /* düğüm kapanmış */ }
     }
   }, [dinle])
-  const [kapsam, setKapsam] = useState("tek")                // "tek"|3|5|10|"sayfa"|"sure"|"ozel"
+  const [kapsam, setKapsam] = useState(KAPSAMLAR.includes(kayitli.kapsam) ? kayitli.kapsam : "tek")   // "tek"|3|5|10|"sayfa"|"sure"|"ozel"
   const [ozelBas, setOzelBas] = useState(1)                  // Özel kapsam: başlangıç âyeti
   const [ozelSon, setOzelSon] = useState(1)                  // Özel kapsam: bitiş âyeti
   // Özel kapsam kutularının YAZILAN metni ayrı tutulur. Eskiden her tuş vuruşunda sayı
@@ -1301,7 +1310,7 @@ export default function GorselOlustur({
   const ozelSonYaz = useCallback((n) => { setOzelSon(n); setOzelSonMetin(String(n)) }, [])
   // Video çözünürlüğü: 720 (hızlı, varsayılan) veya 1080. Telefonda 1080×1920'yi 30 fps
   // çizmek zorlanabildiği için kısa kenar varsayılan 720.
-  const [videoKalite, setVideoKalite] = useState(720)
+  const [videoKalite, setVideoKalite] = useState(kayitli.videoKalite === 1080 ? 1080 : 720)
   const iptalRef = useRef(null)                              // ses indirmelerini kesmek için
   const kayitDurumRef = useRef("hazir")
   const parcaCvRef = useRef(null)                            // parça (âyet) yazı katmanı — değişen kısım
@@ -1351,15 +1360,32 @@ export default function GorselOlustur({
     if (acikOncekiRef.current) return        // zaten açıktı → sıfırlama YOK
     acikOncekiRef.current = true
     seritStiliKur()
-    setArapcaAcik(!!arapca); setMealAcik(!!meal); setUyari(""); setDurum("")
-    setYaziRengi(null); setSonRenkler(sonRenkleriOku())
-    setMod("foto"); setKayitDurum("hazir"); setIlerleme(0); kayitIptalRef.current = false
-    setSesAcik(false)                          // her açılışta sessiz başla
-    setDinle(false); dinleRef.current = false  // kayıt sırasında dinleme de kapalı başlar
-    setKapsam("tek"); tamponRef.current = []; cizelgeRef.current = []
+    // Son tasarım ayarları korunur; yalnız içeriğe bağlı olanlar yeniden kurulur
+    const k = tasarimOku()
+    setArapcaAcik(!!arapca && k.arapcaAcik !== false); setMealAcik(!!meal && k.mealAcik !== false)
+    setUyari(""); setDurum(""); setSonRenkler(sonRenkleriOku())
+    setKayitDurum("hazir"); setIlerleme(0); kayitIptalRef.current = false
+    setDinle(false); dinleRef.current = false  // kayıt sırasında dinleme kapalı başlar
+    if (kapsam === "ozel") setKapsam("tek")    // özel aralık önceki âyete aitti
+    tamponRef.current = []; cizelgeRef.current = []
     setHazirDosya(null)
     if (ayet) { ozelBasYaz(ayet.ayetNo); ozelSonYaz(ayet.ayetNo) }
   }, [acik, arapca, meal, ayet, ozelBasYaz, ozelSonYaz])
+
+  // Ayar değiştikçe saklanır. Arapça/meal anahtarı yalnız o içerik varken (anahtar açılabilirken) güncellenir.
+  useEffect(() => {
+    if (!acik) return
+    const k = tasarimOku()
+    const yeni = {
+      oran, arkaId, cerceve, karartma, kaynakAcik, rahleAcik, yaziRengi, susRenk, isaretRenk, isaretOzel,
+      mod, videoSure, hava, isik, hiz, hareket, sesAcik, videoKalite,
+      kapsam: KAPSAMLAR.includes(kapsam) ? kapsam : (k.kapsam ?? "tek"),
+      arapcaAcik: arapca ? arapcaAcik : k.arapcaAcik,
+      mealAcik: meal ? mealAcik : k.mealAcik,
+    }
+    try { localStorage.setItem(TASARIM_ANAHTAR, JSON.stringify(yeni)) } catch { /* kota */ }
+  }, [acik, oran, arkaId, cerceve, karartma, kaynakAcik, rahleAcik, yaziRengi, susRenk, isaretRenk, isaretOzel,
+    mod, videoSure, hava, isik, hiz, hareket, sesAcik, videoKalite, kapsam, arapca, meal, arapcaAcik, mealAcik])
 
   // ── PANELİN HER YERİNDEN KAYDIRMA ──────────────────────────────
   // Sorun: tekerlek yalnız düz yazı üstündeyken çalışıyordu. Sebebi iki katmanlı:
@@ -1633,10 +1659,10 @@ export default function GorselOlustur({
     let t = 0
     for (let i = 0; i < n; i++) {
       const b = tamponlar[i]
-      // Sesler kırpılmış geldiği için arada boşluk yok; sonraki ses SES_ORTUSME kadar erken
-      // başlar (uçlar karışarak geçer). Son âyetten sonra video hemen kesilmesin diye kısa bekleme.
+      // Sesler kırpılmış geldiği için arada boşluk yok; sonraki ses, iki dosyanın uç solmaları
+      // kadar erken başlar (ortusmeBul). Son âyetten sonra video hemen kesilmesin diye kısa bekleme.
       const sr = b && b.duration > 0
-        ? b.duration + (i === n - 1 ? 0.6 : -SES_ORTUSME)
+        ? b.duration + (i === n - 1 ? 0.6 : -ortusmeBul(b, tamponlar[i + 1]))
         : Math.max(2.4, (n > 1 ? Math.max(videoSure, n * 3) : videoSure) / n)
       cizelge.push({ bas: t, sure: sr })
       t += sr

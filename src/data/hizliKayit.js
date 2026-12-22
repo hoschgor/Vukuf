@@ -96,10 +96,10 @@ export async function videoOkuyucuKur(blob, azamiKenar = 1280) {
  *    Kâri dosyaları çoğu zaman sessizliksiz, sesin ortasında kesik geliyor; o yüzden asıl
  *    takılma bu baş boşluğu + sert kesik birleşiminden çıkıyordu (videoda ölçüldü).
  *  • Sondaki uzun sessizlik kırpılır (sönüm için 0,12 sn pay); sondaki dijital dolgu atılır.
- *  • Uçlara kısa yumuşatma uygulanır; çizelgede ardışık sesler SES_ORTUSME kadar üst üste
- *    bindirilir → kesik uçlar birbirine karışarak geçer, tık ve boşluk duyulmaz.
+ *  • Uçlara yalnız tık önleyecek kadar (4 ms) yumuşatma uygulanır. Asıl geçiş ortusmeBul ile:
+ *    dosyalar sürekli kaydın dilimleri ve uçları zaten soluyor; ek uzun solma çentiği derinleştiriyordu.
  */
-export const SES_ORTUSME = 0.03          // sn
+export const SES_ORTUSME = 0.004         // sn — en az üst üste binme (tık önleme)
 export function sessizligiKirp(ctx, b) {
   try {
     const kanallar = Array.from({ length: b.numberOfChannels }, (_, k) => b.getChannelData(k))
@@ -126,7 +126,7 @@ export function sessizligiKirp(ctx, b) {
     const L = bit - bas
     if (L < sr * 0.25) return b
     const yeni = ctx.createBuffer(b.numberOfChannels, L, sr)
-    const giris = Math.round(sr * 0.012), cikis = Math.round(sr * SES_ORTUSME)
+    const giris = Math.round(sr * SES_ORTUSME), cikis = Math.round(sr * SES_ORTUSME)
     kanallar.forEach((d, k) => {
       const h = d.slice(bas, bit)
       for (let i = 0; i < giris && i < L; i++) h[i] *= i / giris
@@ -136,6 +136,44 @@ export function sessizligiKirp(ctx, b) {
     yeni.vkBas = bas / sr             // kırpılan baş (sn): dosyadaki konumu hesaplamak için
     return yeni
   } catch { return b }
+}
+
+/**
+ * İki âyet sesinin ne kadar üst üste bindirileceği (sn). Kâri dosyaları sürekli bir kaydın
+ * dilimleri ve her dilimin sonu/başı ~60–100 ms soluyor; peş peşe eklenince bu iki solma bir
+ * "kesilme" çentiği yapıyordu (Nebe 31–35 Alafasy videosunda ölçüldü). Sonun ve başın ses
+ * gücü 5 ms'lik pencerelerle çıkarılır; birleşme yerindeki düşüş, iki dosyanın iç kısmındaki
+ * olağan düşüşten derin olmayacak EN KISA bindirme seçilir (çentik yoksa yalnız tık payı).
+ */
+export function ortusmeBul(a, b, azami = 0.2) {
+  try {
+    if (!a || !b || a.sampleRate !== b.sampleRate) return SES_ORTUSME
+    const sr = a.sampleRate, w = Math.round(sr * 0.005), P = 60          // 60 × 5 ms = 300 ms
+    const nA = Math.min(P, Math.floor(a.length / w)), nB = Math.min(P, Math.floor(b.length / w))
+    if (nA < 20 || nB < 20) return SES_ORTUSME
+    // 5 ms'lik pencerelerin gücü (dB), komşularla hafifçe yumuşatılmış
+    const egri = (buf, bas, adet) => {
+      const d = buf.getChannelData(0), r = []
+      for (let k = 0; k < adet; k++) {
+        let t = 0; const i0 = bas + k * w
+        for (let i = i0; i < i0 + w; i++) { const v = d[i] || 0; t += v * v }
+        r.push(t / w)
+      }
+      return r.map((_, k) => 10 * Math.log10(((r[k - 1] ?? r[k]) / 4 + r[k] / 2 + (r[k + 1] ?? r[k]) / 4) + 1e-12))
+    }
+    const orta = (x) => { const y = [...x].sort((m, n) => m - n); return y[Math.floor(y.length / 2)] }
+    const dA = egri(a, a.length - nA * w, nA), dB = egri(b, 0, nB)
+    const sevA = orta(dA.slice(0, Math.floor(nA / 2))), sevB = orta(dB.slice(Math.ceil(nB / 2)))
+    // Solma: uçtan içeri doğru, olağan seviyenin 6 dB altında kalan kısım
+    let k = nA - 1
+    while (k > nA / 2 && dA[k] < sevA - 6) k--
+    const solA = (nA - 1 - k) * 0.005
+    let m = 0
+    while (m < nB / 2 && dB[m] < sevB - 6) m++
+    const solB = m * 0.005
+    // −6 dB noktası doğrusal solmanın yarısına denk geliyor → iki yarımın toplamı ≈ solma süresi
+    return Math.min(azami, Math.max(SES_ORTUSME, solA + solB))
+  } catch { return SES_ORTUSME }
 }
 
 /** Âyet seslerini zaman çizelgesine göre TEK bir AudioBuffer'da birleştirir (gerçek zamanlı değil, anında). */

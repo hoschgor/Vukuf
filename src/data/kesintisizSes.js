@@ -3,13 +3,13 @@
 /* KESİNTİSİZ OKUMA MOTORU (21 Aralık 2026) — "Âyet arası: Kesintisiz" seçeneği.
    Mevcut <audio> oynatıcısına dokunmadan, onun yanında çalışan ayrı bir yol:
    âyet sesleri indirilip çözülür, baş/son sessizliği kırpılır (Âyet Tasarımı videosuyla aynı
-   işlev) ve Web Audio ile örnek hassasiyetinde, SES_ORTUSME kadar üst üste binerek peş peşe
-   çalınır. <audio> yolundaki "çal dendikten sonra sesin gelme süresi" tahmini burada yok.
+   işlev) ve Web Audio ile örnek hassasiyetinde, uç solmaları kadar üst üste binerek (ortusmeBul) peş
+   peşe çalınır. <audio> yolundaki "çal dendikten sonra sesin gelme süresi" tahmini burada yok.
    Aynı anda en çok çalan + bir sonraki âyet zamanlanır; bellekte çalan + iki sonraki tutulur
    (tek kanala indirilir; uzun âyette bellek yarıya iner).
    Sınırlar (seçerken kullanıcıya söyleniyor): hız 1× dışında perde değişeceği için kullanılmıyor;
    iPhone'da arka planda Web Audio askıya alınabiliyor. */
-import { sessizligiKirp, SES_ORTUSME } from "./hizliKayit"
+import { sessizligiKirp, ortusmeBul } from "./hizliKayit"
 
 const BEKLEME = 25000          // tek dosya indirme sınırı (ms)
 const PAY = 0.03               // ilk âyetin başlama payı (sn)
@@ -167,7 +167,8 @@ export function kesintisizMotorKur({ kaynakAl, onAyet, onBitti, onHata }) {
     yukle(adres(kuyruk[j])).then(veri => {
       if (benim !== nesil) return
       if (plan.some(p => p.T > simdi() + ILERI_PAY)) return         // bu arada zamanlandı
-      const T = Math.max(son.T + son.uzunluk - SES_ORTUSME, simdi() + 0.02)
+      // Uç solmaları kadar üst üste (dosyalar sürekli kaydın dilimleri; düz eklenince çentik kalıyordu)
+      const T = Math.max(son.T + son.uzunluk - ortusmeBul(son.src.buffer, veri.buf), simdi() + 0.02)
       planla(j, veri, T)
     }).catch(() => { if (benim === nesil) { kaynaklariDurdur(); motor.aktif = false; onHata(j) } })
   }

@@ -1929,6 +1929,9 @@ usePanelKilidi()
    (en çok %80'e), yine sığmazsa sayfanın içi kaydırılır. */
 const [kitapModu, setKitapModu] = useKitapModu(KITAP_MODU_ESER)
 const guvenliUst = useGuvenliUst()
+/* PENCERELERİN ÜST SINIRI (22 Aralık 2026): bar üstteyse barın altı; değilse durum çubuğunun ve iOS'un
+   üstteki soluklaştırma perdesinin altı (perde çentik payının ~40 px altına kadar sürüyor, ölçüldü). */
+const pencereUstSiniri = () => ((barKonum === "ust" && barGorunur) ? barYuk + 8 : guvenliUst ? guvenliUst + 40 : 8)
 const kitapElleRef = useRef(0)
 const kitapCiftRef = useRef(false)
 // Kitap modunda iki sayfa yan yanayken bar/şeritte "13-14" (5 Kasım 2026)
@@ -2182,8 +2185,7 @@ useLayoutEffect(() => {
   const ph = el.offsetHeight, pw = el.offsetWidth
   const bosluk = 8, kenar = 8, vw = window.innerWidth, vh = window.innerHeight
   const altBar = (barKonum === "alt" && barGorunur) ? barYuk : 0
-  const ustBar = (barKonum === "ust" && barGorunur) ? barYuk : 0
-  const altSinir = vh - altBar - kenar, ustSinir = ustBar + kenar
+  const altSinir = vh - altBar - kenar, ustSinir = pencereUstSiniri()
   const r = popup.rect
   // 16 Kasım 2026 — pencere okunacak satırları örtmesin. Öncelik ÜSTTE (okunmuş satır örtülür), sığmazsa altta.
   let y
@@ -3952,8 +3954,8 @@ function dipnotTikla(metin, e, etiket = "DİPNOT") {
   const kutu = e?.currentTarget?.getBoundingClientRect?.()
   const ust = kutu && kutu.height && kutu.height < 120 ? kutu.top : gy
   const altK = kutu && kutu.height && kutu.height < 120 ? kutu.bottom : gy
-  const ustBarP = (barKonum === "ust" && barGorunur) ? barYuk : 0
-  const ustYer = ust - 6 - ustBarP - 8
+  const ustSinir = pencereUstSiniri()
+  const ustYer = ust - 6 - ustSinir
   if (ustYer >= 120) {
     setDipnotPopup({ metin, x, y: null, alt: Math.max(10, H - ust + 6), maxH: ustYer, etiket })
     return
@@ -3961,11 +3963,10 @@ function dipnotTikla(metin, e, etiket = "DİPNOT") {
   // Ne üstte ne altta yeterli yer yok: pencere ekranın dışına taşmasın, üst sınırdan başlasın
   // (22 Aralık 2026 — eskiden en az 120 px yükseklik verilip alt kenara bağlanıyor, üstü ekran dışına çıkıyordu)
   if (gy + 12 + 260 > H) {
-    const ustSinir = ustBarP + 8
     setDipnotPopup({ metin, x, y: ustSinir, maxH: Math.max(120, H - ustSinir - 10), etiket })
     return
   }
-  setDipnotPopup({ metin, x, y: altK + 6, etiket })
+  setDipnotPopup({ metin, x, y: Math.max(ustSinir, altK + 6), etiket })
 }
 
 // Toplam sayılar
@@ -5756,13 +5757,14 @@ return (
     <OtoPopupTakip etkin={otomatikKaydirma && otoEtkilesim && !!(popup || dipnotPopup) && !!otoHedefRef.current}
       anahtar={popup ? `l-${popup.kelime}-${popup.x}-${popup.y}` : dipnotPopup ? `d-${dipnotPopup.x}-${dipnotPopup.y}-${dipnotPopup.alt}` : ""}
       hedefRef={otoHedefRef} alanRef={scrollRef}
-      ustSinir={() => (barKonum === "ust" && barGorunur ? barYuk : 0) + 8}
+      ustSinir={pencereUstSiniri}
       onDisari={() => { setPopup(null); setDipnotPopup(null) }}>
     {/* Dipnot popup */}
     {dipnotPopup && (
       <>
         <div onClick={() => setDipnotPopup(null)} style={{ position: "fixed", inset: 0, zIndex: 299 }} />
-        <div style={{
+        {/* Haşiyedeki kelimeden açılan lügat penceresi, haşiyenin içine dokununca kapanır (kelimeler kendi dokunuşunu durdurur) */}
+        <div onClick={() => { if (popup) setPopup(null) }} style={{
           position: "fixed", left: dipnotPopup.x,
           ...(dipnotPopup.alt != null ? { bottom: dipnotPopup.alt } : { top: dipnotPopup.y }),
           background: theme.surface, border: `1px solid ${theme.border}`,

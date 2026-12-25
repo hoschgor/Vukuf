@@ -4,6 +4,7 @@ import OneriDugmesi from "../components/OneriDugmesi"
 import { SusDagitici } from "../components/HoverSus"
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo, lazy, Suspense } from "react"
 import { useParams, useNavigate } from "react-router-dom"
+import { flushSync } from "react-dom"
 import { useApp, ozelMi } from "../AppContext"
 import { kitaplar, kategoriler } from "../data/kitaplar"
 import { okumaKaydet, trFold } from "../data/okumaKayit"
@@ -546,9 +547,12 @@ function arapParcaRender(p, anahtar) {
    Satıra sığıyorsa bölünmez, sığmazsa bütünüyle alt satıra geçer; satırdan uzunsa kendi içinde
    sağdan sola sarar. Böylece Arapçanın bir kısmı satır sonunda, kalanı alt satırın başında
    ters sırada kalmaz. Aradaki noktalama/işaret jetonları koşuyu bölmez, Latin harfli jeton böler. */
-function arapKosulari(kelimeler) {
+// notBoler: altında/açık kipte [n] işareti koşuyu böler — her Arapça kısmın kutusu kendi
+// ardından gelsin, sonraki Arapça kısım kutudan sonra başlasın (kutu RTL koşunun içinde kalmasın)
+function arapKosulari(kelimeler, notBoler = false) {
   const tur = kelimeler.map(k => {
     const t = k.replace(/⟦H\d+⟧/g, "")
+    if (notBoler && /^\[\d+\]$/.test(t)) return "l"
     return ARAP_RE.test(t) ? "a" : (/[\p{L}\p{N}]/u.test(t) ? "l" : "n")
   })
   const bas = new Map(), son = new Set()
@@ -823,12 +827,12 @@ function MetinParcasiIc({
             fontFamily: arapcaFont || undefined, fontSize: `${fontSize + arapBoyut}px`,
             color: arapRenk, userSelect: "text",
           }
-          // Altında / açık kip: satırdaki dipnot işaretlerinin metni satırın altında kutuda
+          // Altında / açık kip: satır işaretlerden bölünür, her kısmın kutusu kendi altında (ArapNotluSatir)
           const satirNolari = dipnotMod !== "baloncuk" ? [...gosterilecek.matchAll(/\[\s*(\d+)\s*\]/g)].map(m => m[1]).filter(n => dipnotMap[n]) : []
           if (satirNolari.length) return (
-            <ArapNotluSatir key={si} mod={dipnotMod} nolar={satirNolari} dipnotMap={dipnotMap} hasiyeMap={hasiyeMap} theme={theme}
-              anahtar={notAnahtari(si, "a", "d" + satirNolari.join("."))} pStil={arapPStil} pOzellik={{ "data-satir": `${sayfaNo}-${si}` }}
-              metin={gosterilecek} onDipnotTikla={onDipnotTikla} vurguModu={vurguModu} satirAraligi={satirAraligi} />
+            <ArapNotluSatir key={si} mod={dipnotMod} dipnotMap={dipnotMap} hasiyeMap={hasiyeMap} theme={theme}
+              anahtar={notAnahtari(si, "a", "d")} pStil={arapPStil} pOzellik={{ "data-satir": `${sayfaNo}-${si}` }}
+              metin={gosterilecek} onDipnotTikla={onDipnotTikla} vurguModu={vurguModu} />
           )
           return (
             <p key={si} data-satir={`${sayfaNo}-${si}`}
@@ -847,7 +851,7 @@ function MetinParcasiIc({
         }
 
         const kelimeler = gosterilecek.replace(/\[\s*(\d+)\s*\]/g, "[$1]").split(" ")
-        const kosu = arapKosulari(kelimeler)
+        const kosu = arapKosulari(kelimeler, dipnotMod !== "baloncuk")
         // ARAPÇA KISMIN AÇIKLAMASI (12 Aralık 2026): karışık satırda Arapça öbeğin hemen ardından
         // (araya yalnız noktalama girebilir) gelen [n] dipnotu o öbeğin açıklamasıdır; yalnız
         // rakama değil Arapçaya dokununca da açılsın amaçladık. Türkçe sözlerin dipnotları ve
@@ -1263,6 +1267,7 @@ const hasiyeKutuStili = (theme) => {
   const yatay = dalKenari(renk, false), dikey = dalKenari(renk, true)
   return {
     display: "block", position: "relative", margin: "0.45em 0 0.75em", padding: "0.85em 1.1em",
+    direction: "ltr", unicodeBidi: "isolate",   // Arapça (RTL) bağlamda da soldan sağa
     fontStyle: "italic", fontSize: "0.86em", lineHeight: 1.6, whiteSpace: "pre-wrap", textIndent: 0,
     color: theme.text, borderRadius: "10px", background: `${theme.accent}0d`,
     backgroundImage: `${yatay}, ${yatay}, ${dikey}, ${dikey}`,
@@ -1271,15 +1276,46 @@ const hasiyeKutuStili = (theme) => {
     backgroundSize: "40px 10px, 40px 10px, 10px 40px, 10px 40px",
   }
 }
+/* KAPATINCA İŞARETE DÖNÜŞ (25 Aralık 2026): uzun kutu sonunda kapatılınca okunan yer kutunun ardındaki
+   metne geçiyor, cümlenin bağlamı kayboluyordu. Kapatınca kutunun işareti (kutudan hemen önceki öğe:
+   haşiye tüyü, [n] ya da Arapça kısım) ekran dışında kaldıysa ekranın üst üçte birine getirilir ve
+   kısa bir parıltıyla gösterilir. */
+const kaydirmaKabi = (el) => {
+  for (let p = el && el.parentElement; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight + 1) return p
+  }
+  return null
+}
+const isaretOdakla = (isaret, renk) => {
+  if (!isaret || !isaret.isConnected) return
+  const kap = kaydirmaKabi(isaret)
+  if (kap) {
+    const r = isaret.getBoundingClientRect(), k = kap.getBoundingClientRect()
+    if (r.top < k.top + 72 || r.bottom > k.bottom - 72) {
+      kap.scrollTop += r.top - (k.top + k.height * 0.3)
+      kendiKaydirdi()
+    }
+  }
+  try {
+    isaret.animate([{ backgroundColor: `${renk}55` }, { backgroundColor: `${renk}00` }], { duration: 1100, easing: "ease-out" })
+  } catch { /* yoksay */ }
+}
 // kucult verilirse kutunun alt bitiş köşesinde küçültme düğmesi (haşiyede kuş tüyü, dipnotta yukarı ok)
 function NotKutusu({ theme, kucult, KucultIkon = Feather, children }) {
   const stil = hasiyeKutuStili(theme)
+  const ref = useRef(null)
   return (
-    <span data-hasiye-kutu="" style={kucult ? { ...stil, paddingBottom: "2.3em" } : stil}>
+    <span ref={ref} data-hasiye-kutu="" style={kucult ? { ...stil, paddingBottom: "2.3em" } : stil}>
       {children}
       {kucult && (
-        <button type="button" data-secim-disi="" aria-label="Küçült" title="Küçült"
-          onClick={(e) => { e.stopPropagation(); kucult() }}
+        <button type="button" data-secim-disi="" aria-label="Kapat" title="Kapat"
+          onClick={(e) => {
+            e.stopPropagation()
+            const isaret = ref.current && ref.current.previousElementSibling
+            kucult()
+            requestAnimationFrame(() => isaretOdakla(isaret, theme.accent))
+          }}
           style={{
             position: "absolute", right: "0.75em", bottom: "0.6em", width: "1.9em", height: "1.9em", padding: 0,
             display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", cursor: "pointer",
@@ -1292,16 +1328,16 @@ function NotKutusu({ theme, kucult, KucultIkon = Feather, children }) {
     </span>
   )
 }
-/* AÇIK KUTULAR (altında kipi): hangi notun açık olduğu sayfanın dışında tutulur. Sayfa ekrandan
-   uzaklaşıp sade çizime geçince ya da yeniden çizilince kutu kapanıp sayfanın boyu değişiyor,
-   kaydırma geri atıyordu; artık her çizimde (sade dahil) aynı kutular açık. */
-const acikNotlar = new Set()
-const useNotAcik = (anahtar) => {
-  const [acik, setAcik] = useState(() => !!anahtar && acikNotlar.has(anahtar))
+/* AÇIK KUTULAR: hangi notun açık olduğu sayfanın dışında tutulur. Sayfa ekrandan uzaklaşıp sade
+   çizime geçince ya da yeniden çizilince kutu kapanıp sayfanın boyu değişiyor, kaydırma geri
+   atıyordu; artık her çizimde (sade dahil) aynı kutular açık. Kip anahtara eklenir: "açık" kipte
+   kutular baştan açık (kapatılabilir), "altında" kipte baştan kapalı. */
+const notDurumlari = new Map()
+const useNotAcik = (anahtar, varsayilan = false) => {
+  const [acik, setAcik] = useState(() => (anahtar && notDurumlari.has(anahtar)) ? notDurumlari.get(anahtar) : varsayilan)
   const degistir = (v) => {
     setAcik(v)
-    if (!anahtar) return
-    if (v) acikNotlar.add(anahtar); else acikNotlar.delete(anahtar)
+    if (anahtar) notDurumlari.set(anahtar, v)
   }
   return [acik, degistir]
 }
@@ -1310,33 +1346,34 @@ function HasiyeMetni({ metin, lugatAktif, altAnlam, ...o }) {
   return (lugatAktif || altAnlam) ? <HasiyeLugatli metin={metin} lugatAktif={lugatAktif} altAnlam={altAnlam} {...o} /> : metin
 }
 function HasiyeNotu({ mod, metin, theme, vurguModu, onDipnotTikla, anahtar, ...o }) {
-  const [acik, setAcik] = useNotAcik(anahtar)
-  if (mod === "acik") return (
+  const kutulu = mod === "acik" || mod === "altinda"
+  const [acik, setAcik] = useNotAcik(anahtar && kutulu ? `${anahtar}|${mod}` : null, mod === "acik")
+  if (!kutulu) return <HasiyeSup metin={metin} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
+  const degistir = vurguModu ? undefined : () => setAcik(!acik)
+  return (
     <>
-      <span data-secim-disi="" aria-label="Haşiye" style={{ color: theme.accent, marginLeft: "0.08em", whiteSpace: "nowrap", userSelect: "none" }}>
-        <Feather style={{ width: "0.95em", height: "0.95em", verticalAlign: "-0.1em" }} />
-      </span>
-      <NotKutusu theme={theme}><HasiyeMetni metin={metin} anlamRenk={theme.accent} {...o} /></NotKutusu>
-    </>
-  )
-  if (mod === "altinda") return (
-    <>
-      <HasiyeSup metin={metin} theme={theme} vurguModu={vurguModu} acik={acik} onTikla={() => setAcik(!acik)} />
+      {mod === "acik"
+        // Açık kip: işaret yalnız kuş tüyü; dokununca kapatılmış kutu yeniden açılır
+        ? <span data-secim-disi="" role={degistir ? "button" : undefined} aria-label="Haşiye" aria-expanded={acik}
+            onClick={degistir ? (e) => { e.stopPropagation(); degistir() } : undefined}
+            style={{ color: theme.accent, marginLeft: "0.08em", whiteSpace: "nowrap", userSelect: "none", cursor: degistir ? "pointer" : undefined, borderRadius: "4px" }}>
+            <Feather style={{ width: "0.95em", height: "0.95em", verticalAlign: "-0.1em" }} />
+          </span>
+        : <HasiyeSup metin={metin} theme={theme} vurguModu={vurguModu} acik={acik} onTikla={() => setAcik(!acik)} />}
       {acik && <NotKutusu theme={theme} kucult={() => setAcik(false)}><HasiyeMetni metin={metin} anlamRenk={theme.accent} {...o} /></NotKutusu>}
     </>
   )
-  return <HasiyeSup metin={metin} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
 }
 function DipnotNotu({ mod, no, metin, theme, onDipnotTikla, anahtar }) {
-  const [acik, setAcik] = useNotAcik(anahtar)
-  if (mod === "acik") return <><DipnotSup no={no} metin={metin} theme={theme} /><NotKutusu theme={theme}>{metin}</NotKutusu></>
-  if (mod === "altinda") return (
+  const kutulu = mod === "acik" || mod === "altinda"
+  const [acik, setAcik] = useNotAcik(anahtar && kutulu ? `${anahtar}|${mod}` : null, mod === "acik")
+  if (!kutulu) return <DipnotSup no={no} metin={metin} onDipnotTikla={onDipnotTikla} theme={theme} />
+  return (
     <>
       <DipnotSup no={no} metin={metin} theme={theme} acik={acik} onTikla={() => setAcik(!acik)} />
       {acik && <NotKutusu theme={theme} kucult={() => setAcik(false)} KucultIkon={ChevronUp}>{metin}</NotKutusu>}
     </>
   )
-  return <DipnotSup no={no} metin={metin} onDipnotTikla={onDipnotTikla} theme={theme} />
 }
 
 /* HAŞİYE İÇİNDE LÜGAT (22 Aralık 2026): lügatli kelimeler renkli ve dokununca lügat açılır; alt anlam
@@ -1420,27 +1457,46 @@ function popupMetni(p) {
 }
 
 /* TAMAMEN ARAPÇA SATIRDA DİPNOT — altında / açık kip (25 Aralık 2026): bu satırlar kelime kelime değil
-   ayrı çiziliyor; dipnot kutusu satırın (p) hemen altına, soldan sağa düz yazı düzeninde gelir.
-   Altında kipte satıra ya da işarete dokunmak kutuyu açıp kapatır. */
-function ArapNotluSatir({ mod, nolar, dipnotMap, hasiyeMap, theme, anahtar, pStil, pOzellik, metin, onDipnotTikla, vurguModu, satirAraligi }) {
-  const [acikDurum, setAcik] = useNotAcik(anahtar)
-  const acik = mod === "acik" || acikDurum
-  const degistir = mod === "altinda" && !vurguModu ? () => setAcik(!acikDurum) : null
+   ayrı çiziliyor. Satır işaretlerden bölünür: her Arapça kısım kendi [n] işaretiyle ortalı bir satır,
+   kutusu hemen altında (soldan sağa); sonraki Arapça kısım kutudan sonra gelir. Altında kipte kısma
+   ya da işarete dokunmak o kısmın kutusunu açıp kapatır; açık kipte kutular baştan açık. */
+function ArapNotKismi({ mod, no, metin, dipnotMap, hasiyeMap, theme, anahtar, pStil, onDipnotTikla, vurguModu, son }) {
+  const [acik, setAcik] = useNotAcik(no ? `${anahtar}-${no}|${mod}` : null, mod === "acik")
+  const degistir = no && !vurguModu ? () => setAcik(!acik) : null
   return (
     <>
-      <p {...pOzellik} onClick={degistir ? (e) => { e.stopPropagation(); degistir() } : undefined}
-        data-orta-disari={degistir ? "" : undefined} style={{ ...pStil, cursor: degistir ? "pointer" : undefined }}>
+      <p onClick={degistir ? (e) => { e.stopPropagation(); degistir() } : undefined}
+        data-orta-disari={degistir ? "" : undefined}
+        style={{ ...pStil, marginBottom: son ? pStil.marginBottom : "2px", cursor: degistir ? "pointer" : undefined }}>
         {renderMarkerli(metin, dipnotMap, onDipnotTikla, theme, hasiyeMap,
-          (no, i) => <DipnotSup key={i} no={no} metin={dipnotMap[no]} theme={theme} acik={acik} onTikla={degistir || undefined} />)}
+          (n, i) => <DipnotSup key={i} no={n} metin={dipnotMap[n]} theme={theme} acik={acik} onTikla={degistir || undefined} />)}
       </p>
-      {acik && (
-        <div style={{ direction: "ltr", textAlign: "left", lineHeight: satirAraligi, marginTop: "-6px" }}>
-          {nolar.map(n => (
-            <NotKutusu key={n} theme={theme} kucult={mod === "altinda" ? () => setAcik(false) : null} KucultIkon={ChevronUp}>{dipnotMap[n]}</NotKutusu>
-          ))}
-        </div>
+      {no && acik && (
+        <NotKutusu theme={theme} kucult={() => setAcik(false)} KucultIkon={ChevronUp}>
+          <span style={{ display: "block", textAlign: "left" }}>{dipnotMap[no]}</span>
+        </NotKutusu>
       )}
     </>
+  )
+}
+function ArapNotluSatir({ metin, pOzellik, ...o }) {
+  // "metin [1] metin [2] kalan" → [{ metin: "metin [1]", no: "1" }, …, { metin: "kalan", no: null }]
+  const kisimlar = []
+  let bas = 0
+  for (const m of metin.matchAll(/\[\s*(\d+)\s*\]/g)) {
+    if (!o.dipnotMap[m[1]]) continue
+    const son = m.index + m[0].length
+    kisimlar.push({ metin: metin.slice(bas, son), no: m[1] })
+    bas = son
+  }
+  const kalan = metin.slice(bas)
+  if (kalan.trim()) kisimlar.push({ metin: kalan, no: null })
+  return (
+    <div {...pOzellik}>
+      {kisimlar.map((k, i) => (
+        <ArapNotKismi key={i} {...o} no={k.no} metin={k.metin.trim()} son={i === kisimlar.length - 1} />
+      ))}
+    </div>
   )
 }
 
@@ -1995,7 +2051,7 @@ const HAFIF_YAKIN = 8, HAFIF_ADIM = 12, HAFIF_ARA = 40
 const [hafifAraliklar, setHafifAraliklar] = useState(() => [[1, 1]])
 const hafifRef = useRef(hafifAraliklar)
 const hafifCapaRef = useRef(null)
-const hafifKendiRef = useRef(0)
+const hafifKendiRef = useRef({ t: 0, st: 0 })   // son kendi yazımımız (zaman + yazılan konum)
 const gezinmeZamanRef = useRef(0)   // son gidişin zamanı (gidişten hemen sonra doldurma beklenir)
 const hafifEkle = (a, b) => {
   const y = aralikEkle(hafifRef.current, a, b)
@@ -2618,14 +2674,42 @@ const sayfaYapisi = useMemo(() => {
   })
 }, [kitapMetni, isMobile])
 
+/* TAHMİN ORANI (25 Aralık 2026) — ölçüsü olmayan (ilk açılış ya da yazı ayarı değişmiş) eserde
+   yer tutucular gerçek boydan ~%15–25 kısa kalıyordu; üstteki sayfalar doldurulurken her parçada
+   ~1800 px düzeltme yazılıyor, açılıştan hemen sonra kaydırınca bu düzeltmeler fırlatmayla
+   çakışıp okunan yer sayfalarca atlıyordu. Açılışta hedefin üstündeki çizilmiş sayfalardan
+   gerçek/tahmin oranı bulunur, bütün tahminler onunla çarpılır ve eser için saklanır. */
+const TAHMIN_ORAN_ANAHTAR = `vukuf-tahmin-oran-${id}`
+const [tahminOrani, setTahminOrani] = useState(() => {
+  try { const o = Number(localStorage.getItem(TAHMIN_ORAN_ANAHTAR)); return o > 0.5 && o < 2.5 ? o : 1 } catch { return 1 }
+})
+const tahminOraniRef = useRef(tahminOrani)
+tahminOraniRef.current = tahminOrani
+const tahminOraniOlc = () => {
+  let gercek = 0, tahmin = 0, adet = 0
+  for (let i = 0; i < kitapMetni.length; i++) {
+    const kok = sayfaRefs.current[kitapMetni[i].sayfa]
+    const blok = kok && kok.firstElementChild && kok.querySelector(":scope > [data-sayfa-blok]:not([data-yer-tutucu])")
+    if (!blok || !blok.querySelector("[data-satir]")) continue
+    const h = blok.getBoundingClientRect().height
+    const t = tahminYukHam(i) / tahminOraniRef.current
+    if (h > 0 && t > 0) { gercek += h; tahmin += t; adet++ }
+  }
+  if (adet < 3) return
+  const o = Math.min(2.4, Math.max(0.6, gercek / tahmin))
+  if (Math.abs(o - tahminOraniRef.current) / tahminOraniRef.current < 0.03) return
+  try { localStorage.setItem(TAHMIN_ORAN_ANAHTAR, o.toFixed(3)) } catch { /* yoksay */ }
+  tahminOraniRef.current = o
+  flushSync(() => setTahminOrani(o))
+}
 const tahminYukHam = (i) => {
   const t = sayfaYapisi[i]
-  if (!t) return 400
+  if (!t) return 400 * tahminOrani
   const lh = yaziBoyutu * satirAraligi
   const arapLh = (yaziBoyutu + arapBoyutu) * 2
-  return t.latinWrap * lh + t.arapWrap * arapLh +
+  return (t.latinWrap * lh + t.arapWrap * arapLh +
     t.nPara * 10 + t.nBos * (yaziBoyutu * 0.8) +
-    t.nBaslik * ((yaziBoyutu + 84) * 1.35 + 52)
+    t.nBaslik * ((yaziBoyutu + 84) * 1.35 + 52)) * tahminOrani
 }
 
 // ════════════════════════════════════════════════════
@@ -2683,6 +2767,7 @@ const fontDegisimRef = useRef(0)   // kaydırma çıpası bu sürede devreye gir
 const capaKaydirRef = useRef(null)
 const koruyarakKaydir = (el, d) => {
   const u = hassasKaydir(el, d)
+  hafifKendiRef.current = { t: performance.now(), st: el.scrollTop }
   capaKaydirRef.current?.(u)
 }
 ustSatirYakalaRef.current = ustSatirYakala
@@ -2787,7 +2872,7 @@ useEffect(() => {
         // 1,5 px altı ölçüm gürültüsü. Elle kaydırma (parmak ya da fırlatma) sürerken HİÇ yazılmaz
         // (14 Aralık 2026): iOS fırlatmayı arayüz tarafında sürdürürken scrollTop yazımı okunan
         // değere yansımıyor; her olayda aynı fark yeniden eklenip okunan yer sayfalarca atlıyordu.
-        if (Math.abs(fark) > 0.6 && !elleKayiyor()) { hafifKendiRef.current = performance.now(); hassasKaydir(el, fark); ust = sat.getBoundingClientRect().top }
+        if (Math.abs(fark) > 0.6 && !elleKayiyor()) { hassasKaydir(el, fark); hafifKendiRef.current = { t: performance.now(), st: el.scrollTop }; ust = sat.getBoundingClientRect().top }
         const r = el.getBoundingClientRect()
         if (ust > r.top + r.height * 0.08 && ust < r.top + r.height * 0.75) {
           capa = { el: sat, anahtar: c.anahtar, top: ust, st: el.scrollTop }
@@ -3037,7 +3122,7 @@ useEffect(() => {
   if (kayitli && kayitli.sayfa > 1 || (kayitli && kayitli.oran > 0.02)) {
     const hedef = Math.min(Math.max(1, kayitli.sayfa || 1), kitapMetni.length)
     maxSayfaGuncelle(hedef)   // üstteki sayfalar hafif render → yukarı kaydırma sıçramaz
-    setTimeout(() => sayfayaGit(hedef, kayitli.oran || 0, 0, null, acilistaGoster), 160)
+    setTimeout(() => { try { tahminOraniOlc() } catch { /* yoksay */ } sayfayaGit(hedef, kayitli.oran || 0, 0, null, acilistaGoster) }, 160)
   } else {
     okumayiGoster()   // hedef yok (baştan) → hemen aç
   }
@@ -3059,14 +3144,16 @@ useEffect(() => {
     const sim = performance.now()
     // Menü ya da bir panel açıkken de bekler: arkadaki sayfa yerinde dursun (14 Aralık 2026)
     const menuAcik_ = !!document.querySelector("[data-orta-menu-acik], .okuma-panel")
-    if (menuAcik_ || elleHareketRef.current.parmak || sim - elleHareketRef.current.son < 300 || sim - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
+    if (menuAcik_ || elleHareketRef.current.parmak || sim - elleHareketRef.current.son < 500 || sim - gezinmeZamanRef.current < 700) { zaman = setTimeout(adim, 200); return }
     // Çıpa: ŞU AN ekranın üstündeki satır. Eskiden mevcutSayfa kullanılıyordu; bir gidişin hemen
     // ardından o henüz eski sayfayı gösterebiliyordu ve araya eklenen sayfalar kadar kaydırma
     // yapılıp okunan yer başka bir sayfaya atlıyordu (nadir).
     const u = ustSatirYakalaRef.current ? ustSatirYakalaRef.current() : null
     const capa = (u && el.querySelector(`[data-satir="${u.satir}"]`)) || sayfaRefs.current[mevcutSayfaRef.current]
     hafifCapaRef.current = capa ? { el: capa, ust: capa.getBoundingClientRect().top } : null
-    hafifEkle(Math.max(1, p - HAFIF_ADIM + 1), p)
+    // Denetim, çizim ve konum düzeltmesi aynı görevde: arada dokunuş girip düzeltme parmak
+    // ekrandayken yazılmasın
+    flushSync(() => hafifEkle(Math.max(1, p - HAFIF_ADIM + 1), p))
     zaman = setTimeout(adim, HAFIF_ARA)
   }
   zaman = setTimeout(adim, 500)
@@ -3083,7 +3170,13 @@ useEffect(() => {
   const el = scrollRef.current
   if (!el) return
   const h = elleHareketRef.current
-  const kaydi = () => { if (h.parmak || performance.now() - hafifKendiRef.current > 80) h.son = performance.now() }
+  // Kendi yazımımızın olayı sayılmaz; ama konum yazdığımızdan farklıysa (fırlatma sürüyor) sayılır.
+  // Eskiden yalnız süreye bakılıyordu: doldurma 40 ms'de bir yazınca fırlatmanın olayları hep
+  // "kendi yazımı" sayılıp doldurma fırlatma sürerken de çalışabiliyordu.
+  const kaydi = () => {
+    const k = hafifKendiRef.current, sim = performance.now()
+    if (h.parmak || sim - k.t > 80 || Math.abs(el.scrollTop - k.st) > 1.5) h.son = sim
+  }
   const bas = () => { h.parmak = true; h.son = performance.now() }
   const bit = () => { h.parmak = false; h.son = performance.now() }
   el.addEventListener("scroll", kaydi, { passive: true })
@@ -3104,7 +3197,7 @@ useLayoutEffect(() => {
   const el = scrollRef.current
   if (!el || !c.el.isConnected) return
   const fark = c.el.getBoundingClientRect().top - c.ust
-  if (Math.abs(fark) > 0.5) { hafifKendiRef.current = performance.now(); koruyarakKaydir(el, fark) }
+  if (Math.abs(fark) > 0.5) koruyarakKaydir(el, fark)
 }, [hafifAraliklar])
 
 /* KESİN SAYFA YÜKSEKLİĞİ (21 Aralık 2026) — eser ilk açılışta bir yerde başlayıp başka yere
@@ -3143,17 +3236,28 @@ const yukKaydet = () => {
   } catch { /* kota dolu olabilir */ }
 }
 // Ölçülenleri yer tutuculara yaz; okunan yerin üstündekiler değişiyorsa okunan satır yerinde kalır
+const yukBekleyenRef = useRef(new Set())
+const elleHareketVar = () => {
+  const h = elleHareketRef.current
+  return h.parmak || performance.now() - h.son < 400
+}
 const yukUygula = (sayfalar) => {
   const el = scrollRef.current
   if (!el) return
   const ust = el.getBoundingClientRect().top
   const isler = []
+  // Ölçüm sonucu kullanıcı kaydırmaya başladıktan sonra gelebilir: okunan yerin üstündeki değişiklik
+  // (konum düzeltmesi ister) hareket bitene dek bekletilir, alttakiler hemen yazılır
+  const hareket = elleHareketVar()
   for (const s of sayfalar) {
     const kap = sayfaRefs.current[s] && sayfaRefs.current[s].querySelector(":scope > [data-yer-tutucu]")
     const h = yukRef.current.y.get(s)
     if (!kap || !h) continue
     if (Math.abs(kap.getBoundingClientRect().height - h) < 0.05) continue
-    isler.push({ kap, h, yukarida: kap.getBoundingClientRect().bottom <= ust + 2 })
+    const yukarida = kap.getBoundingClientRect().bottom <= ust + 2
+    if (yukarida && hareket) { yukBekleyenRef.current.add(s); continue }
+    yukBekleyenRef.current.delete(s)
+    isler.push({ kap, h, yukarida })
   }
   if (!isler.length) return
   const capa = isler.some(x => x.yukarida) && ustSatirYakalaRef.current ? ustSatirYakalaRef.current() : null
@@ -3197,6 +3301,7 @@ useEffect(() => {
     const h = elleHareketRef.current, sim = performance.now()
     // Sayfa sonu dalı açılırken de beklenir (telefonda ölçüm açılmayı geciktiriyordu)
     if (h.parmak || sim - h.son < 300 || sim - gezinmeZamanRef.current < 400 || dalMesgul()) { z = setTimeout(adim, 250); return }
+    if (yukBekleyenRef.current.size) yukUygula([...yukBekleyenRef.current])
     // Okunan yerden dışa doğru ölçülmemiş ilk sayfalar
     const y = yukRef.current.y, m = Math.max(0, (kitapSiraNo.get(mevcutSayfaRef.current) || 1) - 1)
     // Okunan yerin yakını (ilk 24 sayfa) hızlı, gerisi seyrek ve tek tek: ölçüm boşta bile kareleri yormasın

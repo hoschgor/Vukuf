@@ -642,8 +642,10 @@ function MetinParcasiIc({
   sozlukAnlam = false,
   // Alt anlam açıkken anlamlı kelimeler: "lugat" (lügat davranışı) | "renk" (yalnız renk) | "renksiz"
   kelimeEtki = "lugat",
-  // Haşiye görünümü: false → işaret + pencere (eski) · true → kuş tüyü ve metin kutusu satır içinde
-  hasiyeAcik = false, lugatSurum,
+  // Haşiye / dipnot görünümü: "baloncuk" | "altinda" | "acik" (HasiyeNotu / DipnotNotu)
+  hasiyeMod = "baloncuk", dipnotMod = "baloncuk",
+  // Haşiyeler kelime altında anlama dahil mi (yalnız altında/açık kipte)
+  hasiyeAltAnlam = false, lugatSurum,
 }) {
   const [secimBaslangic, setSecimBaslangic] = useState(null)
   // VURGU ARTIK ZAMANLAYICIYLA DEĞİL, BALONCUĞUN ÖMRÜYLE YAŞIYOR.
@@ -671,6 +673,8 @@ function MetinParcasiIc({
     : null)
   const satirlar = metin.split("\n")
   const hasiyeMap = hasiyeler || {}
+  const hasiyeAnlamli = altAnlamGoster && hasiyeAltAnlam && hasiyeMod !== "baloncuk"
+  const notAnahtari = (si, ki, not) => `${sayfaNo}-${si}-${ki}-${not}-${(metin || "").slice(0, 16)}`
   const anlamHaritasi = useMemo(() => (eslemeli ? anlamHaritasiKur(metin.split("\n"), eslemeli) : null), [eslemeli, metin])
   // Anlamlı kelime: kelime üstte, ilk anlamı altında küçük ve ayrı renkte (dokunmadan okunur).
   // Boşluk sütunun DIŞINDA kalır (esnek kutuda sondaki boşluk yutulur, kelimeler bitişirdi).
@@ -814,6 +818,18 @@ function MetinParcasiIc({
         // Tamamen Arapça satır: sağdan sola + lügat rengi; işarete/satıra tıklayınca dipnot popup
         if (ARAP_RE.test(satir) && !LATIN_RE.test(satir)) {
           const dpMetin = arapBlokDipnot[si] || null
+          const arapPStil = {
+            marginBottom: "12px", lineHeight: "2", direction: "rtl", textAlign: "center",
+            fontFamily: arapcaFont || undefined, fontSize: `${fontSize + arapBoyut}px`,
+            color: arapRenk, userSelect: "text",
+          }
+          // Altında / açık kip: satırdaki dipnot işaretlerinin metni satırın altında kutuda
+          const satirNolari = dipnotMod !== "baloncuk" ? [...gosterilecek.matchAll(/\[\s*(\d+)\s*\]/g)].map(m => m[1]).filter(n => dipnotMap[n]) : []
+          if (satirNolari.length) return (
+            <ArapNotluSatir key={si} mod={dipnotMod} nolar={satirNolari} dipnotMap={dipnotMap} hasiyeMap={hasiyeMap} theme={theme}
+              anahtar={notAnahtari(si, "a", "d" + satirNolari.join("."))} pStil={arapPStil} pOzellik={{ "data-satir": `${sayfaNo}-${si}` }}
+              metin={gosterilecek} onDipnotTikla={onDipnotTikla} vurguModu={vurguModu} satirAraligi={satirAraligi} />
+          )
           return (
             <p key={si} data-satir={`${sayfaNo}-${si}`}
               onClick={dpMetin && !vurguModu ? (e) => { e.stopPropagation(); onDipnotTikla(dpMetin, e) } : undefined}
@@ -957,9 +973,12 @@ function MetinParcasiIc({
           const sade = kelimeler.map(w => w.replace(/⟦H\d+⟧/g, ""))
           const ogeler = sade.map((w, ki) => {
             const bos = ki < sade.length - 1 && !kosu.son.has(ki) ? " " : ""
-            const ek = hasiyeAcik && kelimeler[ki].includes("⟦H")
+            // İşaretler ve açık kutular tam moddaki gibi (yükseklik tutsun); dokunma işleyicisi yok
+            const dmH = w.match(/^\[(\d+)\]$/)
+            if (dmH && dipnotMap[dmH[1]]) return <span key={ki}><DipnotNotu mod={dipnotMod} no={dmH[1]} metin={dipnotMap[dmH[1]]} theme={theme} anahtar={notAnahtari(si, ki, "d" + dmH[1])} />{bos}</span>
+            const ek = kelimeler[ki].includes("⟦H")
               ? [...new Set([...kelimeler[ki].matchAll(/⟦H(\d+)⟧/g)].map(m => m[1]))].map(n => hasiyeMap[n]
-                ? <HasiyeAcik key={"h" + n} metin={hasiyeMap[n]} theme={theme} /> : null)
+                ? <HasiyeNotu key={"h" + n} mod={hasiyeMod} metin={hasiyeMap[n]} theme={theme} altAnlam={hasiyeAnlamli} etki={kelimeEtki} lugatSurum={lugatSurum} anahtar={notAnahtari(si, ki, "h" + n)} /> : null)
               : null
             if (ek) return <span key={ki}>{ARAP_RE.test(w) ? <span style={arapYazi}>{w}</span> : w}{ek}{bos}</span>
             return ARAP_RE.test(w) ? <span key={ki} style={arapYazi}>{w}{bos}</span> : w + bos
@@ -1019,17 +1038,16 @@ function MetinParcasiIc({
               const bosluk = ki < kelimeler.length - 1 && !kosu.son.has(ki) && !anlamGrupSon.has(ki) ? " " : ""
               const hasiyeEk = hasHasiye ? hasNos.map((n, hi) => (
                 !hasiyeMap[n] ? null
-                  : hasiyeAcik
-                    ? <HasiyeAcik key={"h" + hi} metin={hasiyeMap[n]} theme={theme} lugatAktif={lugatAktif} lugatRenk={lugatRenk}
-                        kavramRenk={kavramRenk} onKelimeTikla={onKelimeTikla} lugatSurum={lugatSurum} />
-                    : <HasiyeSup key={"h" + hi} metin={hasiyeMap[n]} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
+                  : <HasiyeNotu key={"h" + hi} mod={hasiyeMod} metin={hasiyeMap[n]} theme={theme} vurguModu={vurguModu} onDipnotTikla={onDipnotTikla} anahtar={notAnahtari(si, ki, "h" + n)}
+                      lugatAktif={lugatAktif} altAnlam={hasiyeAnlamli} etki={kelimeEtki} lugatRenk={lugatRenk} kavramRenk={kavramRenk}
+                      onKelimeTikla={kayitModu ? undefined : onKelimeTikla} lugatSurum={lugatSurum} />
               )) : null
-              // Dipnot işareti [n] -> hover
+              // Dipnot işareti [n]: kipine göre pencere / altında / açık
               const dm = temiz.match(/^\[(\d+)\]$/)
               if (dm && dipnotMap[dm[1]]) {
                 return (
                   <span key={ki}>
-                    <DipnotSup no={dm[1]} metin={dipnotMap[dm[1]]} onDipnotTikla={onDipnotTikla} theme={theme} />
+                    <DipnotNotu mod={dipnotMod} no={dm[1]} metin={dipnotMap[dm[1]]} onDipnotTikla={onDipnotTikla} theme={theme} anahtar={notAnahtari(si, ki, "d" + dm[1])} />
                     {hasiyeEk}{bosluk}
                   </span>
                 )
@@ -1193,39 +1211,44 @@ function secimMetni(sel) {
 }
 
 // Dipnot işareti — tıklanınca dipnot popup'ı açar
-function DipnotSup({ no, metin, onDipnotTikla, theme }) {
+// Dipnot işareti [n]. onTikla verilirse pencere yerine o çalışır (altında kipi: metni aç/kapat)
+function DipnotSup({ no, metin, onDipnotTikla, theme, onTikla, acik }) {
   return (
     <sup
       data-secim-disi=""
-      onClick={(e) => { e.stopPropagation(); onDipnotTikla(metin, e) }}
+      aria-expanded={onTikla ? !!acik : undefined}
+      onClick={onDipnotTikla || onTikla ? (e) => { e.stopPropagation(); if (onTikla) onTikla(); else onDipnotTikla(metin, e) } : undefined}
       style={{ color: theme.accent, cursor: "pointer", fontWeight: 700, padding: "0 2px", userSelect: "none" }}
     >[{no}]</sup>
   )
 }
 
-// Haşiye işareti — kelimenin üstünde küçük "H" + kuş tüyü
-function HasiyeSup({ metin, onDipnotTikla, theme, vurguModu }) {
+// Haşiye işareti — "Haşiye" (Risale başlık yazısı LivaNur) + kuş tüyü. onTikla: altında kipinde aç/kapat
+function HasiyeSup({ metin, onDipnotTikla, theme, vurguModu, onTikla, acik }) {
+  const tiklanir = !vurguModu && (onTikla || onDipnotTikla)
   return (
     <sup
       data-secim-disi=""
-      onClick={!vurguModu ? (e) => { e.stopPropagation(); onDipnotTikla(metin, e, "HAŞİYE") } : undefined}
+      aria-expanded={onTikla ? !!acik : undefined}
+      onClick={tiklanir ? (e) => { e.stopPropagation(); if (onTikla) onTikla(); else onDipnotTikla(metin, e, "HAŞİYE") } : undefined}
       title="Haşiye"
       style={{
-        color: theme.accent, cursor: !vurguModu ? "pointer" : "default",
+        color: theme.accent, cursor: tiklanir ? "pointer" : "default",
         userSelect: "none", marginLeft: "0.06em", verticalAlign: "super",
         whiteSpace: "nowrap", fontWeight: 700,
       }}
     >
-      {/* "H" Risale başlık yazısıyla (LivaNur), eskisinden biraz büyük */}
       <span style={{ fontSize: "1.15em", lineHeight: 0, fontFamily: "LivaNur, serif", fontWeight: 400 }}>Haşiye</span>
       <Feather size={11} style={{ verticalAlign: "middle", marginLeft: "1px" }} />
     </sup>
   )
 }
 
-/* HAŞİYE AÇIK GÖRÜNÜM (25 Aralık 2026): "H" yerine yalnız kuş tüyü ve hemen ardından haşiye metni,
-   dallarla çevrili bir kutuda eğik yazıyla. Dallar dört kenara tekrarlanan SVG arka plan olarak çizilir
-   (ölçüm, gözlemci, ek öğe yok → çok haşiyeli sayfada da hafif). Yazı metnin ~0,86'sı: boyutla birlikte büyür. */
+/* HAŞİYE / DİPNOT KUTUSU (25 Aralık 2026): metin dallarla çevrili bir kutuda eğik yazıyla. Dallar dört
+   kenara tekrarlanan SVG arka plan (ölçüm, gözlemci, ek öğe yok → çok notlu sayfada da hafif).
+   Yazı metnin ~0,86'sı: boyutla birlikte büyür.
+   Kipler (Okuma düzeni → Haşiye / Dipnot): "baloncuk" işaret + pencere · "altinda" işarete dokununca
+   kutu açılır, sonundaki kuş tüyü küçültür · "acik" kutu baştan açık. */
 const dalKenari = (renk, dikey) => {
   const r = encodeURIComponent(renk)
   const ic = `<path d='M0 5 Q5 2 10 5 T20 5 T30 5 T40 5' fill='none' stroke='${r}' stroke-width='0.8'/>`
@@ -1248,24 +1271,83 @@ const hasiyeKutuStili = (theme) => {
     backgroundSize: "40px 10px, 40px 10px, 10px 40px, 10px 40px",
   }
 }
-function HasiyeAcik({ metin, theme, lugatAktif, lugatRenk, kavramRenk, onKelimeTikla, lugatSurum }) {
+// kucult verilirse kutunun alt bitiş köşesinde küçültme düğmesi (haşiyede kuş tüyü, dipnotta yukarı ok)
+function NotKutusu({ theme, kucult, KucultIkon = Feather, children }) {
+  const stil = hasiyeKutuStili(theme)
   return (
+    <span data-hasiye-kutu="" style={kucult ? { ...stil, paddingBottom: "2.3em" } : stil}>
+      {children}
+      {kucult && (
+        <button type="button" data-secim-disi="" aria-label="Küçült" title="Küçült"
+          onClick={(e) => { e.stopPropagation(); kucult() }}
+          style={{
+            position: "absolute", right: "0.75em", bottom: "0.6em", width: "1.9em", height: "1.9em", padding: 0,
+            display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", cursor: "pointer",
+            border: `1px solid ${theme.accent}88`, background: theme.surface, color: theme.accent, fontStyle: "normal",
+            boxShadow: `0 1px 3px ${theme.accent}22`,
+          }}>
+          <KucultIkon style={{ width: "1.05em", height: "1.05em" }} />
+        </button>
+      )}
+    </span>
+  )
+}
+/* AÇIK KUTULAR (altında kipi): hangi notun açık olduğu sayfanın dışında tutulur. Sayfa ekrandan
+   uzaklaşıp sade çizime geçince ya da yeniden çizilince kutu kapanıp sayfanın boyu değişiyor,
+   kaydırma geri atıyordu; artık her çizimde (sade dahil) aynı kutular açık. */
+const acikNotlar = new Set()
+const useNotAcik = (anahtar) => {
+  const [acik, setAcik] = useState(() => !!anahtar && acikNotlar.has(anahtar))
+  const degistir = (v) => {
+    setAcik(v)
+    if (!anahtar) return
+    if (v) acikNotlar.add(anahtar); else acikNotlar.delete(anahtar)
+  }
+  return [acik, degistir]
+}
+// Haşiye metni: lügat açıksa ya da haşiyeler alt anlama dahilse kelimeler işlenir, değilse düz metin
+function HasiyeMetni({ metin, lugatAktif, altAnlam, ...o }) {
+  return (lugatAktif || altAnlam) ? <HasiyeLugatli metin={metin} lugatAktif={lugatAktif} altAnlam={altAnlam} {...o} /> : metin
+}
+function HasiyeNotu({ mod, metin, theme, vurguModu, onDipnotTikla, anahtar, ...o }) {
+  const [acik, setAcik] = useNotAcik(anahtar)
+  if (mod === "acik") return (
     <>
       <span data-secim-disi="" aria-label="Haşiye" style={{ color: theme.accent, marginLeft: "0.08em", whiteSpace: "nowrap", userSelect: "none" }}>
         <Feather style={{ width: "0.95em", height: "0.95em", verticalAlign: "-0.1em" }} />
       </span>
-      <span data-hasiye-kutu="" style={hasiyeKutuStili(theme)}>
-        {lugatAktif
-          ? <HasiyeLugatli metin={metin} lugatRenk={lugatRenk} kavramRenk={kavramRenk} onKelimeTikla={onKelimeTikla} lugatSurum={lugatSurum} />
-          : metin}
-      </span>
+      <NotKutusu theme={theme}><HasiyeMetni metin={metin} anlamRenk={theme.accent} {...o} /></NotKutusu>
     </>
   )
+  if (mod === "altinda") return (
+    <>
+      <HasiyeSup metin={metin} theme={theme} vurguModu={vurguModu} acik={acik} onTikla={() => setAcik(!acik)} />
+      {acik && <NotKutusu theme={theme} kucult={() => setAcik(false)}><HasiyeMetni metin={metin} anlamRenk={theme.accent} {...o} /></NotKutusu>}
+    </>
+  )
+  return <HasiyeSup metin={metin} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
+}
+function DipnotNotu({ mod, no, metin, theme, onDipnotTikla, anahtar }) {
+  const [acik, setAcik] = useNotAcik(anahtar)
+  if (mod === "acik") return <><DipnotSup no={no} metin={metin} theme={theme} /><NotKutusu theme={theme}>{metin}</NotKutusu></>
+  if (mod === "altinda") return (
+    <>
+      <DipnotSup no={no} metin={metin} theme={theme} acik={acik} onTikla={() => setAcik(!acik)} />
+      {acik && <NotKutusu theme={theme} kucult={() => setAcik(false)} KucultIkon={ChevronUp}>{metin}</NotKutusu>}
+    </>
+  )
+  return <DipnotSup no={no} metin={metin} onDipnotTikla={onDipnotTikla} theme={theme} />
 }
 
-/* HAŞİYE İÇİNDE LÜGAT (22 Aralık 2026): haşiye penceresindeki lügatli kelimeler renkli ve dokununca
-   lügat açılır. Alt anlam değil, metindeki gibi kelime içi renk: ekli kelimede yalnız kök renkli. */
-function HasiyeLugatli({ metin, lugatRenk, kavramRenk, onKelimeTikla, lugatSurum }) {
+/* HAŞİYE İÇİNDE LÜGAT (22 Aralık 2026): lügatli kelimeler renkli ve dokununca lügat açılır; alt anlam
+   değil, metindeki gibi kelime içi renk (ekli kelimede yalnız kök renkli).
+   25 Aralık 2026: altında/açık kipte haşiyeler kelime altında anlama dahil edilebiliyor (altAnlam);
+   o zaman renk/dokunma kelime etkisine göre: lügat → renkli + dokunulur, renk → yalnız renkli, renksiz → düz. */
+const HASIYE_ANLAM_YAZI = {
+  display: "block", fontSize: "0.62em", lineHeight: 1.15, marginTop: "-0.1em", maxWidth: "10em", textAlign: "center",
+  whiteSpace: "normal", fontStyle: "italic", letterSpacing: 0, userSelect: "none", pointerEvents: "none", opacity: 0.92,
+}
+function HasiyeLugatli({ metin, lugatRenk, kavramRenk, onKelimeTikla, lugatSurum, lugatAktif = true, altAnlam = false, etki = "lugat", anlamRenk }) {
   const parcalar = useMemo(() => {
     void lugatSurum                                            // lügat verisi gelince yeniden hesapla
     return String(metin || "").split(/(\s+)/).map((p) => {
@@ -1279,18 +1361,30 @@ function HasiyeLugatli({ metin, lugatRenk, kavramRenk, onKelimeTikla, lugatSurum
       return { p, bas, son, govde, anlam, kavram, kokSon: kok ? kok.son : null }
     })
   }, [metin, lugatSurum])
+  const tiklanir = lugatAktif && !!onKelimeTikla
+  const renkli = lugatAktif || etki === "renk"
   return parcalar.map((x, i) => {
     if (!x.govde) return x.p
-    const renk = kavramVarMi(x.kavram) ? (kavramRenk || lugatRenk) : lugatRenk
+    const renk = renkli ? (kavramVarMi(x.kavram) ? (kavramRenk || lugatRenk) : lugatRenk) : undefined
     const kelime = x.kokSon ? x.govde.slice(0, x.kokSon) : x.govde
-    const tikla = (e) => { e.stopPropagation(); onKelimeTikla(kelime, x.anlam, x.kavram, e) }
+    const tikla = tiklanir ? (e) => { e.stopPropagation(); onKelimeTikla(kelime, x.anlam, x.kavram, e) } : undefined
+    const kelimeEl = (
+      <span className={tiklanir ? "lugat-kelime" : undefined} onClick={tikla} style={{ cursor: tiklanir ? "pointer" : undefined }}>
+        {x.kokSon
+          ? <><span style={{ color: renk }}>{x.govde.slice(0, x.kokSon)}</span>{x.govde.slice(x.kokSon)}</>
+          : <span style={{ color: renk }}>{x.govde}</span>}
+      </span>
+    )
+    const ilk = altAnlam && x.anlam ? ilkAnlam(x.anlam) : null
     return (
       <span key={i}>{x.bas}
-        <span className="lugat-kelime" onClick={tikla} style={{ cursor: "pointer" }}>
-          {x.kokSon
-            ? <><span style={{ color: renk }}>{x.govde.slice(0, x.kokSon)}</span>{x.govde.slice(x.kokSon)}</>
-            : <span style={{ color: renk }}>{x.govde}</span>}
-        </span>{x.son}
+        {ilk
+          ? <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "baseline" }}>
+              {kelimeEl}
+              <span aria-hidden="true" data-secim-disi="" style={{ ...HASIYE_ANLAM_YAZI, color: anlamRenk }}>{ilk}</span>
+            </span>
+          : kelimeEl}
+        {x.son}
       </span>
     )
   })
@@ -1325,11 +1419,37 @@ function popupMetni(p) {
   return t
 }
 
-function renderMarkerli(text, dipnotMap, onDipnotTikla, theme, hasiyeMap = {}) {
+/* TAMAMEN ARAPÇA SATIRDA DİPNOT — altında / açık kip (25 Aralık 2026): bu satırlar kelime kelime değil
+   ayrı çiziliyor; dipnot kutusu satırın (p) hemen altına, soldan sağa düz yazı düzeninde gelir.
+   Altında kipte satıra ya da işarete dokunmak kutuyu açıp kapatır. */
+function ArapNotluSatir({ mod, nolar, dipnotMap, hasiyeMap, theme, anahtar, pStil, pOzellik, metin, onDipnotTikla, vurguModu, satirAraligi }) {
+  const [acikDurum, setAcik] = useNotAcik(anahtar)
+  const acik = mod === "acik" || acikDurum
+  const degistir = mod === "altinda" && !vurguModu ? () => setAcik(!acikDurum) : null
+  return (
+    <>
+      <p {...pOzellik} onClick={degistir ? (e) => { e.stopPropagation(); degistir() } : undefined}
+        data-orta-disari={degistir ? "" : undefined} style={{ ...pStil, cursor: degistir ? "pointer" : undefined }}>
+        {renderMarkerli(metin, dipnotMap, onDipnotTikla, theme, hasiyeMap,
+          (no, i) => <DipnotSup key={i} no={no} metin={dipnotMap[no]} theme={theme} acik={acik} onTikla={degistir || undefined} />)}
+      </p>
+      {acik && (
+        <div style={{ direction: "ltr", textAlign: "left", lineHeight: satirAraligi, marginTop: "-6px" }}>
+          {nolar.map(n => (
+            <NotKutusu key={n} theme={theme} kucult={mod === "altinda" ? () => setAcik(false) : null} KucultIkon={ChevronUp}>{dipnotMap[n]}</NotKutusu>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+function renderMarkerli(text, dipnotMap, onDipnotTikla, theme, hasiyeMap = {}, dipnotIsaret = null) {
   const parcalar = text.split(/(\[\s*\d+\s*\]|⟦H\d+⟧)/g)
   return parcalar.map((p, i) => {
     const m = p.match(/^\[\s*(\d+)\s*\]$/)
     if (m && dipnotMap[m[1]]) {
+      if (dipnotIsaret) return dipnotIsaret(m[1], i)
       return <DipnotSup key={i} no={m[1]} metin={dipnotMap[m[1]]} onDipnotTikla={onDipnotTikla} theme={theme} />
     }
     const h = p.match(/^⟦H(\d+)⟧$/)
@@ -1978,10 +2098,18 @@ usePanelKilidi()
    sayfaya git, arama, kayıtlar onu zaten ayarlıyor. Taşan sayfa önce biraz küçültülür
    (en çok %80'e), yine sığmazsa sayfanın içi kaydırılır. */
 const [kitapModu, setKitapModu] = useKitapModu(KITAP_MODU_ESER)
-// HAŞİYE GÖRÜNÜMÜ (25 Aralık 2026): "gizli" (işaret, dokununca pencere) | "acik" (metin satır içinde kutuda)
-const [hasiyeGorunum, setHasiyeGorunum] = useState(() => { try { return localStorage.getItem("vukuf-hasiye-gorunum") === "acik" ? "acik" : "gizli" } catch { return "gizli" } })
+// HAŞİYE / DİPNOT GÖRÜNÜMÜ (25 Aralık 2026): "baloncuk" (işaret, dokununca pencere) | "altinda" (işarete
+// dokununca altında kutu) | "acik" (kutu baştan açık). Eski "gizli" → baloncuk.
+const NOT_KIPLERI = ["altinda", "baloncuk", "acik"]
+const notKipiOku = (k) => { try { const v = localStorage.getItem(k); return NOT_KIPLERI.includes(v) ? v : "baloncuk" } catch { return "baloncuk" } }
+const [hasiyeGorunum, setHasiyeGorunum] = useState(() => notKipiOku("vukuf-hasiye-gorunum"))
+const [dipnotGorunum, setDipnotGorunum] = useState(() => notKipiOku("vukuf-dipnot-gorunum"))
+const [hasiyeAltAnlam, setHasiyeAltAnlam] = useState(() => { try { return localStorage.getItem("vukuf-hasiye-alt-anlam") === "1" } catch { return false } })
 useEffect(() => { try { localStorage.setItem("vukuf-hasiye-gorunum", hasiyeGorunum) } catch { /* yoksay */ } }, [hasiyeGorunum])
-const hasiyeAcik = hasiyeGorunum === "acik"
+useEffect(() => { try { localStorage.setItem("vukuf-dipnot-gorunum", dipnotGorunum) } catch { /* yoksay */ } }, [dipnotGorunum])
+useEffect(() => { try { localStorage.setItem("vukuf-hasiye-alt-anlam", hasiyeAltAnlam ? "1" : "0") } catch { /* yoksay */ } }, [hasiyeAltAnlam])
+const hasiyeAltta = hasiyeGorunum !== "baloncuk"
+const notImzasi = `${hasiyeGorunum[0]}${dipnotGorunum[0]}${hasiyeAltta && hasiyeAltAnlam ? "a" : "-"}`
 const guvenliUst = useGuvenliUst()
 /* PENCERELERİN ÜST SINIRI (22 Aralık 2026): bar üstteyse barın altı; değilse durum çubuğunun ve iOS'un
    üstteki soluklaştırma perdesinin altı (perde çentik payının ~40 px altına kadar sürüyor, ölçüldü). */
@@ -2432,7 +2560,7 @@ const sayfaIcerik = (sayfa, mod) => (
     eslemeli={sayfaEslemeli(sayfa)}
     altAnlamGoster={altAnlamAcik}
     kelimeEtki={sayfaEtki}
-    hasiyeAcik={hasiyeAcik}
+    hasiyeMod={hasiyeGorunum} dipnotMod={dipnotGorunum} hasiyeAltAnlam={hasiyeAltAnlam}
     sozlukAnlam={!anlamVar}
     kayitModu={kayitKonumModu}
     onKelimeTikla={sabit.kelimeTikla}
@@ -3003,7 +3131,7 @@ const yukImzasi = () => {
   const en = Math.round((k.getBoundingClientRect().width - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)) * 100) / 100
   if (en < 50) return ""
   return [en, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont,
-    altAnlamAcik && (anlamVar ? anlamVeri : (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-", hasiyeAcik ? "h" : "-"].join("|")
+    altAnlamAcik && (anlamVar ? anlamVeri : (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-", notImzasi].join("|")
 }
 const yukKaydet = () => {
   const d = yukRef.current
@@ -3108,7 +3236,7 @@ useEffect(() => {
   try { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { if (!iptal) fontsZ = setTimeout(adim, 300) }) } catch { z = setTimeout(adim, 600) }
   return () => { iptal = true; clearTimeout(z); clearTimeout(fontsZ); clearTimeout(kayitZ); yukKaydet() }
   // Yazı ayarları değişince imza değişir; adım bunu kendisi algılar ama döngü yeniden kurulsun
-}, [yukleniyor, kitapModu, kitapMetni, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont, altAnlamAcik, anlamVeri, lugatEtkin, hasiyeAcik, tamGenislik, kenarBosluk])   // eslint-disable-line react-hooks/exhaustive-deps
+}, [yukleniyor, kitapModu, kitapMetni, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont, altAnlamAcik, anlamVeri, lugatEtkin, notImzasi, tamGenislik, kenarBosluk])   // eslint-disable-line react-hooks/exhaustive-deps
 
 // Güvenlik: içerik en geç bu süre içinde görünür olsun
 useEffect(() => {
@@ -4732,26 +4860,41 @@ const AyarlarPanel = ayarlarAcik && (
                 : sayfaEtki === "renk" ? "Anlamlı kelimeler renkli; dokunma lügat açmaz."
                   : "Kelimeler renklendirilmez; yalnız alttaki anlam görünür (en hafif)."}
             </span>
+            {/* Haşiyeler alt anlama dahil mi — yalnız haşiye altında/açık kipteyken */}
+            <div style={{ marginTop: "12px", opacity: hasiyeAltta ? 1 : 0.45, pointerEvents: hasiyeAltta ? "auto" : "none" }} aria-disabled={!hasiyeAltta}>
+              <ElmasCizgi theme={theme} etiket="HAŞİYELER" secenekler={[{ id: "dahil", ad: "Dahil" }, { id: "haric", ad: "Hariç" }]}
+                secili={hasiyeAltAnlam ? "dahil" : "haric"} onSec={v => setHasiyeAltAnlam(v === "dahil")} yazi={12} />
+              <span style={{ display: "block", fontSize: "10.5px", color: theme.textSecondary, lineHeight: 1.35, marginTop: "4px" }}>
+                {!hasiyeAltta ? "Haşiye Altında ya da Açık gösterilirken seçilebilir."
+                  : hasiyeAltAnlam ? "Haşiye kutusundaki kelimelerin de altında anlamı yazar." : "Haşiye kutusunda kelime altında anlam yazmaz."}
+              </span>
+            </div>
           </div>
         )}
 
-        {/* HAŞİYE — gizli: işaret, dokununca pencere · açık: metin kuş tüyünün ardından dallı kutuda */}
-        <div style={{ padding: "9px 10px", borderRadius: "9px", border: `1px solid ${theme.border}`, color: theme.text }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
-            <Feather size={16} color={theme.accent} style={{ flexShrink: 0 }} />
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Haşiye</span>
-              <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
-                {hasiyeAcik ? "Haşiye metni kuş tüyünün hemen ardından, dallı bir kutuda eğik yazıyla görünür."
-                  : "Haşiye işaretle gösterilir; dokununca pencerede açılır."}
+        {/* HAŞİYE ve DİPNOT — baloncuk: işaret + pencere · altında: işarete dokununca dallı kutu · açık: kutu baştan açık */}
+        {[
+          { ad: "Haşiye", Ikon: Feather, deger: hasiyeGorunum, sec: setHasiyeGorunum },
+          { ad: "Dipnot", Ikon: Asterisk, deger: dipnotGorunum, sec: setDipnotGorunum },
+        ].map(({ ad, Ikon, deger, sec }) => (
+          <div key={ad} style={{ padding: "9px 10px", borderRadius: "9px", border: `1px solid ${theme.border}`, color: theme.text }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+              <Ikon size={16} color={theme.accent} style={{ flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>{ad}</span>
+                <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
+                  {deger === "altinda" ? `${ad} işaretine dokununca metin hemen altında, dallı bir kutuda açılır; kutunun sonundaki kuş tüyü küçültür.`
+                    : deger === "acik" ? `${ad} metni baştan açık; işaretin hemen ardından dallı bir kutuda görünür.`
+                      : `${ad} işaretle gösterilir; dokununca pencerede açılır.`}
+                </span>
               </span>
-            </span>
+            </div>
+            <div style={{ margin: "8px 4px 0 25px" }}>
+              <ElmasCizgi theme={theme} secenekler={[{ id: "altinda", ad: "Altında" }, { id: "baloncuk", ad: "Baloncuk" }, { id: "acik", ad: "Açık" }]}
+                secili={deger} onSec={sec} yazi={12} />
+            </div>
           </div>
-          <div style={{ margin: "8px 4px 0 25px" }}>
-            <ElmasCizgi theme={theme} secenekler={[{ id: "gizli", ad: "Gizli" }, { id: "acik", ad: "Açık" }]}
-              secili={hasiyeGorunum} onSec={setHasiyeGorunum} yazi={12} />
-          </div>
-        </div>
+        ))}
 
         {/* Otomatik kaydırma hızı — yalnız otomatik kaydırma açıkken */}
         {otomatikKaydirma && (
@@ -6145,7 +6288,7 @@ return (
                       eslemeli={sayfaEslemeli(sayfa)}
                       altAnlamGoster={altAnlamAcik}
                       kelimeEtki={sayfaEtki}
-                      hasiyeAcik={hasiyeAcik}
+                      hasiyeMod={hasiyeGorunum} dipnotMod={dipnotGorunum} hasiyeAltAnlam={hasiyeAltAnlam}
                       sozlukAnlam={!anlamVar}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={sabit.kelimeTikla}

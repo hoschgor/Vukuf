@@ -604,6 +604,7 @@ function onerilenYaz() {
   ls.setItem("vukuf-kitap-modu-eser", "0")
   ls.setItem("vukuf-risale-alt-anlam", "1")
   ls.setItem("vukuf-kelime-etki", "renk"); ls.setItem("vukuf-kelime-etki-renk", "renk")   // anlamlı kelimeler renkli, lügat dokunuşu kapalı
+  ls.setItem("vukuf-hasiye-gorunum", "altinda"); ls.setItem("vukuf-dipnot-gorunum", "altinda")   // işarete dokununca altında açılır
   ls.setItem("vukuf-bar-gorunur", JSON.stringify({ lugatAra: false, vurgu: false, gorsel: false, paylas: false, sade: false }))
   // Menü düzeni ve alttaki bilgi şeridi (kaydırma yönüne göre), opaklık
   ls.setItem("vukuf-bar-orta", "1")
@@ -622,7 +623,7 @@ export function okumaModuYaz(okuma) {
   const v = okuma === "sade" ? "true" : "false"
   try {
     localStorage.removeItem(OKUMA_MODU_ANAHTAR)
-    ;[...KURAN_DUGME_ANAHTARLARI, ...KURAN_BILGI_ANAHTARLARI, "vukuf-bar-gorunur"].forEach(k => localStorage.removeItem(k))
+    ;[...KURAN_DUGME_ANAHTARLARI, ...KURAN_BILGI_ANAHTARLARI, "vukuf-bar-gorunur", "vukuf-hasiye-gorunum", "vukuf-dipnot-gorunum"].forEach(k => localStorage.removeItem(k))
     localStorage.setItem("vukuf-sade-mode", v); localStorage.setItem("vukuf-sade-mod", v)
     localStorage.removeItem("vukuf-bar-sade"); localStorage.removeItem("vukuf-kuran-sade-gizli")
     // MEAL (11 Kasım 2026 — tam modda kelime meali açık, sade modda kelime ve âyet meali kapalı başlar). Kur'ân ekranı açılışta okur.

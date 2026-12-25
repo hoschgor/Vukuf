@@ -642,6 +642,8 @@ function MetinParcasiIc({
   sozlukAnlam = false,
   // Alt anlam açıkken anlamlı kelimeler: "lugat" (lügat davranışı) | "renk" (yalnız renk) | "renksiz"
   kelimeEtki = "lugat",
+  // Haşiye görünümü: false → işaret + pencere (eski) · true → kuş tüyü ve metin kutusu satır içinde
+  hasiyeAcik = false, lugatSurum,
 }) {
   const [secimBaslangic, setSecimBaslangic] = useState(null)
   // VURGU ARTIK ZAMANLAYICIYLA DEĞİL, BALONCUĞUN ÖMRÜYLE YAŞIYOR.
@@ -955,6 +957,11 @@ function MetinParcasiIc({
           const sade = kelimeler.map(w => w.replace(/⟦H\d+⟧/g, ""))
           const ogeler = sade.map((w, ki) => {
             const bos = ki < sade.length - 1 && !kosu.son.has(ki) ? " " : ""
+            const ek = hasiyeAcik && kelimeler[ki].includes("⟦H")
+              ? [...new Set([...kelimeler[ki].matchAll(/⟦H(\d+)⟧/g)].map(m => m[1]))].map(n => hasiyeMap[n]
+                ? <HasiyeAcik key={"h" + n} metin={hasiyeMap[n]} theme={theme} /> : null)
+              : null
+            if (ek) return <span key={ki}>{ARAP_RE.test(w) ? <span style={arapYazi}>{w}</span> : w}{ek}{bos}</span>
             return ARAP_RE.test(w) ? <span key={ki} style={arapYazi}>{w}{bos}</span> : w + bos
           })
           return <p key={si} data-satir={`${sayfaNo}-${si}`} style={pStil}>{kosuSar(ogeler)}</p>
@@ -1011,9 +1018,11 @@ function MetinParcasiIc({
               const hasHasiye = hasNos.length > 0
               const bosluk = ki < kelimeler.length - 1 && !kosu.son.has(ki) && !anlamGrupSon.has(ki) ? " " : ""
               const hasiyeEk = hasHasiye ? hasNos.map((n, hi) => (
-                hasiyeMap[n]
-                  ? <HasiyeSup key={"h" + hi} metin={hasiyeMap[n]} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
-                  : null
+                !hasiyeMap[n] ? null
+                  : hasiyeAcik
+                    ? <HasiyeAcik key={"h" + hi} metin={hasiyeMap[n]} theme={theme} lugatAktif={lugatAktif} lugatRenk={lugatRenk}
+                        kavramRenk={kavramRenk} onKelimeTikla={onKelimeTikla} lugatSurum={lugatSurum} />
+                    : <HasiyeSup key={"h" + hi} metin={hasiyeMap[n]} onDipnotTikla={onDipnotTikla} theme={theme} vurguModu={vurguModu} />
               )) : null
               // Dipnot işareti [n] -> hover
               const dm = temiz.match(/^\[(\d+)\]$/)
@@ -1207,9 +1216,50 @@ function HasiyeSup({ metin, onDipnotTikla, theme, vurguModu }) {
         whiteSpace: "nowrap", fontWeight: 700,
       }}
     >
-      <span style={{ fontSize: "0.62em" }}>H</span>
-      <Feather size={10} style={{ verticalAlign: "middle", marginLeft: "0.5px" }} />
+      {/* "H" Risale başlık yazısıyla (LivaNur), eskisinden biraz büyük */}
+      <span style={{ fontSize: "1.15em", lineHeight: 0, fontFamily: "LivaNur, serif", fontWeight: 400 }}>Haşiye</span>
+      <Feather size={11} style={{ verticalAlign: "middle", marginLeft: "1px" }} />
     </sup>
+  )
+}
+
+/* HAŞİYE AÇIK GÖRÜNÜM (25 Aralık 2026): "H" yerine yalnız kuş tüyü ve hemen ardından haşiye metni,
+   dallarla çevrili bir kutuda eğik yazıyla. Dallar dört kenara tekrarlanan SVG arka plan olarak çizilir
+   (ölçüm, gözlemci, ek öğe yok → çok haşiyeli sayfada da hafif). Yazı metnin ~0,86'sı: boyutla birlikte büyür. */
+const dalKenari = (renk, dikey) => {
+  const r = encodeURIComponent(renk)
+  const ic = `<path d='M0 5 Q5 2 10 5 T20 5 T30 5 T40 5' fill='none' stroke='${r}' stroke-width='0.8'/>`
+    + `<path d='M9 4.4 q2.2 -3 4.6 -2.4 q-1.6 2.6 -4.6 2.4z M29 5.6 q2.2 3 4.6 2.4 q-1.6 -2.6 -4.6 -2.4z' fill='${r}' fill-opacity='0.75'/>`
+  const svg = dikey
+    ? `<svg xmlns='http://www.w3.org/2000/svg' width='10' height='40'><g transform='rotate(90 5 5)'>${ic}</g></svg>`
+    : `<svg xmlns='http://www.w3.org/2000/svg' width='40' height='10'>${ic}</svg>`
+  return `url("data:image/svg+xml,${svg.replace(/"/g, "'")}")`
+}
+const hasiyeKutuStili = (theme) => {
+  const renk = `${theme.accent}b0`
+  const yatay = dalKenari(renk, false), dikey = dalKenari(renk, true)
+  return {
+    display: "block", position: "relative", margin: "0.45em 0 0.75em", padding: "0.85em 1.1em",
+    fontStyle: "italic", fontSize: "0.86em", lineHeight: 1.6, whiteSpace: "pre-wrap", textIndent: 0,
+    color: theme.text, borderRadius: "10px", background: `${theme.accent}0d`,
+    backgroundImage: `${yatay}, ${yatay}, ${dikey}, ${dikey}`,
+    backgroundRepeat: "repeat-x, repeat-x, repeat-y, repeat-y",
+    backgroundPosition: "left top, left bottom, left top, right top",
+    backgroundSize: "40px 10px, 40px 10px, 10px 40px, 10px 40px",
+  }
+}
+function HasiyeAcik({ metin, theme, lugatAktif, lugatRenk, kavramRenk, onKelimeTikla, lugatSurum }) {
+  return (
+    <>
+      <span data-secim-disi="" aria-label="Haşiye" style={{ color: theme.accent, marginLeft: "0.08em", whiteSpace: "nowrap", userSelect: "none" }}>
+        <Feather style={{ width: "0.95em", height: "0.95em", verticalAlign: "-0.1em" }} />
+      </span>
+      <span data-hasiye-kutu="" style={hasiyeKutuStili(theme)}>
+        {lugatAktif
+          ? <HasiyeLugatli metin={metin} lugatRenk={lugatRenk} kavramRenk={kavramRenk} onKelimeTikla={onKelimeTikla} lugatSurum={lugatSurum} />
+          : metin}
+      </span>
+    </>
   )
 }
 
@@ -1928,6 +1978,10 @@ usePanelKilidi()
    sayfaya git, arama, kayıtlar onu zaten ayarlıyor. Taşan sayfa önce biraz küçültülür
    (en çok %80'e), yine sığmazsa sayfanın içi kaydırılır. */
 const [kitapModu, setKitapModu] = useKitapModu(KITAP_MODU_ESER)
+// HAŞİYE GÖRÜNÜMÜ (25 Aralık 2026): "gizli" (işaret, dokununca pencere) | "acik" (metin satır içinde kutuda)
+const [hasiyeGorunum, setHasiyeGorunum] = useState(() => { try { return localStorage.getItem("vukuf-hasiye-gorunum") === "acik" ? "acik" : "gizli" } catch { return "gizli" } })
+useEffect(() => { try { localStorage.setItem("vukuf-hasiye-gorunum", hasiyeGorunum) } catch { /* yoksay */ } }, [hasiyeGorunum])
+const hasiyeAcik = hasiyeGorunum === "acik"
 const guvenliUst = useGuvenliUst()
 /* PENCERELERİN ÜST SINIRI (22 Aralık 2026): bar üstteyse barın altı; değilse durum çubuğunun ve iOS'un
    üstteki soluklaştırma perdesinin altı (perde çentik payının ~40 px altına kadar sürüyor, ölçüldü). */
@@ -2378,6 +2432,7 @@ const sayfaIcerik = (sayfa, mod) => (
     eslemeli={sayfaEslemeli(sayfa)}
     altAnlamGoster={altAnlamAcik}
     kelimeEtki={sayfaEtki}
+    hasiyeAcik={hasiyeAcik}
     sozlukAnlam={!anlamVar}
     kayitModu={kayitKonumModu}
     onKelimeTikla={sabit.kelimeTikla}
@@ -2948,7 +3003,7 @@ const yukImzasi = () => {
   const en = Math.round((k.getBoundingClientRect().width - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)) * 100) / 100
   if (en < 50) return ""
   return [en, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont,
-    altAnlamAcik && (anlamVar ? anlamVeri : (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-"].join("|")
+    altAnlamAcik && (anlamVar ? anlamVeri : (genelLugat ? genelHazir : lugatHazir)) ? "a" : "-", lugatEtkin ? "l" : "-", hasiyeAcik ? "h" : "-"].join("|")
 }
 const yukKaydet = () => {
   const d = yukRef.current
@@ -3053,7 +3108,7 @@ useEffect(() => {
   try { (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { if (!iptal) fontsZ = setTimeout(adim, 300) }) } catch { z = setTimeout(adim, 600) }
   return () => { iptal = true; clearTimeout(z); clearTimeout(fontsZ); clearTimeout(kayitZ); yukKaydet() }
   // Yazı ayarları değişince imza değişir; adım bunu kendisi algılar ama döngü yeniden kurulsun
-}, [yukleniyor, kitapModu, kitapMetni, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont, altAnlamAcik, anlamVeri, lugatEtkin, tamGenislik, kenarBosluk])   // eslint-disable-line react-hooks/exhaustive-deps
+}, [yukleniyor, kitapModu, kitapMetni, yaziBoyutu, satirAraligi, harfAraligi, kelimeAraligi, hizalama, metinFont, arapcaFont, arapBoyutu, baslikBoyutu, baslikFont, altAnlamAcik, anlamVeri, lugatEtkin, hasiyeAcik, tamGenislik, kenarBosluk])   // eslint-disable-line react-hooks/exhaustive-deps
 
 // Güvenlik: içerik en geç bu süre içinde görünür olsun
 useEffect(() => {
@@ -4680,6 +4735,24 @@ const AyarlarPanel = ayarlarAcik && (
           </div>
         )}
 
+        {/* HAŞİYE — gizli: işaret, dokununca pencere · açık: metin kuş tüyünün ardından dallı kutuda */}
+        <div style={{ padding: "9px 10px", borderRadius: "9px", border: `1px solid ${theme.border}`, color: theme.text }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+            <Feather size={16} color={theme.accent} style={{ flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: "13px", fontWeight: 600 }}>Haşiye</span>
+              <span style={{ display: "block", fontSize: "11px", color: theme.textSecondary, lineHeight: 1.35 }}>
+                {hasiyeAcik ? "Haşiye metni kuş tüyünün hemen ardından, dallı bir kutuda eğik yazıyla görünür."
+                  : "Haşiye işaretle gösterilir; dokununca pencerede açılır."}
+              </span>
+            </span>
+          </div>
+          <div style={{ margin: "8px 4px 0 25px" }}>
+            <ElmasCizgi theme={theme} secenekler={[{ id: "gizli", ad: "Gizli" }, { id: "acik", ad: "Açık" }]}
+              secili={hasiyeGorunum} onSec={setHasiyeGorunum} yazi={12} />
+          </div>
+        </div>
+
         {/* Otomatik kaydırma hızı — yalnız otomatik kaydırma açıkken */}
         {otomatikKaydirma && (
           // Değer hemen görünür, kısa duraksamadan sonra uygulanır (Kaydirici)
@@ -6072,6 +6145,7 @@ return (
                       eslemeli={sayfaEslemeli(sayfa)}
                       altAnlamGoster={altAnlamAcik}
                       kelimeEtki={sayfaEtki}
+                      hasiyeAcik={hasiyeAcik}
                       sozlukAnlam={!anlamVar}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={sabit.kelimeTikla}

@@ -11,7 +11,7 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import IosSwitch from "./IosSwitch"
 import AltSayfa from "./AltSayfa"
 import Katlanir from "./Katlanir"
-import { HizbYildizi, KalemCizgisi } from "./HoverSus"
+import { HizbYildizi } from "./HoverSus"
 // Yardım ve Veriler yalnız açılınca gerekiyor: uygulama açılışındaki ana paketten çıkarıldı
 const YardimPaneli = lazy(() => import("./YardimPaneli"))
 const BaglantiAc = lazy(() => import("./BaglantiAc"))
@@ -25,10 +25,15 @@ import { ypDegisken } from "./yatayDuzen"
 import { themes } from "../styles/themes"
 import { useGecmisAyari, gecmisOku, useGecmisBayragi, OKUNAN_SAYFA_AYAR, GECEN_SURE_AYAR } from "../data/gecmis"
 import { useKitaplikModu, modYaz, secimYaz, hapYaz, modOzeti, ModKartlari, EserSecici, OkumaModuSecici, okumaModuOku, okumaModuYaz } from "./KitaplikModu"
-import DalCentik from "./DalCentik"
 import GezinmeDugmeAyari from "./GezinmeDugmeAyari"
 import { useDonusAyari } from "../data/donusNoktalari"
 import { useHapGorunum } from "../data/hapGorunum"
+// Ana menü: yan menü ya da alt/sol dallı çubuk, sayfa geçişleri (28 Aralık 2026)
+import { useSahne } from "./SayfaSahnesi"
+import YanMenu from "./YanMenu"
+import SayfaCubugu from "./SayfaCubugu"
+import SayfaMenusuAyari, { sayfaMenusuOzeti } from "./SayfaMenusuAyari"
+import { useSayfaMenusu, sayfaMenusuYaz } from "../data/sayfaMenusu"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AYARLARIN TEK KAPIDA TOPLANMASI (24 Eylül 2026)
@@ -116,7 +121,11 @@ export default function Navbar() {
   // yüksekliği (42 px) bozulmasın diye en çok %130
   const dO = Math.min(1.3, useHapOlcegi())
   const hapAyar = useOlcekAyari("hap"), barAyar = useOlcekAyari("bar"), sayfaNoAyar = useOlcekAyari("sayfaNo")
-  const [menuAcik, setMenuAcik] = useState(false)
+  // Yan menünün açıklığı sayfa sahnesinde (kart hâline gelen sayfa ile birlikte)
+  const sahne = useSahne()
+  const menuAcik = !!sahne?.acik
+  const setMenuAcik = (v) => { if (!sahne) return; if (v) sahne.ac(); else sahne.kapat() }
+  const sayfaMenusu = useSayfaMenusu()
   const [ayarlarAcik, setAyarlarAcik] = useState(false)
   // YARDIM (8 Ekim 2026) — ayarların yanındaki (?) düğmesi; kullanım rehberi (YardimPaneli.jsx)
   const [yardimAcik, setYardimAcik] = useState(false)
@@ -385,20 +394,22 @@ export default function Navbar() {
         // Bu yüzden yükseklik doğrudan "42px + çentik" yazılıyor: toplam yükseklik
         // doğru, içerik alanı yine 42px.
         minHeight: `calc(42px + env(safe-area-inset-top) + ${UST_CENTIK_EK}px)`,
+        // Sol çubukta sayfa içeriği sağa alınıyor (SayfaSahnesi); üst bar yine tam genişlikte
+        ...(sayfaMenusu.konum === "sol" ? { marginLeft: "-88px", paddingLeft: "108px" } : null),
         position: "sticky",
         top: 0,
         zIndex: 100,
       }}>
         {/* Hamburger — sol grup, sağ grupla aynı esneklikte: logo tam ortada kalsın */}
         <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-        <button
+        {sayfaMenusu.konum === "yan" && <button
           onClick={() => { setMenuAcik(!menuAcik); setAyarlarAcik(false); setYardimAcik(false) }}
           aria-label={menuAcik ? "Menüyü kapat" : "Menü"}
           style={{ color: theme.textSecondary, padding: `${Math.round(6 * dO)}px`, borderRadius: "8px", display: "flex", alignItems: "center" }}
         >
           {menuAcik ? <X size={Math.round(20 * dO)} /> : <Menu size={Math.round(20 * dO)} />}
           <HizbYildizi renk={theme.accent} pay={0} />
-        </button>
+        </button>}
         </div>
 
         {/* Logo */}
@@ -661,9 +672,11 @@ export default function Navbar() {
           {/* ── ANA MENÜ (21 Aralık 2026) — kullanılmayan sayfalar menüden kaldırılabilir ── */}
           <Katlanir
             theme={theme} ikon={Menu} baslik="Ana menü"
-            ozet={menuGizli.size ? `${menuGizli.size} sayfa gizli` : "bütün sayfalar"}
+            ozet={`${sayfaMenusuOzeti(sayfaMenusu)} · ${menuGizli.size ? `${menuGizli.size} sayfa gizli` : "bütün sayfalar"}`}
             {...kapak("anaMenu")}
           >
+            <SayfaMenusuAyari theme={theme} />
+            <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "2px 0 10px" }} />
             <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.5, margin: "0 4px 6px" }}>
               Kullanılmayan sayfalar ana menüden kaldırılabilir. Kaldırılan sayfa silinmez; buradan yeniden açılabilir.
             </div>
@@ -905,106 +918,15 @@ export default function Navbar() {
         </>
       )}
 
-      {/* ═══ HAMBURGER MENÜ (değişmedi) ═══════════════════════════════════ */}
-      {menuAcik && (
-        <>
-          <div
-            onClick={() => setMenuAcik(false)}
-            style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.3)", zIndex: 150 }}
-          />
-          <div style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            bottom: 0,
-            width: "240px",
-            background: theme.surface,
-            borderRight: `1px solid ${theme.border}`,
-            zIndex: 200,
-            padding: "0px 0",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between", // İçeriği üst ve alt olarak ayırır
-            // Yatay telefonda (ekran ~430 px) menü öğeleri sığmayıp alttan
-            // kesiliyordu → kendi içinde kaydırılsın.
-            overflowY: "auto",
-            overscrollBehavior: "contain",
-          }}>
-            {/* Üst kısım - Logo ve ana menü */}
-            <div>
-              <div style={{ padding: "0 20px 20px", borderBottom: `1px solid ${theme.border}`, marginBottom: "12px" }}>
-                <span style={{ color: theme.accent, fontSize: "18px", fontWeight: "bold", letterSpacing: "3px" }}>
-                  VUKUF
-                </span>
-              </div>
-
-              {/* Ana menü öğeleri (Kitaplık, Lügat, Tefeül) */}
-              {anaNavItems.map(({ path, label, icon: Icon }) => {
-                const isActive = location.pathname === path
-                return (
-                  <Link
-                    key={path}
-                    to={path}
-                    onClick={() => setMenuAcik(false)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "12px",
-                      padding: "14px 20px 14px 23px",
-                      position: "relative",
-                      color: isActive ? theme.accent : theme.text,
-                      background: isActive ? `${theme.accent}15` : "transparent",
-                      fontSize: "15px",
-                      transition: "all 0.2s",
-                    }}
-                  >
-                    {isActive && <DalCentik renk={theme.accent} en={10} sol={2} ust={4} alt={4} />}
-                    <Icon size={18} />
-                    <span>{label}<KalemCizgisi renk={theme.accent} kademe={2} stil={{ left: "-4%", right: "-4%", bottom: "-6px" }} /></span>
-                  </Link>
-                )
-              })}
-            </div>
-
-            {/* Alt kısım - Hakkında (çizgi ile ayrılmış) */}
-            <div style={{
-              marginTop: "auto",
-              borderTop: `1px solid ${theme.border}`,
-              paddingTop: "0px",
-              marginBottom: "0px",
-              marginLeft: "0px",
-              marginRight: "0px",
-            }}>
-              {altNavItems.map(({ path, label, icon: Icon }) => {
-                const isActive = location.pathname === path
-                return (
-                  <Link
-                    key={path}
-                    to={path}
-                    onClick={() => setMenuAcik(false)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",  // Ortalamak için eklendi
-                      gap: "8px",                 // Boşluk artırıldı
-                      padding: "12px 12px",
-                      color: isActive ? theme.accent : theme.textSecondary,
-                      background: isActive ? `${theme.accent}15` : "transparent",
-                      borderRadius: "8px",        // Yuvarlak köşeler eklendi
-                      fontSize: "14px",           // Font biraz büyütüldü
-                      transition: "all 0.2s",
-                      opacity: 0.9,
-                      width: "100%",              // Tam genişlik
-                    }}
-                  >
-                    <Icon size={18} />
-                    <span>{label}<KalemCizgisi renk={theme.accent} kademe={2} stil={{ left: "-4%", right: "-4%", bottom: "-6px" }} /></span>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        </>
+      {/* ═══ ANA MENÜ (28 Aralık 2026) — yan menü (sayfa sağda eğik kart) ya da alt/sol dallı çubuk ═══ */}
+      {sahne && (
+        <YanMenu theme={theme} ogeler={anaNavItems} altOgeler={altNavItems} aktifYol={location.pathname}
+          acik={menuAcik} onKapat={() => sahne.kapat()} onSec={(yol, yon) => sahne.git(yol, { eksen: "y", yon })} mesgulMu={sahne.mesgulMu} />
+      )}
+      {sahne && sayfaMenusu.konum !== "yan" && (
+        <SayfaCubugu theme={theme} konum={sayfaMenusu.konum} ogeler={anaNavItems} altOgeler={altNavItems}
+          aktifYol={location.pathname} gizli={menuAcik || ayarlarAcik || yardimAcik}
+          onSec={(yol, o) => sahne.git(yol, o)} onDiger={() => sahne.ac()} onKonum={(k) => sayfaMenusuYaz({ konum: k })} mesgulMu={sahne.mesgulMu} />
       )}
     </>
   )

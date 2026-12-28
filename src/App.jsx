@@ -4,6 +4,7 @@ import { useEffect, useState, lazy, Suspense, Component } from "react"
 import IpucuKatmani from "./components/IpucuKatmani"
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom"
 import Navbar from "./components/Navbar"
+import SayfaSahnesi from "./components/SayfaSahnesi"
 import MushafYukleniyorRozeti from "./components/MushafYukleniyorRozeti"
 import GirisCercevesi from "./components/GirisCercevesi"
 import Kutuphane from "./pages/Kutuphane"
@@ -363,13 +364,16 @@ export default function App() {
         )
       })()}
 
-      {!okumadaMiyiz && <Navbar />}
       {/* OYNATICI KÖKTE — KuranOkuma ve mini oynatıcı aynı oynatıcıyı paylaşır;
           sayfa değişince ses kesilmez ("devamlı oynatma" açıksa). */}
       <OynaticiSaglayici>
       <RadyoSaglayici>
       <KuranDinleSaglayici>
       <DiyanetTvSaglayici>
+      {/* SAYFA SAHNESİ (28 Aralık 2026): üst bar + sayfa tek kapta; yan menüde eğik kart olur,
+          sayfa geçişleri burada (components/SayfaSahnesi.jsx) */}
+      <SayfaSahnesi etkin={!okumadaMiyiz}>
+      {!okumadaMiyiz && <Navbar />}
       <ParcaHatasi theme={theme} yol={location.pathname}>
       <Suspense fallback={<SayfaYukleniyor theme={theme} />}>
       <Routes>
@@ -388,6 +392,7 @@ export default function App() {
       </Routes>
       </Suspense>
       </ParcaHatasi>
+      </SayfaSahnesi>
       {/* Paylaşılan bölüm açılıyor (ana sayfada kısa kart) */}
       {paylasimKarti && paylasim && (
         <div role="status" style={{

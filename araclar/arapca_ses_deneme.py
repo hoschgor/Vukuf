@@ -41,11 +41,57 @@ def seslendirme_metni(s: str) -> str:
     t = t.replace("\u06E5", "\u0648").replace("\u06E6", "\u064A")
     t = ATILACAK.sub("", t)
     t = t.replace("\u0671", "\u0627")
+    t = re.sub("\u0644\u0627([\u064B-\u0651]+)", "\u0644\\1\u0627", t)
     t = t.replace("\u0649\u0670", FATHA + "\u0649").replace("\u0670\u0649", FATHA + "\u0649")
+    t = re.sub("\u0670\u064A(?![\u064B-\u0652])", FATHA + "\u0627", t).replace("\u064A\u0670", FATHA + "\u0627")
     t = re.sub("\u064E?\u0670", FATHA + "\u0627", t)
     t = "".join(("\u064A" if HARF.match(t[i + 1] if i + 1 < len(t) else "") else "\u0649") if c == "\u06CC" else c for i, c in enumerate(t))
     t = re.sub("[\u06A9\u06AA]", "\u0643", t)
-    return re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+", " ", t).strip()
+    t = " ".join(sukun_ekle(w) for w in t.split(" "))
+    t = re.sub("([\u0621-\u064A][\u0621-\u0652]*)(?=\\s*(?:[*\u060C\u061B.\u061F!:]|$))", lambda m: vakif(m.group(1)), t)
+    t = re.sub(r"\s*\*+\s*", "\u060C ", t)
+    t = re.sub("^\u060C\\s*", "", t)
+    t = re.sub("(\u060C\\s*)+$", "", t).strip()
+    return t
+
+
+HAREKE = re.compile("[\u064B-\u0652]")
+
+
+def sukun_ekle(w: str) -> str:
+    """arapcaMetin.js sukunEkle ile aynı"""
+    harf = len(HARF.findall(w)); hareke = len(HAREKE.findall(w))
+    if harf < 2 or hareke < harf * 0.5:
+        return w
+    m = re.match("^(?:[\u0648\u0641\u0628\u0643\u0644][\u064E\u0650]?)?\u0627\u0644", w)
+    lam = (len(m.group(0)) if m else 0) - 1
+    c, onceki = "", ""
+    for i, h in enumerate(w):
+        c += h
+        if not HARF.match(h):
+            if HAREKE.match(h):
+                onceki = h
+            continue
+        sonraki = w[i + 1] if i + 1 < len(w) else ""
+        harekesiz = not HAREKE.match(sonraki)
+        atla = h in "\u0627\u0622\u0623\u0625\u0649\u0621\u0629" or i == lam or (h == "\u0648" and onceki == "\u064F") or (h == "\u064A" and onceki == "\u0650")
+        if harekesiz and not atla:
+            c += "\u0652"
+        onceki = "" if harekesiz else onceki
+    return c
+
+
+def vakif(w: str) -> str:
+    """arapcaMetin.js vakif ile aynı"""
+    if not HAREKE.search(w):
+        return w
+    t = re.sub("\u064B([\u0627\u0649])$", "\u064E\\1", w)
+    t = re.sub("[\u064B-\u0650\u0652]*(\u0651?)[\u064B-\u0650\u0652]*$", "\\1", t, count=1)
+    t = re.sub("\u0629(\u0651?)$", "\u0647", t)
+    if re.search("[\u0628-\u064A]$", t) and not re.search("[\u0627\u0648\u0649\u064A]$", t):
+        t += "\u0652"
+    return t
 
 
 def anahtar(s: str) -> str:
@@ -147,6 +193,23 @@ def kerim_hazirla(model_yolu):
     return uret
 
 
+def silma_ornek_ses() -> Path:
+    """Paketle gelen örnek ses; pakette yoksa (pip paketi taşımıyor olabilir) depodan bir kez indirilir"""
+    import importlib.util
+    for kok in (importlib.util.find_spec("silma_tts").submodule_search_locations or []):
+        bulunan = list(Path(kok).rglob("ar.ref.24k.wav"))
+        if bulunan:
+            return bulunan[0]
+    hedef = CIKTI_KOK / "silma-ornek-ses.wav"
+    if not hedef.exists():
+        import urllib.request
+        CIKTI_KOK.mkdir(parents=True, exist_ok=True)
+        adres = "https://raw.githubusercontent.com/SILMA-AI/silma-tts/main/src/silma_tts/infer/ref_audio_samples/ar.ref.24k.wav"
+        print(f"· SILMA örnek sesi indiriliyor: {adres}")
+        urllib.request.urlretrieve(adres, hedef)
+    return hedef
+
+
 def silma_hazirla(ref_ses, ref_metin):
     try:
         from silma_tts.api import SilmaTTS
@@ -157,8 +220,7 @@ def silma_hazirla(ref_ses, ref_metin):
     tts = SilmaTTS(enable_normalizer=False)
     if not ref_ses:
         # Paketle gelen örnek ses yalnız deneme içindir (ticari kullanılmaz); gerçek üretimde izinli bir ses verilmeli
-        import silma_tts
-        ref_ses = str(Path(silma_tts.__file__).parent / "infer" / "ref_audio_samples" / "ar.ref.24k.wav")
+        ref_ses = str(silma_ornek_ses())
         ref_metin = "ويدقق النظر في القرآن الكريم وسائر الكتب السماوية ويتبع مسالك الرسل العظام عليهم الصلاة والسلام."
 
     def uret(metin, dosya):
@@ -247,6 +309,9 @@ def main():
                 print(f"  {ad} {i}/{len(secim)}")
             except Exception as e:   # tek ibare bozulursa deneme sürsün
                 print(f"  {ad} {i}: HATA {e}")
+                if "401" in str(e) or "403" in str(e):   # anahtar/bölge yanlış: ötekiler de olmaz
+                    print(f"· {ad}: anahtar ya da bölge geçersiz, bu motor bırakıldı")
+                    break
     sayfa_yaz(dizin, secim, motorlar)
     print(f"Karşılaştırma: {dizin / 'index.html'}")
 

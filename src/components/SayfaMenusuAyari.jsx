@@ -5,6 +5,7 @@
    src/components/SayfaMenusuAyari.jsx
    ═══════════════════════════════════════════════════════════════════════════ */
 import SecimSusu, { secimCerceve } from "./SecimSusu"
+import IosSwitch from "./IosSwitch"
 import { useSayfaMenusu, sayfaMenusuYaz } from "../data/sayfaMenusu"
 
 const KONUMLAR = [
@@ -55,6 +56,19 @@ export default function SayfaMenusuAyari({ theme }) {
         </div>
       )}
       {grup("Sayfa geçişi", GECISLER, m.gecis, "gecis")}
+      {/* Kısa ve Klasik zaten kapanır; çubuklarda yan menü yok */}
+      {m.konum === "yan" && m.gecis !== "kisa" && m.gecis !== "klasik" && (
+        <div role="button" aria-pressed={m.kapan} onClick={() => sayfaMenusuYaz({ kapan: !m.kapan })}
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "14px", padding: "4px 6px 12px", cursor: "pointer" }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: "15px", color: theme.text, fontWeight: 500 }}>Sayfa seçilince menü kapansın</div>
+            <div style={{ fontSize: "12px", color: theme.textSecondary, marginTop: "2px" }}>
+              {m.kapan ? "Geçiş bitince menü kendiliğinden kapanır, sayfa tam ekrana döner." : "Menü açık kalır; başka sayfalara da bakılabilir."}
+            </div>
+          </div>
+          <IosSwitch acik={m.kapan} theme={theme} />
+        </div>
+      )}
     </>
   )
 }

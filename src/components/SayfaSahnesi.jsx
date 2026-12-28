@@ -231,10 +231,15 @@ export default function SayfaSahnesi({ children, etkin }) {
     }
     if (gecis === "yok" || gecis === "kisa" || gecis === "klasik" || hareketAz()) {
       navigate(yolu)
-      if (acikMi) { await rotaBekle(); el.scrollTop = 0; yansimaYenile() } else window.scrollTo(0, 0)
+      if (acikMi) {
+        await rotaBekle(); el.scrollTop = 0
+        if (sayfaMenusuOku().kapan) kapat(); else yansimaYenile()
+      } else window.scrollTo(0, 0)
       return
     }
     d.current.mesgul = true
+    // "Sayfa seçilince menü kapansın": geçiş bitince kapanır (kapatBekle sonda işlenir)
+    if (acikMi && sayfaMenusuOku().kapan) d.current.kapatBekle = true
     try {
       if (!acikMi) sabitle()
       const W = el.clientWidth

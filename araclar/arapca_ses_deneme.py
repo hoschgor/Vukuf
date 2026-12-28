@@ -34,21 +34,63 @@ ATILACAK = re.compile("[\u06D6-\u06E0\u06E2-\u06E4\u06E7-\u06ED\u0610-\u061A\u06
 HARF = re.compile("[\u0621-\u064A]")
 
 
+MUKATTAA = {
+    "\u0627\u0644\u0645": "أَلِفْ لَامْ مِيمْ", "\u0627\u0644\u0645\u0635": "أَلِفْ لَامْ مِيمْ صَادْ", "\u0627\u0644\u0631": "أَلِفْ لَامْ رَا",
+    "\u0627\u0644\u0645\u0631": "أَلِفْ لَامْ مِيمْ رَا", "\u0643\u0647\u064A\u0639\u0635": "كَافْ هَا يَا عَيْنْ صَادْ", "\u0637\u0647": "طَاهَا",
+    "\u0637\u0633\u0645": "طَا سِينْ مِيمْ", "\u0637\u0633": "طَا سِينْ", "\u064A\u0633": "يَاسِينْ", "\u0635": "صَادْ", "\u062D\u0645": "حَامِيمْ",
+    "\u0639\u0633\u0642": "عَيْنْ سِينْ قَافْ", "\u0642": "قَافْ", "\u0646": "نُونْ",
+}
+
+
+def mukattaa(t):
+    """arapcaMetin.js mukattaa ile aynı"""
+    def f(m):
+        b, w = m.group(1), m.group(2)
+        if not re.search("[\u0670\u06E4\u0653]", w):
+            return m.group(0)
+        k = MUKATTAA.get(re.sub("[\u0670\u06E4\u0653]", "", w))
+        return b + k if k else m.group(0)
+    return re.sub("(^|[\\s\uFD3E\uFD3F(])([\u0621-\u064A\u0670\u06E4\u0653]+)(?=$|[\\s\uFD3E\uFD3F).,\u060C*])", f, t)
+
+
+def _hemze(h):
+    return "\u0625" if h == "\u0650" else "\u0623"
+
+
 def seslendirme_metni(s: str) -> str:
     t = unicodedata.normalize("NFKC", s or "")
+    t = mukattaa(t)
     t = t.replace("\u06E1", "\u0652")
     t = t.replace("\u06EA", "\u0650")
     t = t.replace("\u06E5", "\u0648").replace("\u06E6", "\u064A")
     t = ATILACAK.sub("", t)
     t = t.replace("\u0671", "\u0627")
-    t = re.sub("\u0644\u0627([\u064B-\u0651]+)", "\u0644\\1\u0627", t)
+    t = re.sub("(^|[\\s\u064B-\u0650\u0652])([\u064E-\u0650])\u0644\u0627", "\\1\u0644\\2\u0627", t)
+    t = re.sub("(^|\\s)[\u064B-\u0652\u0670]+", "\\1", t)
+    t = re.sub("([\u0628-\u064A])\u064E?([\u0628-\u064A][\u064F\u0650])\u0670", "\\1\u064E\u0627\\2", t)
+    t = re.sub("\u0627\u0652\u0644\u0627([\u064E\u064F\u0650])", lambda m: "\u0627\u0644\u0652" + _hemze(m.group(1)) + m.group(1), t)
+    t = t.replace("\u0627\u0652", "\u0627")
+    t = re.sub("([\u0628-\u064A])\u0627\u0670", "\\1\u064E\u0622", t)
+    t = t.replace("\u0627\u0670", "\u0622")
+    t = re.sub("(^|[\\s*\u060C])((?:[\u0648\u0641\u0628\u0643\u0644][\u064E\u0650])?)\u0627([\u064E\u064F\u0650])",
+               lambda m: m.group(1) + m.group(2) + _hemze(m.group(3)) + m.group(3), t)
+    t = re.sub("([\u0628-\u064A])\u0627(\u064E\u0651?|\u0651)", "\\1\\2\u0627", t)
+    t = re.sub("([\u064E-\u0650\u0652]\u0651?)\u0627([\u064E-\u0650])", lambda m: m.group(1) + _hemze(m.group(2)) + m.group(2), t)
+    t = re.sub("([\u064B-\u0652])\\1+", "\\1", t)
     t = t.replace("\u0649\u0670", FATHA + "\u0649").replace("\u0670\u0649", FATHA + "\u0649")
+    t = re.sub("(^|\\s|[\u064B-\u0652])\u064A\u0670", "\\1\u064A\u064E\u0627", t)
     t = re.sub("\u0670\u064A(?![\u064B-\u0652])", FATHA + "\u0627", t).replace("\u064A\u0670", FATHA + "\u0627")
     t = re.sub("\u064E?\u0670", FATHA + "\u0627", t)
     t = "".join(("\u064A" if HARF.match(t[i + 1] if i + 1 < len(t) else "") else "\u0649") if c == "\u06CC" else c for i, c in enumerate(t))
     t = re.sub("[\u06A9\u06AA]", "\u0643", t)
     t = re.sub(r"\s+", " ", t).strip()
-    t = " ".join(sukun_ekle(w) for w in t.split(" "))
+    t = re.sub("(\u064F\u0648|\u064E\u0648\u0652)\u0627(?![\u0621-\u0652])", "\\1", t)
+    t = t.replace("\u0650\u0649", "\u0650\u064A")
+    t = re.sub("\u0649(?=[\u064B-\u0652\u0621-\u064A])", "\u064A", t)
+    t = re.sub("\u0644(\u0650?)\u0644\u0651?\u064E?\u0627?\u0647(?=[\u064B-\u0650]?(?:$|[\\s\u060C.*:!\u061F\u061B]|\u0645))",
+               "\u0644\\1\u0644\u0651\u064E\u0627\u0647", t)
+    t = " ".join(vasl([sukun_ekle(w) for w in t.split(" ")]))
+    t = re.sub("([\u0628-\u064A])([\u064B-\u0650]?)\u0651([\u064B-\u0650]?)", "\\1\u0652\\1\\2\\3", t)
     t = re.sub("([\u0621-\u064A][\u0621-\u0652]*)(?=\\s*(?:[*\u060C\u061B.\u061F!:]|$))", lambda m: vakif(m.group(1)), t)
     t = re.sub(r"\s*\*+\s*", "\u060C ", t)
     t = re.sub("^\u060C\\s*", "", t)
@@ -70,7 +112,7 @@ def sukun_ekle(w: str) -> str:
     for i, h in enumerate(w):
         c += h
         if not HARF.match(h):
-            if HAREKE.match(h):
+            if HAREKE.match(h) and h != "\u0651":
                 onceki = h
             continue
         sonraki = w[i + 1] if i + 1 < len(w) else ""
@@ -82,11 +124,56 @@ def sukun_ekle(w: str) -> str:
     return c
 
 
+SEMSI = "\u062A\u062B\u062F\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0644\u0646"
+TARIF = re.compile("^\u0627\u0644(?:\u0652|\u064E?\u0651|\u0651\u064E?|(?=[\u0621-\u064A]))")
+DURAK = re.compile("^[*\u060C\u061B.\u061F!:]+$|[*\u060C\u061B.\u061F!:]$")
+
+
+def tarif_ekle(p, w):
+    """arapcaMetin.js tarifEkle ile aynı"""
+    r = w[1:]
+    kalan = re.sub("^\u0644\u0652?", "", r, count=1)
+    harf = kalan[0] if kalan else ""
+    if re.match("^\u0644\u064E?\u0651", r):
+        pass
+    elif harf and harf in SEMSI:
+        r = kalan if "\u0651" in kalan[1:3] else harf + "\u0651" + kalan[1:]
+    elif not re.match("^\u0644\u0652", r):
+        r = "\u0644\u0652" + r[1:]
+    return p + r
+
+
+def vasl(kelimeler):
+    """arapcaMetin.js vasl ile aynı"""
+    cikti = []
+    for w in kelimeler:
+        if HAREKE.search(w):
+            on = re.match("^(?:[\u0648\u0641]\u064E)?[\u0628\u0643\u0648\u0641][\u064E\u0650](?=\u0627\u0644)", w)
+            if on and TARIF.match(w[len(on.group(0)):]):
+                w = tarif_ekle(on.group(0), w[len(on.group(0)):])
+        onceki = cikti[-1] if cikti else None
+        if HAREKE.search(w):
+            b = re.sub("^\u0623\u064E(?=\u0644)", "\u0627", w, count=1)
+            if TARIF.match(b):
+                w = b
+        if onceki and TARIF.match(w) and re.search("[\u064E-\u0650]\u0651?$|(?:\u064E\u0627|\u064E\u0649|\u0650\u064A|\u064F\u0648)$", onceki):
+            p = onceki
+            if re.search("[\u0627\u0649\u064A\u0648]$", p):
+                p = p[:-1]
+            cikti[-1] = tarif_ekle(p, w)
+            continue
+        if (not onceki or DURAK.search(onceki)) and HAREKE.search(w) and TARIF.match(w):
+            w = tarif_ekle("\u0623\u064E", w)
+        cikti.append(w)
+    return cikti
+
+
 def vakif(w: str) -> str:
     """arapcaMetin.js vakif ile aynı"""
     if not HAREKE.search(w):
         return w
-    t = re.sub("\u064B([\u0627\u0649])$", "\u064E\\1", w)
+    t = re.sub("\u0629\u064B$", "\u0629", w)
+    t = re.sub("\u064B[\u0627\u0649]?$", "\u064E\u0627", t)
     t = re.sub("[\u064B-\u0650\u0652]*(\u0651?)[\u064B-\u0650\u0652]*$", "\\1", t, count=1)
     t = re.sub("\u0629(\u0651?)$", "\u0647", t)
     if re.search("[\u0628-\u064A]$", t) and not re.search("[\u0627\u0648\u0649\u064A]$", t):
@@ -272,11 +359,23 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--kitap", default="sozler")
     a.add_argument("--adet", type=int, default=30)
-    a.add_argument("--motor", default="kerim,silma,azure")
+    a.add_argument("--motor", default="kerim")   # SILMA ve Azure denendi, seçilmedi; istenirse --motor kerim,silma
     a.add_argument("--ref-ses"); a.add_argument("--ref-metin")
     a.add_argument("--kerim-model")
     a.add_argument("--azure-ses", default="ar-SA-HamedNeural")
+    a.add_argument("--metin", help="tek bir ibareyi Kerîm'le seslendirip çalar (düzeltmeleri hızlı denemek için)")
     g = a.parse_args()
+    if g.metin:
+        uret = kerim_hazirla(g.kerim_model)
+        if not uret:
+            return
+        sade = seslendirme_metni(g.metin)
+        dosya = CIKTI_KOK / "tek-deneme.wav"
+        CIKTI_KOK.mkdir(parents=True, exist_ok=True)
+        uret(sade, dosya)
+        print(f"Okunan: {sade}\nSes: {dosya}")
+        os.system(f"pw-play '{dosya}' 2>/dev/null || paplay '{dosya}' 2>/dev/null || aplay -q '{dosya}'")
+        return
     liste = ibareler(g.kitap)
     secim = ornek_sec(liste, g.adet)
     toplam = sum(len(x["soyle"]) for x in liste)

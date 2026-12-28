@@ -14,6 +14,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import MiniDalCerceve from "./MiniDalCerceve"
 import { DAL_CSS, DAL_HIZ, dalRenkleri, yaprakTanimi, cerceveCiz, halkaKur, halkaSok, filizUzat, koyuTema } from "../data/dalCizim"
 
 const S = (ms) => ms / DAL_HIZ
@@ -260,14 +261,17 @@ export default function SayfaCubugu({ theme, konum, ogeler, altOgeler = [], akti
     const alt = k === "alt", w = alt ? o.altW : SOL_W, h = alt ? ALT_H : Math.min(n, o.solKap) * SOL_ADIM + 16
     return {
       position: "fixed", zIndex: 289, borderRadius: "30px", pointerEvents: "none",
-      border: `2px dashed ${ac}8c`, background: tasima?.hedef === k ? `${ac}33` : `${ac}14`, transition: "background .25s",
+      background: tasima?.hedef === k ? `${ac}2e` : `${ac}10`, transition: "background .25s",
       width: w + 8, height: h + 8,
       ...(alt ? { left: (o.vw - w) / 2 - 4, bottom: "calc(10px + env(safe-area-inset-bottom))" } : { left: 6, top: Math.max(6, (o.vh - h) / 2 - 4) }),
     }
   }
   return createPortal(
     <>
-      {tasima && <><div style={alanStil("alt")} /><div style={alanStil("sol")} /></>}
+      {/* Bırakma alanları: kesik çizgi yerine minik dal sarar */}
+      {tasima && ["alt", "sol"].map(k => (
+        <div key={k} style={alanStil(k)}><MiniDalCerceve theme={theme} olcek={0.6} yaricap={k === "alt" ? 30 : 28} tasma={0} tohum={k === "alt" ? 5 : 9} /></div>
+      ))}
       <div
         role="navigation" aria-label="Ana menü"
         onPointerDown={bas} onPointerMove={hareket} onPointerUp={birak} onPointerCancel={birak}

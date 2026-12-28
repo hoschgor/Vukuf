@@ -158,27 +158,62 @@ export function filizUzat(kap, n, tohumNo, dikey) {
   setTimeout(() => { f.g.remove(); dok.forEach(y => y.parentNode && y.parentNode.remove()) }, sure(cek + 700))
   return 60 + ms - 30
 }
-/** Kutunun kenarını saran dal (çubuk çerçevesi): yer yer yaprak ve kıvrık sürgün */
-export function cerceveCiz(kap, svg, w, h, buyusun) {
+/** Kutunun kenarını saran dal (çubuk çerçevesi): yer yer yaprak ve kıvrık sürgün.
+    olcek: dal, yaprak ve aralıklar bu oranla küçülür (sürüklenen satırın minik dalı 0,5) */
+export function cerceveCiz(kap, svg, w, h, buyusun, { olcek: k = 1, r: yr, ms = 1100, tohumNo = 7 } = {}) {
   kap.innerHTML = ""
-  const r = Math.min(w, h) / 2 - 3
-  const n = dalgala(noktalar(svg, yuvarlakDikdortgen(3, 3, w - 6, h - 6, r)), 1.1, 26)
-  const ana = dalCiz(kap, yol(n) + "Z", 2.6)
-  const rnd = tohum(7), toplam = n.length * 3
-  if (buyusun) buyut(ana.yollar, ana.uzunluk, 1100)
-  for (let s = 14; s < toplam - 6; s += 30 + rnd() * 16) {
-    const i = Math.floor(s / 3), p = n[i], q = n[Math.min(n.length - 1, i + 2)]
+  const i0 = 3 * k
+  const r = Math.max(2, Math.min(yr ?? Math.min(w, h) / 2 - i0, Math.min(w, h) / 2 - i0))
+  const n = dalgala(noktalar(svg, yuvarlakDikdortgen(i0, i0, w - 2 * i0, h - 2 * i0, r), Math.max(1.5, 3 * k)), 1.1 * k, 26 * k)
+  const adimPx = Math.max(1.5, 3 * k)
+  const ana = dalCiz(kap, yol(n) + "Z", 2.6 * k)
+  const rnd = tohum(tohumNo), toplam = n.length * adimPx
+  if (buyusun) buyut(ana.yollar, ana.uzunluk, ms)
+  for (let s = 14 * k; s < toplam - 6 * k; s += (30 + rnd() * 16) * k) {
+    const i = Math.floor(s / adimPx), p = n[i], q = n[Math.min(n.length - 1, i + 2)]
+    if (!p || !q) continue
     const teget = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI
-    const dis = rnd() < .62, gec = buyusun ? s / toplam * 1000 + 80 : 0
+    const dis = rnd() < .62, gec = buyusun ? s / toplam * ms * .9 + 80 : 0
     if (rnd() < .28) {
-      const yon = dis ? -1 : 1, a = (teget + yon * 50) * Math.PI / 180, ux = p[0] + Math.cos(a) * 9, uy = p[1] + Math.sin(a) * 9
-      const sg = dalCiz(kap, `M${p[0]} ${p[1]}Q${p[0] + Math.cos(a - yon * .6) * 6} ${p[1] + Math.sin(a - yon * .6) * 6} ${ux} ${uy}`, 1.2)
+      const yon = dis ? -1 : 1, a = (teget + yon * 50) * Math.PI / 180, ux = p[0] + Math.cos(a) * 9 * k, uy = p[1] + Math.sin(a) * 9 * k
+      const sg = dalCiz(kap, `M${p[0]} ${p[1]}Q${p[0] + Math.cos(a - yon * .6) * 6 * k} ${p[1] + Math.sin(a - yon * .6) * 6 * k} ${ux} ${uy}`, 1.2 * k)
       if (buyusun) buyut(sg.yollar, sg.uzunluk, 260, gec)
-      const y = yaprak(kap, ux, uy, teget + yon * 70, 7 + rnd() * 2)
+      const y = yaprak(kap, ux, uy, teget + yon * 70, (7 + rnd() * 2) * k)
       if (buyusun) filizle(y, gec + 200)
     } else {
-      const y = yaprak(kap, p[0], p[1], teget + (dis ? -1 : 1) * (40 + rnd() * 25), 6 + rnd() * 3)
+      const y = yaprak(kap, p[0], p[1], teget + (dis ? -1 : 1) * (40 + rnd() * 25), (6 + rnd() * 3) * k)
       if (buyusun) filizle(y, gec)
     }
+  }
+}
+/** Kesik dal çerçeve: kenar boyunca kısa, hafif kavisli dal parçaları (kesik çizgi yerine), yer yer
+    ucunda minik yaprak. olcek: kalınlık ve yaprak boyu; parca / bosluk: parça ve ara uzunluğu (px) */
+export function kesikDalCiz(kap, svg, w, h, { olcek: k = 1, r, parca = 13, bosluk = 6, tohumNo = 3, buyusun = false } = {}) {
+  kap.innerHTML = ""
+  const i0 = 2 * k + 1, adim = 1.5
+  const rr = Math.max(2, Math.min(r ?? Math.min(w, h) / 2 - i0, Math.min(w, h) / 2 - i0))
+  const n = noktalar(svg, yuvarlakDikdortgen(i0, i0, w - 2 * i0, h - 2 * i0, rr), adim)
+  const rnd = tohum(tohumNo), toplam = n.length * adim
+  let s = rnd() * bosluk, j = 0
+  while (s < toplam - 4) {
+    const L = parca * (0.8 + rnd() * 0.4)
+    const a = Math.floor(s / adim), b = Math.min(n.length - 1, Math.floor((s + L) / adim))
+    if (b - a < 2) break
+    const parcaN = n.slice(a, b + 1), egri = (rnd() - 0.5) * 1.8 * k
+    const p = parcaN.map((q, i) => {
+      const o = parcaN[Math.max(0, i - 1)], z = parcaN[Math.min(parcaN.length - 1, i + 1)]
+      const tx = z[0] - o[0], ty = z[1] - o[1], u = Math.hypot(tx, ty) || 1, m = Math.sin(i / (parcaN.length - 1) * Math.PI) * egri
+      return [q[0] - ty / u * m, q[1] + tx / u * m]
+    })
+    const d = dalCiz(kap, yol(p), 1.3 * k)
+    if (buyusun) buyut(d.yollar, d.uzunluk, 260, j * 22)
+    if (j % 2 === 0) {
+      const u = p[p.length - 1], o = p[p.length - 2]
+      const teget = Math.atan2(u[1] - o[1], u[0] - o[0]) * 180 / Math.PI
+      const y = yaprak(kap, u[0], u[1], teget + (j % 4 === 0 ? -38 : 38), 4.2 * k)
+      if (buyusun) filizle(y, j * 22 + 180, 240)
+    }
+    s += L + bosluk * (0.8 + rnd() * 0.4)
+    j++
   }
 }

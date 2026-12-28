@@ -45,6 +45,7 @@ import { DinleAmblemi, DINLE_HAP_CSS, useHapIlerleme, hapIlerlemeYaz } from "./M
 import EkstraSesDugmesi from "./EkstraSesDugmesi"
 import CekmeceOku from "./CekmeceOku"
 import DalCerceve from "./DalCerceve"
+import MiniDalCerceve from "./MiniDalCerceve"
 import { karis } from "../data/okunanDal"
 
 const KARI_ANAHTAR = "vukuf-kuran-dinle-kari"
@@ -422,8 +423,10 @@ function SiraliBolum({ id, ipucu, theme, children }) {
       style={{
         position: "relative", display: "flow-root",
         transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
-        ...(isDragging ? { zIndex: 5, borderRadius: "14px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}40`, outline: `1.5px dashed ${theme.accent}`, outlineOffset: "3px" } : {}),
+        // Sürüklerken bölümü minik dal sarar (kesik çizgi yerine; yalnız sürüklerken)
+        ...(isDragging ? { zIndex: 5, borderRadius: "14px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}33` } : {}),
       }}>
+      {isDragging && <MiniDalCerceve theme={theme} olcek={0.55} yaricap={14} tasma={4} tohum={id.length + 2} />}
       {/* Altı noktalı tutamak: kapalı kutunun tam ortasında (açık kutuda başlık hizasında); birkaç saniye sonra
           silinir, kutuların alt yazıları da (.vk-kd-alt-ic) o sırada yerine kayarak gelir (17 Aralık 2026).
           (17 Aralık 2026) Kutuların dışında, aradaki boşlukta kalınca neye ait olduğunun anlaşılmadığı durumu ile karşılaştık. */}
@@ -961,7 +964,9 @@ export default function KuranDinleKarti({ theme }) {
     <>
       {/* KALDIĞINIZ YER */}
       {!calan && son && (
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", padding: "8px 10px", borderRadius: "11px", border: `1px dashed ${ac}88`, background: `${ac}0a` }}>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", padding: "8px 10px", borderRadius: "11px", background: `${ac}0a` }}>
+          {/* Kenar: kesik çizgi yerine minik kesik dallar (28 Aralık 2026) */}
+          <MiniDalCerceve theme={theme} kesik olcek={0.9} yaricap={11} tasma={1} tohum={4} />
           <History size={16} color={ac} style={{ flexShrink: 0 }} />
           <span style={{ flex: 1, minWidth: 0, fontSize: "12.5px", color: theme.text, lineHeight: 1.3 }}>
             Kaldığınız yer

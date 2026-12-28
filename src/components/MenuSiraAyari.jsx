@@ -14,6 +14,7 @@ import { DndContext, closestCenter, KeyboardSensor, MouseSensor, TouchSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import IosSwitch from "./IosSwitch"
+import MiniDalCerceve from "./MiniDalCerceve"
 
 export const MENU_SIRA_ANAHTAR = "vukuf-menu-sira"
 export function menuSirasiOku() {
@@ -43,9 +44,11 @@ function Satir({ oge, theme, ipucu, gizlenebilir, acik, onToggle, ust }) {
         borderTop: ust ? `1px solid ${theme.border}99` : "none",
         cursor: gizlenebilir ? "pointer" : "grab", touchAction: "pan-y", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none",
         transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
-        ...(isDragging ? { zIndex: 5, borderRadius: "12px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}40`, outline: `1.5px dashed ${theme.accent}`, outlineOffset: "2px" } : {}),
+        // Sürüklenen satırı minik dal sarar (kesik çizgi yerine)
+        ...(isDragging ? { zIndex: 5, borderRadius: "12px", background: theme.surface, boxShadow: `0 8px 22px ${theme.accent}33` } : {}),
       }}>
       {/* Altı noktalı tutamak satırın ortasında: açılışta birkaç saniye görünüp silinir, sürüklerken kalır */}
+      {isDragging && <MiniDalCerceve theme={theme} olcek={0.5} yaricap={12} tasma={3} tohum={oge.path.length + 3} />}
       {(ipucu || isDragging) && (
         <span aria-hidden="true" className={isDragging ? undefined : "vk-ms-tutamak"} style={{
           position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", height: "8px",

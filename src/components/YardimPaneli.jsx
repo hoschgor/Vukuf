@@ -814,10 +814,10 @@ const KONULAR = [
     nerede: "Ayarlar → Ana menü",
     metin: [
       "Yan menüde sol üstteki menü düğmesine dokunulunca sayfa küçülüp sağa eğik bir kart olarak çekilir, arkada sayfanın bulanık yansıması görünür. Menüden başka bir sayfa seçildiğinde menü açık kalır, kart yeni sayfaya geçer. Karta ya da boş bir yere dokunmak, çarpıya basmak veya seçili sayfayı yeniden seçmek menüyü kapatır; sayfa tam ekrana döner.",
-      "Menü altta ya da solda bir çubuk olarak da durabilir. Çubukta bir sayfaya dokunulunca sayfa hafifçe küçülüp yeni sayfaya geçer ve yeniden tam ekran olur. Çubuk yarım saniye basılı tutulup sürüklenerek alttan sola ya da soldan alta taşınabilir; sığmayan sayfalar \"Diğer\" düğmesiyle açılan yan menüdedir.",
+      "Menü altta ya da solda bir çubuk olarak da durabilir. Çubukta bir sayfaya dokunulunca sayfa yerinden ayrılmadan yeni sayfaya geçer. Çubuk yarım saniye basılı tutulup sürüklenerek alttan sola ya da soldan alta taşınabilir; sığmayan sayfalar için çubuğun içi parmakla kaydırılır (altta sağa-sola, solda yukarı-aşağı). Çubuk alttayken sayfanın üzerinde sola kaydırmak sonraki, sağa kaydırmak önceki sayfayı açar (yatay kayan raflarda ve şeritlerde değil).",
       "Sayfa geçişi \"Sayfa çevirme\" seçiliyse sayfa kitap yaprağı gibi çevrilir: sonraki bir sayfaya geçerken yaprak sağdan sola, önceki bir sayfaya geçerken soldan sağa döner. \"Yığından\" seçiliyse eski sayfa menünün ters yönüne kayar, yenisi arkadaki yığından gelir. \"Kapalı\" ile animasyonsuz geçilir.",
     ],
-    anahtar: "ana menü yan menü alt çubuk sol çubuk sürükle taşı diğer sayfa geçişi çevirme kitap yaprak yığın animasyon dal",
+    anahtar: "ana menü yan menü alt çubuk sol çubuk sürükle taşı kaydır sayfa geçişi çevirme kitap yaprak yığın animasyon dal",
   },
   {
     bolum: "ayarlar", ikon: Palette, baslik: "Tema",

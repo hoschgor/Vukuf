@@ -49,7 +49,7 @@ export default function SayfaMenusuAyari({ theme }) {
       {grup("Menünün yeri", KONUMLAR, m.konum, "konum")}
       {m.konum !== "yan" && (
         <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.5, margin: "-4px 6px 12px" }}>
-          Çubuk basılı tutulup sürüklenerek alttan sola ya da soldan alta taşınabilir. Sığmayan sayfalar "Diğer"de.
+          Sığmayan sayfalar için çubuğun içi parmakla kaydırılabilir. Çubuk yarım saniye basılı tutulup sürüklenerek alttan sola ya da soldan alta taşınabilir.{m.konum === "alt" && " Altta iken sayfada sola kaydırınca sonraki, sağa kaydırınca önceki sayfaya geçilir."}
         </div>
       )}
       {grup("Sayfa geçişi", GECISLER, m.gecis, "gecis")}

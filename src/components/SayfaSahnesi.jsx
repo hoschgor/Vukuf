@@ -37,8 +37,9 @@ const DUZ = `${PERS} translateX(0px) scale(1) rotateY(0deg)`
 // Yan menü genişliği: telefonda ekranın %54'ü, geniş ekranda en çok 300 px
 export const menuGenisligi = () => Math.min(window.innerWidth * 0.54, 300)
 const egik = (ek = "") => `${PERS} translateX(${Math.round(menuGenisligi() + 12)}px) scale(.72) rotateY(-14deg)${ek}`
-// Alt/sol çubuktaki geçişte kart ortada %86'ya küçülür (dönme merkezi sol kenar ortası)
-const kucuk = (w) => `${PERS} translateX(${Math.round(w * 0.07)}px) scale(.86)`
+// Alt/sol çubuktaki geçişte sayfa yerinde kalır: çevirmede hiç küçülmez, yığında çok az (%97)
+// (dönme merkezi sol kenar ortası). %86'da sayfa ekrandan fazla uzaklaşıyordu
+const kucuk = (w) => `${PERS} translateX(${Math.round(w * 0.015)}px) scale(.97)`
 // Mini oynatıcıların (120–130) üstünde, alt/sol çubuğun (290) ve alt sayfaların (300) altında
 const Z = { yansima: 280, yigin: 281, kart: 282, kopya: 283, kalip: 284, menu: 285 }
 const bekle = (ms) => new Promise(r => setTimeout(r, ms))
@@ -46,13 +47,82 @@ const kare = () => new Promise(r => requestAnimationFrame(() => requestAnimation
 const SABIT_ANAHTARLAR = ["position", "inset", "overflow", "zIndex", "background", "transformOrigin", "willChange",
   "transform", "transition", "borderRadius", "boxShadow", "opacity", "backfaceVisibility", "filter"]
 
-/** Kabın görüntüsü: DOM kopyası; iç kaydırma yerleri, tuval çizimleri korunur, oynatıcılar boş kutu */
+/* GÖRÜNTÜ (geçiş ve yansıma için kabın DOM kopyası). Hafif sayfada kopya birebirdir. Ağır sayfada
+   (Lügat ~127 bin öğe, 4 milyon px) tam kopya telefonda belleği aşıp sayfayı çökertti; orada
+   yalnız ekrana yakın kısım kopyalanır: ekranın altındakiler atlanır, üsttekiler boyu korunan boş
+   kutu (uzun listede tek boşluk) olur. Kopyanın kaydırma yeri ekrandaki bir öğeye göre düzeltilir. */
+const AGIR_SINIR = 2500, PAY = 240
+const OZEL_ETIKET = /^(IFRAME|VIDEO|AUDIO|OBJECT|EMBED)$/
+const SVG_NS = "http://www.w3.org/2000/svg"
+const ofsetY = (n, kok) => { let y = 0; for (let e = n; e && e !== kok; e = e.offsetParent) y += e.offsetTop; return y }
+function bosKutu(n) {
+  const d = document.createElement("div")
+  d.style.cssText = `display:block;width:100%;height:${n.offsetHeight || n.getAttribute("height") || 0}px;background:#0002`
+  return d
+}
+function kirpikKopya(el) {
+  const vUst = -PAY, vAlt = window.innerHeight + PAY
+  const kaydirmalar = []
+  let capa = null
+  const yerTut = (n, r) => {
+    const d = n.cloneNode(false)
+    d.textContent = ""
+    d.style.height = d.style.minHeight = d.style.maxHeight = `${r.height}px`
+    d.style.overflow = "hidden"
+    return d
+  }
+  const akisMi = (n) => {
+    const cs = getComputedStyle(n), dp = cs.display
+    return dp === "block" || dp === "flow-root" || dp === "list-item" || (dp.includes("flex") && cs.flexDirection.startsWith("column"))
+  }
+  const kl = (n) => {
+    if (n.nodeType !== 1) return n.cloneNode(false)
+    if (OZEL_ETIKET.test(n.tagName)) return bosKutu(n)
+    if (n.namespaceURI === SVG_NS) return n.cloneNode(true)
+    const c = n.cloneNode(false)
+    if (n.tagName === "CANVAS") { try { c.getContext("2d").drawImage(n, 0, 0) } catch { /* yoksay */ } return c }
+    if (n.scrollTop || n.scrollLeft) kaydirmalar.push([c, n.scrollTop, n.scrollLeft])
+    const cocuk = n.childNodes, coklu = cocuk.length > 24
+    let akis = null, boslukBas = null, boslukSon = 0
+    for (let i = 0; i < cocuk.length; i++) {
+      const ch = cocuk[i]
+      if (ch.nodeType !== 1) { c.appendChild(ch.cloneNode(false)); continue }
+      const r = ch.getBoundingClientRect(), olcusuz = r.width === 0 && r.height === 0
+      if (!olcusuz && r.bottom < vUst) {
+        if (coklu && (akis ??= akisMi(n))) { if (boslukBas == null) boslukBas = r.top; boslukSon = r.bottom; continue }
+        c.appendChild(yerTut(ch, r)); continue
+      }
+      if (boslukBas != null) {
+        const b = document.createElement("div"); b.style.height = `${r.top - boslukBas}px`; c.appendChild(b); boslukBas = null
+      }
+      if (!olcusuz && r.top > vAlt) {
+        if (coklu && (akis ??= akisMi(n))) break   // uzun listenin kalanı ekranın altında
+        continue
+      }
+      const k = kl(ch)
+      if (!capa && !olcusuz && r.top >= 100 && r.top < window.innerHeight * 0.7 && r.height < window.innerHeight / 2) capa = [ch, k]
+      c.appendChild(k)
+    }
+    if (boslukBas != null) { const b = document.createElement("div"); b.style.height = `${boslukSon - boslukBas}px`; c.appendChild(b) }
+    return c
+  }
+  const k = kl(el)
+  return {
+    k, yerlestir: () => {
+      kaydirmalar.forEach(([t, y, x]) => { t.scrollTop = y; t.scrollLeft = x })
+      k.scrollTop = el.scrollTop + (capa ? ofsetY(capa[1], k) - ofsetY(capa[0], el) : 0)
+    },
+  }
+}
 function kopyaAl(el, icKaydirma = true) {
-  const k = el.cloneNode(true)
+  const agir = el.getElementsByTagName("*").length > AGIR_SINIR
+  const sonuc = agir ? kirpikKopya(el) : null
+  const k = sonuc ? sonuc.k : el.cloneNode(true)
   k.removeAttribute("data-sahne")
   k.setAttribute("aria-hidden", "true")
   k.inert = true
   k.style.pointerEvents = "none"
+  if (sonuc) return sonuc
   const kaydirmalar = []
   if (icKaydirma) {
     const oa = el.querySelectorAll("*"), ka = k.querySelectorAll("*")
@@ -60,11 +130,7 @@ function kopyaAl(el, icKaydirma = true) {
     const oc = el.querySelectorAll("canvas"), kc = k.querySelectorAll("canvas")
     oc.forEach((c, i) => { try { kc[i].getContext("2d").drawImage(c, 0, 0) } catch { /* yoksay */ } })
   }
-  k.querySelectorAll("iframe,video,audio,object,embed").forEach(n => {
-    const d = document.createElement("div")
-    d.style.cssText = `display:block;width:100%;height:${n.getAttribute("height") || 0}px;background:#0002`
-    n.replaceWith(d)
-  })
+  k.querySelectorAll("iframe,video,audio,object,embed").forEach(n => n.replaceWith(bosKutu(n)))
   return { k, yerlestir: () => { k.scrollTop = el.scrollTop; kaydirmalar.forEach(([t, y, x]) => { t.scrollTop = y; t.scrollLeft = x }) } }
 }
 
@@ -154,18 +220,21 @@ export default function SayfaSahnesi({ children, etkin }) {
     try {
       if (!acikMi) sabitle()
       const W = el.clientWidth
-      const B = acikMi ? egik() : kucuk(W)
+      const tamEkran = !acikMi && gecis === "cevir"   // çubukta çevirme: tam ekranda
+      const B = acikMi ? egik() : tamEkran ? DUZ : kucuk(W)
       const { k: kop, yerlestir } = kopyaAl(el)
       kop.setAttribute("data-sahne-kopya", "")
       Object.assign(kop.style, { transition: "none", zIndex: String(Z.kopya), position: "fixed", inset: "0", overflow: "hidden", transformOrigin: "0% 50%", background: zeminRef.current })
       document.body.appendChild(kop)
       yerlestir()
-      if (!acikMi) {
-        // Kart küçülür, arkasında yansıma belirir
+      if (tamEkran) {
+        el.style.transition = "none"; el.style.transform = DUZ
+      } else if (!acikMi) {
+        // Kart biraz küçülür, arkasında yansıma belirir
         yansimaYenile(); setKatman(true)
-        Object.assign(el.style, { transition: "none", transform: B, borderRadius: "26px", boxShadow: golgeRef.current, opacity: "0" })
+        Object.assign(el.style, { transition: "none", transform: B, borderRadius: "18px", boxShadow: golgeRef.current, opacity: "0" })
         kop.style.boxShadow = golgeRef.current
-        await kop.animate([{ transform: DUZ, borderRadius: "0px" }, { transform: B, borderRadius: "26px" }], { duration: S(220), easing: EASE, fill: "forwards" }).finished
+        await kop.animate([{ transform: DUZ, borderRadius: "0px" }, { transform: B, borderRadius: "18px" }], { duration: S(160), easing: EASE, fill: "forwards" }).finished
       } else {
         el.style.transition = "none"
       }
@@ -195,12 +264,16 @@ export default function SayfaSahnesi({ children, etkin }) {
       } else {
         const kay = (px) => eksen === "x" ? `translateX(${px * yon}px)` : `translateY(${px * yon}px)`
         const egim = eksen === "x" ? `rotate(${-6 * yon}deg)` : `rotate(${3 * yon}deg)`
-        kop.animate([{ transform: `${B} ${kay(0)}`, opacity: 1 }, { transform: `${B} ${kay(-170)} ${egim} scale(.9)`, opacity: 0 }], { duration: S(440), easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" })
-        await el.animate([{ transform: `${B} ${kay(60)} scale(.88)`, filter: "brightness(.85)", opacity: .6 }, { transform: B, filter: "brightness(1)", opacity: 1 }],
+        // Çubukta sayfa yerinden az ayrılır; yan menüdeki kartta daha belirgin
+        const [uc, gir, kc] = acikMi ? [-170, 60, ".9"] : [-120, 36, ".96"]
+        kop.animate([{ transform: `${B} ${kay(0)}`, opacity: 1 }, { transform: `${B} ${kay(uc)} ${egim} scale(${kc})`, opacity: 0 }], { duration: S(440), easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" })
+        await el.animate([{ transform: `${B} ${kay(gir)} scale(${acikMi ? .88 : .95})`, filter: "brightness(.85)", opacity: .6 }, { transform: B, filter: "brightness(1)", opacity: 1 }],
           { duration: S(500), delay: S(70), easing: "cubic-bezier(.2,.8,.3,1.08)", fill: "backwards" }).finished
       }
       kop.remove()
-      if (!acikMi) {
+      if (tamEkran) {
+        birak()
+      } else if (!acikMi) {
         // Yeniden tam ekran
         setKatman(false)
         const t = `${S(340)}ms ${EASE}`

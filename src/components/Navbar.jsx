@@ -926,7 +926,7 @@ export default function Navbar() {
       {sahne && sayfaMenusu.konum !== "yan" && (
         <SayfaCubugu theme={theme} konum={sayfaMenusu.konum} ogeler={anaNavItems} altOgeler={altNavItems}
           aktifYol={location.pathname} gizli={menuAcik || ayarlarAcik || yardimAcik}
-          onSec={(yol, o) => sahne.git(yol, o)} onDiger={() => sahne.ac()} onKonum={(k) => sayfaMenusuYaz({ konum: k })} mesgulMu={sahne.mesgulMu} />
+          onSec={(yol, o) => sahne.git(yol, o)} onKonum={(k) => sayfaMenusuYaz({ konum: k })} mesgulMu={sahne.mesgulMu} />
       )}
     </>
   )

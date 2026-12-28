@@ -34,6 +34,7 @@ import YanMenu from "./YanMenu"
 import SayfaCubugu from "./SayfaCubugu"
 import SayfaMenusuAyari, { sayfaMenusuOzeti } from "./SayfaMenusuAyari"
 import { useSayfaMenusu, sayfaMenusuYaz } from "../data/sayfaMenusu"
+import MenuSiraAyari, { MENU_SIRA_ANAHTAR, menuSirasiOku, menuSirala } from "./MenuSiraAyari"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    AYARLARIN TEK KAPIDA TOPLANMASI (24 Eylül 2026)
@@ -307,9 +308,10 @@ export default function Navbar() {
   const [okumaModu, setOkumaModu] = useState(okumaModuOku)   // Sade / Tam (Ayarlar → Okuma ekranı)
   const [aktifRenk, setAktifRenk] = useState(null)
 
-  // Ana menüde gizlenen sayfalar (Ayarlar → Ana menü); varsayılanda hepsi görünür
+  // Ana menüde gizlenen sayfalar (Ayarlar → Ana menü); varsayılanda Lügat gizli, ötekiler görünür
   const [menuGizli, setMenuGizli] = useState(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(MENU_GIZLI_ANAHTAR) || "[]")) } catch { return new Set() }
+    // Hiç seçim yapılmadıysa Lügat gizli başlar (28 Aralık 2026; 42 bin kelimelik sayfa ağır, kelimeler okuma ekranından aranıyor)
+    try { const k = localStorage.getItem(MENU_GIZLI_ANAHTAR); return new Set(k == null ? ["/lugat"] : JSON.parse(k)) } catch { return new Set(["/lugat"]) }
   })
   const menuGizliDegis = (path) => setMenuGizli(g => {
     const y = new Set(g)
@@ -318,21 +320,24 @@ export default function Navbar() {
     return y
   })
 
+  // Ana menü sırası (28 Aralık 2026): Ayarlar → Ana menü'de sürüklenerek değiştirilir
+  const [menuSira, setMenuSira] = useState(menuSirasiOku)
+  const menuSiraYaz = (s) => { setMenuSira(s); try { localStorage.setItem(MENU_SIRA_ANAHTAR, JSON.stringify(s)) } catch { /* yoksay */ } }
   // Ana menü öğeleri (Hakkında hariç)
-  const tumNavItems = [
+  const tumNavItems = menuSirala([
     { path: "/", label: "Kitaplık", icon: BookOpen },
     { path: "/arama", label: "Arama", icon: Search },
-    { path: "/lugat", label: "Lügat", icon: Type },
     { path: "/hifz", label: "Hıfz", icon: Brain },
     { path: "/tefeul", label: "Söz Tefeülü", icon: Shuffle },
     { path: "/okuma-tefeul", label: "Okuma Tefeülü", icon: Shuffle },
+    { path: "/lugat", label: "Lügat", icon: Type },
     // Geçmiş yalnız ayarı açıkken (Ayarlar → Geçmiş)
     ...(gecmisAcik ? [{ path: "/gecmis", label: "Geçmiş", icon: History }] : []),
     // Kayıtlar (16 Kasım 2026): Kur'ân ve eserlerdeki bütün işaret, not ve vurgular
     { path: "/kayitlar", label: "Kayıtlar", icon: Bookmark },
     // Ekstralar (3 Kasım 2026): Diyanet radyoları, kıble pusulası, yakındaki camiler, zikirmatik
     { path: "/ekstralar", label: "Ekstralar", icon: Compass },
-  ]
+  ], menuSira)
   const anaNavItems = tumNavItems.filter(x => !menuGizli.has(x.path))
 
   // Alt menü öğesi (Hakkında)
@@ -678,14 +683,11 @@ export default function Navbar() {
             <SayfaMenusuAyari theme={theme} />
             <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "2px 0 10px" }} />
             <div style={{ fontSize: "12px", color: theme.textSecondary, lineHeight: 1.5, margin: "0 4px 6px" }}>
-              Kullanılmayan sayfalar ana menüden kaldırılabilir. Kaldırılan sayfa silinmez; buradan yeniden açılabilir.
+              Sayfalar basılı tutulup sürüklenerek sıralanabilir. Kullanılmayan sayfalar ana menüden kaldırılabilir; kaldırılan sayfa silinmez, buradan yeniden açılabilir.
             </div>
-            {tumNavItems.filter(x => MENU_GIZLENEBILIR.includes(x.path)).map((x, i) => (
-              <div key={x.path}>
-                {i > 0 && <div style={{ height: "1px", background: theme.border, opacity: 0.6, margin: "2px 0" }} />}
-                <AyarSatiri baslik={x.label} acik={!menuGizli.has(x.path)} onToggle={() => menuGizliDegis(x.path)} theme={theme} />
-              </div>
-            ))}
+            {/* Geçmiş kendi ayarı kapalıyken listede yok; kayıtlı yeri korunur */}
+            <MenuSiraAyari theme={theme} ogeler={tumNavItems} gizli={menuGizli} gizlenebilir={MENU_GIZLENEBILIR}
+              onGizliDegis={menuGizliDegis} onSira={(s) => menuSiraYaz(gecmisAcik || !menuSira.includes("/gecmis") ? s : [...s, "/gecmis"])} />
           </Katlanir>
 
           {/* ── OKUMA EKRANI (Sade / Tam) — 3 Kasım 2026 ──────────────── */}

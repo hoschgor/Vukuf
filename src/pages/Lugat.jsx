@@ -1,23 +1,32 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
-import { useState } from "react"
+import { useState, useMemo, useEffect, useRef, useDeferredValue } from "react"
 import { useApp } from "../AppContext"
 import { Search } from "lucide-react"
 import lugatVerisi from "../data/lugat.json"
 
+/* PARÇA PARÇA ÇİZİM (28 Aralık 2026): 42 bin kelimenin hepsi birden çiziliyordu (~127 bin öğe,
+   4 milyon px); sayfa açılırken telefon donuyordu. Liste ilk 60 kelimeyle başlar, sona
+   yaklaşınca 80'er eklenir; arama yazılırken süzme ertelenir (yazı takılmasın). */
+const ILK = 60, EK = 80
+const KELIMELER = Object.entries(lugatVerisi).map(([k, a]) => [k, a, `${k}\n${a}`.toLowerCase()])
 
 export default function Lugat() {
   const { theme } = useApp()
   const [aramaMetni, setAramaMetni] = useState("")
-
-  const kelimeler = Object.entries(lugatVerisi)
-  const filtrelenmis = kelimeler.filter(([kelime, anlam]) => {
-    const aranan = aramaMetni.toLowerCase()
-    return (
-      kelime.toLowerCase().includes(aranan) ||
-      anlam.toLowerCase().includes(aranan)
-    )
-  })
+  const aranan = useDeferredValue(aramaMetni.toLowerCase())
+  const filtrelenmis = useMemo(() => aranan ? KELIMELER.filter(x => x[2].includes(aranan)) : KELIMELER, [aranan])
+  const [adet, setAdet] = useState(ILK)
+  useEffect(() => { setAdet(ILK) }, [aranan])
+  const sonRef = useRef(null)
+  useEffect(() => {
+    const el = sonRef.current
+    if (!el || adet >= filtrelenmis.length) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setAdet(a => a + EK) }, { rootMargin: "1200px 0px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [adet, filtrelenmis])
+  const kelimeler = KELIMELER
 
   return (
     /* TAŞMA (17 Ekim 2026, iPhone ekran görüntüsü): bir anlamdaki boşluksuz uzun ifade
@@ -84,7 +93,7 @@ export default function Lugat() {
 
       {/* Kelime listesi */}
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        {filtrelenmis.map(([kelime, anlam]) => (
+        {filtrelenmis.slice(0, adet).map(([kelime, anlam]) => (
           <div
             key={kelime}
             style={{
@@ -126,6 +135,7 @@ export default function Lugat() {
           </div>
         ))}
 
+        {adet < filtrelenmis.length && <div ref={sonRef} aria-hidden="true" style={{ height: "1px" }} />}
         {filtrelenmis.length === 0 && (
           <div
             style={{

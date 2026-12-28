@@ -863,6 +863,9 @@ export default function SesliOkumaKontrol({
                     {kucukDugme("Sil", () => vukufSil("ar"))}
                   </div>
                 )}
+                <div style={{ marginTop: "8px", fontSize: "10.5px", color: theme.textSecondary, opacity: 0.85, lineHeight: 1.4 }}>
+                  Arapça okuyuşta zaman zaman hatalar olabilir.
+                </div>
               </>
   )
   return (

@@ -302,6 +302,21 @@ export default function SayfaSahnesi({ children, etkin }) {
       birak(); yansimaTemizle()
     }
   }, [etkin])   // eslint-disable-line react-hooks/exhaustive-deps
+  // Yan menü açıkken sola kaydırmak menüyü kapatır (menüde ya da kartta, ≥60 px, yatay ağırlıklı)
+  useEffect(() => {
+    if (!acik) return
+    let bas = null
+    const basla = (e) => { bas = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, z: performance.now() } : null }
+    const bitir = (e) => {
+      const b = bas; bas = null
+      if (!b) return
+      const t = e.changedTouches[0], dx = t.clientX - b.x, dy = t.clientY - b.y
+      if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.5 && performance.now() - b.z < 800) kapat()
+    }
+    window.addEventListener("touchstart", basla, { passive: true })
+    window.addEventListener("touchend", bitir, { passive: true })
+    return () => { window.removeEventListener("touchstart", basla); window.removeEventListener("touchend", bitir) }
+  }, [acik, kapat])
   // Açıkken geri tuşu / Esc menüyü kapatır
   useEffect(() => {
     if (!acik) return

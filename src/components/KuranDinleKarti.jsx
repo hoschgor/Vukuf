@@ -419,7 +419,7 @@ function SiraliBolum({ id, ipucu, theme, children }) {
   const dinleyici = useMemo(() => Object.fromEntries(Object.entries(listeners || {})
     .map(([k, f]) => [k, (e) => { if (!yaziAlaniMi(e)) f(e) }])), [listeners])
   return (
-    <div ref={setNodeRef} {...dinleyici} className="vk-kd-bolum"
+    <div ref={setNodeRef} {...dinleyici} className="vk-kd-bolum" data-kd-bolum={id}
       style={{
         position: "relative", display: "flow-root",
         transform: transform ? CSS.Translate.toString({ ...transform, x: 0 }) : undefined, transition,
@@ -545,6 +545,20 @@ export default function KuranDinleKarti({ theme }) {
   const [paylasVeri, setPaylasVeri] = useState(null)
   const [ekAcik, setEkAcik] = useState(false)          // çalardaki fazlalık düğmeler
   const kartRef = useRef(null)
+  /* KÂRİ SEÇİNCE ÇALMAYA HAZIR (28 Aralık 2026): çalma listesi açık ve doluysa "Listeyi çal"ın
+     bulunduğu liste çekmecesi, değilse oynat düğmelerinin olduğu KISIMLAR çekmecesi açılır ve
+     görünür yere kaydırılır */
+  const kariSecVeAc = (id) => {
+    setKari(id)
+    const listeyle = cl.acik && lt && lt.parcalar.length > 0
+    if (listeyle) listePaneliAcikYaz(true)
+    else if (!listeAcik && !sureAramaAcik) setListeAcik(true)
+    const hedef = listeyle ? "liste" : "kisimlar"
+    setTimeout(() => {
+      const el = kartRef.current && kartRef.current.querySelector(`[data-kd-bolum="${hedef}"]`)
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    }, 120)
+  }
 
   // GELEN PAYLAŞIM (15 Kasım 2026): data/paylasim.js "?d=…" bağlantısını buraya bırakır
   useEffect(() => {
@@ -769,7 +783,7 @@ export default function KuranDinleKarti({ theme }) {
               <KariCipi key={k.id} k={k} theme={theme} duzenle={kariDuzenle}
                 sec={k.id === kari.id} gizli={duzen.gizli.includes(k.id)}
                 calarK={!!(calan && calan.kariId === k.id && durum === "caliyor")}
-                onSec={setKari} onGizle={kariGizle} onSil={kariCikar} />
+                onSec={kariSecVeAc} onGizle={kariGizle} onSil={kariCikar} />
             ))}
           </div>
         </SortableContext>

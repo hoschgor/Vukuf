@@ -458,7 +458,7 @@ const KONULAR = [
     nerede: "Sesli okuma → dişli simgesi",
     metin: [
       "Ses kaynağı olarak Vukuf sesi ya da cihaz sesi seçilebilir. Vukuf sesi bir kez indirilir ve sonra internet olmadan da okur; cihaz sesi telefonun ya da tarayıcının kendi sesidir.",
-      "Âyetler bölümünde kaynağı belli âyetlerin nasıl okunacağı seçilebilir: hafız sesiyle seçildiğinde sûre adı ve âyet numarasından sonra hafız kaydı, ardından meal okunur; \"Yalnız meal\" seçildiğinde hafız kaydı atlanır.",
+      "Âyetler bölümünde kaynağı belli âyetlerin nasıl okunacağı seçilebilir: hafız sesiyle seçildiğinde sûre adı ve âyet numarasından sonra hafız kaydı, ardından meal okunur; \"Arapça sesle\" seçildiğinde hafız kaydı yerine metinde alıntılanan kısım (âyetin tamamı değil) Arapça sesle okunur, Arapça ses yoksa hafız kaydı çalınır; \"Yalnız meal\" seçildiğinde hafız kaydı atlanır.",
       "Kaynağı belirtilmemiş Arapça ibarelerde haber verilmesi, atlanması ya da Arapça sesle okunması seçilebilir. Arapça ses olarak bir kez indirilen Kerîm sesi ya da cihaz sesi kullanılabilir. Evrad ve Ezkâr'da Arapça kısımlar yapay sesle okunmaz.",
       "Âyetlerden ve Arapça ibarelerden önce kısa bir işaret sesi çalınır; bu ses ve okunan yerin takibi buradan açılıp kapatılabilir. İndirilen sesler yine buradan silinebilir; kapladıkları yer Ayarlar → Veriler → Depolama bölümünde görünür.",
     ],
@@ -815,7 +815,7 @@ const KONULAR = [
     metin: [
       "Yan menüde sol üstteki menü düğmesine dokunulunca sayfa küçülüp sağa eğik bir kart olarak çekilir, arkada sayfanın bulanık yansıması görünür. Menüden başka bir sayfa seçildiğinde menü açık kalır, kart yeni sayfaya geçer. Karta ya da boş bir yere dokunmak, sola kaydırmak, çarpıya basmak veya seçili sayfayı yeniden seçmek menüyü kapatır; sayfa tam ekrana döner.",
       "Menü altta ya da solda bir çubuk olarak da durabilir. Çubukta bir sayfaya dokunulunca sayfa yerinden ayrılmadan yeni sayfaya geçer. Çubuk yarım saniye basılı tutulup sürüklenerek alttan sola ya da soldan alta taşınabilir; sığmayan sayfalar için çubuğun içi parmakla kaydırılır (altta sağa-sola, solda yukarı-aşağı). Çubuk alttayken sayfanın üzerinde sola kaydırmak sonraki, sağa kaydırmak önceki sayfayı açar (yatay kayan raflarda ve şeritlerde değil).",
-      "Sayfa geçişi \"Sayfa çevirme\" seçiliyse sayfa kitap yaprağı gibi çevrilir: sonraki bir sayfaya geçerken yaprak sağdan sola, önceki bir sayfaya geçerken soldan sağa döner. \"Yığından\" seçiliyse eski sayfa menünün ters yönüne kayar, yenisi arkadaki yığından gelir. \"Kapalı\" ile animasyonsuz geçilir.",
+      "Sayfa geçişi \"Sayfa çevirme\" seçiliyse sayfa kitap yaprağı gibi çevrilir: sonraki bir sayfaya geçerken yaprak sağdan sola, önceki bir sayfaya geçerken soldan sağa döner. \"Yığından\" seçiliyse eski sayfa menünün ters yönüne kayar, yenisi arkadaki yığından gelir. \"Kısa\" seçiliyse yan menüde bir sayfa seçilince kart yeni sayfaya geçer ve menü hemen kapanır. \"Klasik\" eski düz yan menüdür: sayfa yerinde kalır, menü soldan kayarak gelir, sayfa seçilince kapanır. \"Kapalı\" ile animasyonsuz geçilir.",
       "Ayarlar → Ana menü'deki sayfa listesinde sayfalar basılı tutulup sürüklenerek sıralanır; yan menü ve çubuk bu sırayı izler. Bölüm açılınca satırların ortasında beliren altı nokta bunu hatırlatır. Kitaplık ve Arama dışındaki sayfalar anahtarlarıyla menüden kaldırılabilir; Lügat başlangıçta kapalıdır.",
     ],
     anahtar: "ana menü yan menü alt çubuk sol çubuk sürükle taşı kaydır sırala sıra gizle sayfa geçişi çevirme kitap yaprak yığın animasyon dal",

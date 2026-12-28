@@ -143,6 +143,7 @@ export default function SayfaSahnesi({ children, etkin }) {
   const yansimaRef = useRef(null)
   const [acik, setAcik] = useState(false)          // yan menü açık: kart eğik
   const [katman, setKatman] = useState(false)      // yansıma görünür
+  const [klasik, setKlasik] = useState(false)      // açık menü klasik (eski düz yan menü; sayfa yerinde kalır)
   const d = useRef({ sabit: false, acik: false, mesgul: false, kapatBekle: false })
   const rotaBekleyen = useRef(null)
   const golge = koyuTema(theme) ? "-14px 18px 44px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.06)" : "-14px 18px 44px rgba(40,25,10,.28)"
@@ -184,6 +185,13 @@ export default function SayfaSahnesi({ children, etkin }) {
   const ac = useCallback(() => {
     const el = ref.current
     if (!el || d.current.acik || d.current.mesgul) return
+    // KLASİK: eski düz yan menü; sayfa kart olmaz, yalnız arkası hafifçe karartılır
+    if (sayfaMenusuOku().gecis === "klasik") {
+      d.current.acik = true; d.current.klasik = true
+      setKlasik(true); setAcik(true)
+      return
+    }
+    d.current.klasik = false; setKlasik(false)
     sabitle()
     yansimaYenile()
     d.current.acik = true
@@ -199,6 +207,7 @@ export default function SayfaSahnesi({ children, etkin }) {
     const el = ref.current
     if (!el || !d.current.acik) return
     if (d.current.mesgul) { d.current.kapatBekle = true; return }
+    if (d.current.klasik) { d.current.acik = false; setAcik(false); return }
     d.current.acik = false
     setAcik(false); setKatman(false)
     el.style.transform = DUZ; el.style.borderRadius = "0px"; el.style.boxShadow = "none"
@@ -211,7 +220,16 @@ export default function SayfaSahnesi({ children, etkin }) {
     if (!el || d.current.mesgul) return
     const { gecis } = sayfaMenusuOku()
     const acikMi = d.current.acik
-    if (gecis === "yok" || hareketAz()) {
+    // Klasik: menü kapanır, sayfa doğrudan açılır
+    if (acikMi && d.current.klasik) { navigate(yolu); window.scrollTo(0, 0); kapat(); return }
+    // Kısa: kart yeni sayfaya geçer ve menü hemen kapanır (çevirme/yığın yok)
+    if (acikMi && gecis === "kisa") {
+      d.current.mesgul = true
+      try { navigate(yolu); await rotaBekle(); el.scrollTop = 0 } finally { d.current.mesgul = false }
+      kapat()
+      return
+    }
+    if (gecis === "yok" || gecis === "kisa" || gecis === "klasik" || hareketAz()) {
       navigate(yolu)
       if (acikMi) { await rotaBekle(); el.scrollTop = 0; yansimaYenile() } else window.scrollTo(0, 0)
       return
@@ -327,7 +345,7 @@ export default function SayfaSahnesi({ children, etkin }) {
 
   // mesgulMu: geçiş sürerken menüler dokunuşu almasın (dal yeni sayfaya uzayıp sayfa değişmezse ikisi ayrışıyordu)
   const mesgulMu = useCallback(() => d.current.mesgul, [])
-  const api = useMemo(() => ({ acik, ac, kapat, git, mesgulMu }), [acik, ac, kapat, git, mesgulMu])
+  const api = useMemo(() => ({ acik, klasik, ac, kapat, git, mesgulMu }), [acik, klasik, ac, kapat, git, mesgulMu])
   // Alt/sol çubuk sayfanın üstünü kapatmasın: içerik o kadar içeri alınır
   const pay = etkin && konum === "alt" ? { paddingBottom: "calc(96px + env(safe-area-inset-bottom))" }
     : etkin && konum === "sol" ? { paddingLeft: "88px" } : null
@@ -353,7 +371,10 @@ export default function SayfaSahnesi({ children, etkin }) {
           </div>
           <div aria-hidden="true" style={yiginStil(" translateX(-64px) scale(.84)", .25)} />
           <div aria-hidden="true" style={yiginStil(" translateX(-34px) scale(.92)", .55)} />
-          {acik && <div onClick={kapat} aria-label="Menüyü kapat" style={{ position: "fixed", inset: 0, zIndex: Z.kalip, cursor: "pointer" }} />}
+          {acik && <div onClick={kapat} aria-label="Menüyü kapat" style={{ position: "fixed", inset: 0, zIndex: Z.kalip, cursor: "pointer",
+            ...(klasik ? { background: "rgba(0,0,0,0.3)", animation: "vk-sahne-karart .25s ease" } : null) }}>
+            {klasik && <style>{"@keyframes vk-sahne-karart { from { opacity: 0 } }"}</style>}
+          </div>}
         </>,
         document.body,
       )}

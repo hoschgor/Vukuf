@@ -6,14 +6,15 @@
 
    28 Aralık 2026 — ana menünün yeri ve sayfa geçişi (cihazda saklı):
      konum: "yan" (açılır yan menü) | "alt" (alttaki dallı çubuk) | "sol" (soldaki dallı çubuk)
-     gecis: "cevir" (kitap sayfası gibi) | "yigin" (yığından) | "yok"
+     gecis: "cevir" (kitap sayfası gibi) | "yigin" (yığından) | "kisa" (yan menüde sayfa seçilince
+            menü hemen kapanır) | "klasik" (eski düz yan menü; sayfa yerinde kalır) | "yok"
    Alt ve sol çubuk basılı tutup sürüklenerek birbirine çevrilebilir (SayfaCubugu).
    ═══════════════════════════════════════════════════════════════════════════ */
 import { useSyncExternalStore } from "react"
 
 const ANAHTAR = "vukuf-sayfa-menusu"
 const VARSAYILAN = { konum: "yan", gecis: "cevir" }
-const KONUMLAR = ["yan", "alt", "sol"], GECISLER = ["cevir", "yigin", "yok"]
+const KONUMLAR = ["yan", "alt", "sol"], GECISLER = ["cevir", "yigin", "kisa", "klasik", "yok"]
 
 let durum = (() => {
   try {

@@ -18,7 +18,7 @@ import { menuGenisligi, SAHNE_Z } from "./SayfaSahnesi"
 const S = (ms) => ms / DAL_HIZ
 const EASE = "cubic-bezier(.32,.72,0,1)"
 
-export default function YanMenu({ theme, ogeler, altOgeler = [], aktifYol, acik, onSec, onKapat, mesgulMu }) {
+export default function YanMenu({ theme, ogeler, altOgeler = [], aktifYol, acik, onSec, onKapat, mesgulMu, klasik = false }) {
   const tum = [...ogeler, ...altOgeler.map(o => ({ ...o, sonda: true }))]
   const bulunan = tum.findIndex(o => o.path === aktifYol)
   const [secili, setSecili] = useState(bulunan)
@@ -76,13 +76,20 @@ export default function YanMenu({ theme, ogeler, altOgeler = [], aktifYol, acik,
     onSec(tum[i].path, once >= 0 ? Math.sign(i - once) : 1)
   }
 
-  const gen = menuGenisligi()
+  // Klasik: eski düz çekmece (240 px, zeminli, soldan kayar); sayfa yerinde kalır
+  const gen = klasik ? 240 : menuGenisligi()
   return createPortal(
     <nav aria-label="Ana menü" aria-hidden={!acik} onClick={(e) => { if (e.target === e.currentTarget || e.target === listeRef.current) onKapat() }}
       style={{
         position: "fixed", left: 0, top: 0, bottom: 0, width: `${gen}px`, zIndex: SAHNE_Z.menu,
         display: "flex", flexDirection: "column", pointerEvents: acik ? "auto" : "none", visibility: acik ? "visible" : "hidden",
-        transition: `visibility 0s ${acik ? "0s" : `${S(600)}ms`}`,
+        transition: klasik
+          ? `transform .28s ${EASE}, visibility 0s ${acik ? "0s" : ".28s"}`
+          : `visibility 0s ${acik ? "0s" : `${S(600)}ms`}`,
+        ...(klasik ? {
+          background: theme.surface, borderRight: `1px solid ${theme.border}`, boxShadow: "4px 0 18px rgba(0,0,0,0.12)",
+          transform: acik ? "none" : "translateX(-100%)",
+        } : null),
         paddingTop: "calc(env(safe-area-inset-top) + 34px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 18px)",
         ...dalRenkleri(theme), "--vk-ac": theme.accent,
       }}>

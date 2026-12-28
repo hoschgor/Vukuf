@@ -15,6 +15,8 @@ const KONUMLAR = [
 const GECISLER = [
   ["cevir", "Sayfa çevirme", "Kitap sayfası gibi"],
   ["yigin", "Yığından", "Yeni sayfa yığından gelir"],
+  ["kisa", "Kısa", "Seçince menü kapanır"],
+  ["klasik", "Klasik", "Eski düz yan menü"],
   ["yok", "Kapalı", "Animasyonsuz geçiş"],
 ]
 
@@ -26,12 +28,12 @@ export default function SayfaMenusuAyari({ theme }) {
   const grup = (baslik, secenekler, deger, alan) => (
     <div style={{ margin: "4px 4px 12px" }}>
       <div style={{ fontSize: "11px", letterSpacing: "1.2px", textTransform: "uppercase", color: theme.textSecondary, margin: "0 0 6px 2px" }}>{baslik}</div>
-      <div style={{ display: "flex", gap: "6px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
         {secenekler.map(([k, ad, aciklama]) => {
           const sec = deger === k
           return (
             <button key={k} onClick={() => sayfaMenusuYaz({ [alan]: k })} aria-pressed={sec} style={{
-              flex: "1 1 0", minWidth: 0, padding: "7px 8px", borderRadius: "9px", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
+              flex: "1 1 30%", minWidth: "88px", padding: "7px 8px", borderRadius: "9px", fontFamily: "inherit", cursor: "pointer", textAlign: "left",
               border: `1px solid ${sec ? theme.accent : theme.border}`, background: sec ? `${theme.accent}14` : "transparent",
               ...secimCerceve(theme, sec),
             }}>

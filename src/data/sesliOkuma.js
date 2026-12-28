@@ -30,11 +30,14 @@
    ARAPÇA SES (16 Ekim 2026):
      • Kaynağı bilinen âyet → "Neml Sûresi, 30. âyet." + HAFIZ KAYDI (everyayah, Kur'ân
        bölümünde seçili kâri ya da burada seçilen) + meal. Kayıt önbellekte değilse ve
-       internet yoksa kayıt atlanır, meal okunur. (ayar.ayetSes: "hafiz" | "meal")
+       internet yoksa kayıt atlanır, meal okunur. (ayar.ayetSes: "hafiz" | "arapca" | "meal")
+       "arapca" (28 Aralık 2026): âyetin yalnız metinde alıntılanan kısmı Arapça sesle okunur
+       (hafız kaydı âyetin bir kısmı alınsa da tamamını okuyordu); Arapça ses yoksa hafız kaydı.
      • Kaynağı bilinmeyen Arapça → "Arapça sesle oku" seçiliyse Kerîm (Vukuf sesi,
        isteğe bağlı indirilir) ya da cihazın Arapça sesi (ayar.arSes: "kerim" | "cihaz").
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { arapcaSeslendirmeMetni } from "./arapcaMetin"   // ses motoruna sade Arapça (28 Aralık 2026)
 import { ekranUyanikIste } from "./ekranUyanik"
 import { simdiCalanBirak } from "./simdiCalan"
 import { sureAdi } from "./sureAdlari"
@@ -45,7 +48,7 @@ export const SESLI_KONUM_ANAHTAR = "vukuf-sesli-konum"     // { kitap: { sayfa, 
 // motor: "cihaz" (Web Speech) | "vukuf" (tarayıcı içi Piper — data/vukufSes.js); vukufSes: "antalia" (Fahrettin 16, Fettah ve DFKI 17 Ekim 2026'da çıkarıldı)
 export const SESLI_VARSAYILAN = {
   hiz: 1, sesTr: "", sesAr: "", arapca: "uyari", isaret: true, takip: true, motor: "cihaz", vukufSes: "antalia",
-  ayetSes: "hafiz",      // kaynağı bilinen âyet: "hafiz" (kayıt + meal) | "meal"
+  ayetSes: "hafiz",      // kaynağı bilinen âyet: "hafiz" (kayıt + meal) | "arapca" (alıntılanan metin Arapça sesle + meal) | "meal"
   kari: "",              // "" = Kur'ân bölümünde seçili kâri
   arSes: "kerim",        // kaynağı bilinmeyen Arapça: "kerim" (Vukuf) | "cihaz"
   ses: 1,                // ses düzeyi 0–2 (17 Ekim 2026): Vukuf sesinde 1'in üstü örneklere kazanç
@@ -336,7 +339,7 @@ function ayetAtiflari(text) {
 
 /* ── BİRİMLER ─────────────────────────────────────────────────────────────
    sayfa: { sayfa, metin, dipnotlar?, basliklar? }
-   secenek: { arapca: "uyari"|"atla"|"oku", arapcaSesVar, ayetMeal, hafiz }
+   secenek: { arapca: "uyari"|"atla"|"oku", arapcaSesVar, ayetMeal, hafiz, ayetArapca }
    → [{ sayfa, satir, satirlar?, tip, lang, soyle, goster, isaret }] */
 export function sayfaBirimleri(sayfa, secenek, basSatir = 0) {
   const birimler = []
@@ -384,6 +387,10 @@ export function sayfaBirimleri(sayfa, secenek, basSatir = 0) {
             soyle: `${sureAdi(a.sureNo)} Sûresi, ${siraSayisi(Number(a.ayetNo))} âyet.` })
           // Hafız kaydı (yapay ses değil — gerçek tilâvet)
           if (secenek.hafiz) ekle({ satir: i, satirlar: blok, tip: "kari", lang: "kari", goster: "", soyle: "", sureNo: a.sureNo, ayetNo: a.ayetNo })
+          // Arapça sesle: metinde alıntılanan kısım bir kez (âyetin tamamı değil)
+          else if (secenek.ayetArapca && k === 0) {
+            ekle({ satir: i, satirlar: blok, tip: "arapca", lang: "ar", goster: "", soyle: arapcaSeslendirmeMetni(blok.map(x => gorunur(satirlar[x])).join(" ")) })
+          }
           const meal = secenek.ayetMeal?.[a.sureNo]?.[a.ayetNo]
           const mealMetni = typeof meal === "string" ? meal : (meal && (meal.meal || meal.metin)) || ""
           if (mealMetni) {
@@ -393,7 +400,7 @@ export function sayfaBirimleri(sayfa, secenek, basSatir = 0) {
         })
       } else if (arapcaOku) {
         const metin = blok.map(k => gorunur(satirlar[k])).join(" ")
-        ekle({ satir: i, satirlar: blok, tip: "arapca", lang: "ar", isaret: true, goster: "", soyle: metin })
+        ekle({ satir: i, satirlar: blok, tip: "arapca", lang: "ar", isaret: true, goster: "", soyle: arapcaSeslendirmeMetni(metin) })
       } else if (secenek.arapca !== "atla") {
         ekle({ satir: i, satirlar: blok, tip: "uyari", lang: "tr", isaret: true, goster: "", soyle: "Arapça ibare." })
       }
@@ -418,7 +425,7 @@ export function sayfaBirimleri(sayfa, secenek, basSatir = 0) {
       if (son < goster.length) parcalar.push({ ar: false, t: goster.slice(son) })
       for (const p of parcalar) {
         if (p.ar) {
-          if (arapcaOku && p.t.trim()) ekle({ satir: i, tip: "arapca", lang: "ar", goster: p.t.trim(), soyle: p.t.trim() })
+          if (arapcaOku && p.t.trim()) ekle({ satir: i, tip: "arapca", lang: "ar", goster: p.t.trim(), soyle: arapcaSeslendirmeMetni(p.t) })
           continue
         }
         cumleler(p.t).forEach(c => {
@@ -790,7 +797,8 @@ function motorKur() {
       }
       // Kerîm (Arapça Vukuf sesi) indirilmiş mi? Yalnız "Arapça sesle oku" açıkken bakılır
       let kerimVar = false
-      if (arapcaOku && ayar.arSes !== "cihaz") {
+      const ayetArapcaIstek = ayar.ayetSes === "arapca" && !arapcaKapaliKitap
+      if ((arapcaOku || ayetArapcaIstek) && ayar.arSes !== "cihaz") {
         try { vs = vs || await import("./vukufSes"); kerimVar = await vs.indirilmisMi("ar") } catch { kerimVar = false }
       }
       if (!sesliDestekVar() && ayar.motor !== "vukuf") { yay({ durum: "kapali", hata: "destek" }); return }
@@ -814,7 +822,10 @@ function motorKur() {
       }
       kitap = kitapId
       sayfalar = kitapMetni || []
-      secenek = { arapca: arapcaAyari, arapcaSesVar: arapcaAyari === "oku" && (!!sesAr || kerimAcik), ayetMeal, hafiz: ayar.ayetSes !== "meal" }
+      // Âyet Arapça sesle isteniyor ama Arapça ses yoksa (ya da Evrad ve Ezkâr) hafız kaydına dönülür
+      const ayetArapca = ayetArapcaIstek && (!!sesAr || kerimAcik)
+      secenek = { arapca: arapcaAyari, arapcaSesVar: arapcaAyari === "oku" && (!!sesAr || kerimAcik), ayetMeal,
+        ayetArapca, hafiz: ayar.ayetSes !== "meal" && !ayetArapca }
       const basIdx = Math.max(0, sayfalar.findIndex(s => s.sayfa === baslangic?.sayfa))
       sonSayfaIdx = basIdx
       // Kullanıcı bir kelimeye dokunarak başlattıysa: sayfanın tamamı kurulur, o kelimenin cümlesinden öncesi atılır

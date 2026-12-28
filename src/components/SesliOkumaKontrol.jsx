@@ -844,8 +844,27 @@ export default function SesliOkumaKontrol({
   const arapcaOku = ayar.arapca === "oku" && !arapcaKapali
   const secSes = VUKUF_SES_LISTESI.find(v => v.id === ayar.vukufSes) || VUKUF_SES_LISTESI[0]
   const secGrup = secSes.grup
-  const kerimSecili = arapcaOku && (ayar.arSes !== "cihaz" || !sesler.ar.length)
+  // Arapça ses hem kaynaksız ibarelerde hem (seçilirse) âyetlerde kullanılır
+  const ayetArapca = ayar.ayetSes === "arapca" && !arapcaKapali
+  const arapcaSesGerek = arapcaOku || ayetArapca
+  const kerimSecili = arapcaSesGerek && (ayar.arSes !== "cihaz" || !sesler.ar.length)
 
+  // Kerîm / cihaz sesi seçimi ve Kerîm indirme alanı (âyetlerde ve kaynaksız ibarelerde ortak)
+  const arapcaSesSecimi = (
+              <>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "8px" }}>
+                  {cip(kerimSecili, "Kerîm", () => ayarDegis({ arSes: "kerim" }))}
+                  {cip(!kerimSecili, "Cihaz sesi", () => ayarDegis({ arSes: "cihaz" }), !sesler.ar.length)}
+                </div>
+                {kerimSecili && indirmeAlani("ar", `Kerîm sesi bir kez indirilir (yaklaşık ${eksik.ar || (vukufHazir.antalia ? VUKUF_ARAPCA_MB : VUKUF_ARAPCA_MB + VUKUF_MOTOR_MB)} MB). Harekeli metinleri daha doğru okur.`)}
+                {kerimSecili && vukufHazir.ar && (
+                  <div style={{ marginTop: "8px", fontSize: "11px", color: theme.textSecondary, display: "flex", gap: "8px", alignItems: "center" }}>
+                    <span style={{ flex: 1 }}>Kerîm cihazda.</span>
+                    {kucukDugme("Sil", () => vukufSil("ar"))}
+                  </div>
+                )}
+              </>
+  )
   return (
     <>
       {vurguStili}
@@ -927,10 +946,12 @@ export default function SesliOkumaKontrol({
 
             {baslik("Âyetler")}
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-              {cip(ayar.ayetSes !== "meal", "Hafız sesiyle", () => ayarDegis({ ayetSes: "hafiz" }))}
+              {cip(ayar.ayetSes !== "meal" && ayar.ayetSes !== "arapca", "Hafız sesiyle", () => ayarDegis({ ayetSes: "hafiz" }))}
+              {cip(ayar.ayetSes === "arapca", "Arapça sesle", () => ayarDegis({ ayetSes: "arapca" }), arapcaKapali)}
               {cip(ayar.ayetSes === "meal", "Yalnız meal", () => ayarDegis({ ayetSes: "meal" }))}
             </div>
-            {ayar.ayetSes !== "meal" && (
+            {ayetArapca && !arapcaOku && arapcaSesSecimi}
+            {(ayar.ayetSes === "hafiz" || !ayar.ayetSes || (ayar.ayetSes === "arapca" && arapcaKapali)) && (
               <div style={{ marginTop: "8px" }}>
                 {secici(ayar.kari || "", v => ayarDegis({ kari: v }), [
                   ["", `Kur'ân bölümündeki kâri (${kariAdi(kariSec({}))})`],
@@ -938,9 +959,11 @@ export default function SesliOkumaKontrol({
                 ])}
               </div>
             )}
-            {not(ayar.ayetSes !== "meal"
-              ? "Kaynağı belli âyetlerde sûre adı ve âyet numarasından sonra hafız kaydı, ardından meal okunur. Kayıt indirilmemişse internet gerekir."
-              : "Kaynağı belli âyetlerde sûre adı ve âyet numarası, ardından meal okunur.")}
+            {not(ayar.ayetSes === "meal"
+              ? "Kaynağı belli âyetlerde sûre adı ve âyet numarası, ardından meal okunur."
+              : ayetArapca
+                ? "Kaynağı belli âyetlerde sûre adı ve âyet numarasından sonra metinde alıntılanan kısım Arapça sesle (âyetin tamamı değil), ardından meal okunur. Arapça ses yoksa hafız kaydı çalınır."
+                : "Kaynağı belli âyetlerde sûre adı ve âyet numarasından sonra hafız kaydı, ardından meal okunur. Kayıt indirilmemişse internet gerekir.")}
 
             {baslik("Kaynağı belirtilmemiş Arapça ibareler")}
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
@@ -949,21 +972,7 @@ export default function SesliOkumaKontrol({
               {cip(arapcaOku, "Arapça sesle oku", () => ayarDegis({ arapca: "oku" }), arapcaKapali)}
             </div>
             {arapcaKapali && not("Evrad ve Ezkâr'da Arapça kısımlar yapay sesle okunmaz.")}
-            {arapcaOku && (
-              <>
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "8px" }}>
-                  {cip(kerimSecili, "Kerîm", () => ayarDegis({ arSes: "kerim" }))}
-                  {cip(!kerimSecili, "Cihaz sesi", () => ayarDegis({ arSes: "cihaz" }), !sesler.ar.length)}
-                </div>
-                {kerimSecili && indirmeAlani("ar", `Kerîm sesi bir kez indirilir (yaklaşık ${eksik.ar || (vukufHazir.antalia ? VUKUF_ARAPCA_MB : VUKUF_ARAPCA_MB + VUKUF_MOTOR_MB)} MB). Harekeli metinleri daha doğru okur.`)}
-                {kerimSecili && vukufHazir.ar && (
-                  <div style={{ marginTop: "8px", fontSize: "11px", color: theme.textSecondary, display: "flex", gap: "8px", alignItems: "center" }}>
-                    <span style={{ flex: 1 }}>Kerîm cihazda.</span>
-                    {kucukDugme("Sil", () => vukufSil("ar"))}
-                  </div>
-                )}
-              </>
-            )}
+            {arapcaOku && arapcaSesSecimi}
 
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "12px" }}>
               {cip(ayar.isaret, ayar.isaret ? "İşaret sesi açık" : "İşaret sesi kapalı", () => ayarDegis({ isaret: !ayar.isaret }))}

@@ -923,7 +923,7 @@ export default function Navbar() {
       {/* ═══ ANA MENÜ (28 Aralık 2026) — yan menü (sayfa sağda eğik kart) ya da alt/sol dallı çubuk ═══ */}
       {sahne && (
         <YanMenu theme={theme} ogeler={anaNavItems} altOgeler={altNavItems} aktifYol={location.pathname}
-          acik={menuAcik} onKapat={() => sahne.kapat()} onSec={(yol, yon) => sahne.git(yol, { eksen: "y", yon })} mesgulMu={sahne.mesgulMu} />
+          acik={menuAcik} onKapat={() => sahne.kapat()} onSec={(yol, yon) => sahne.git(yol, { eksen: "y", yon })} mesgulMu={sahne.mesgulMu} klasik={sahne.klasik} />
       )}
       {sahne && sayfaMenusu.konum !== "yan" && (
         <SayfaCubugu theme={theme} konum={sayfaMenusu.konum} ogeler={anaNavItems} altOgeler={altNavItems}

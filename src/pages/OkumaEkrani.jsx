@@ -85,6 +85,7 @@ import BarSiraPaneli, { barSatirOlc } from '../components/BarSiraPaneli'
 import GorselOlustur from '../components/GorselOlustur'
 import GezinmeDugmeAyari from "../components/GezinmeDugmeAyari"
 import BarGizlemeSekli, { useGizlemeTipi, useKaydirmaylaBar } from "../components/BarGizlemeSekli"
+import { useHoverDestek, useHoverZamanlayici } from "../data/hooks/useHoverAnlam"
 
 // ════════════════════════════════════════════════════════════════
 // SABİTLER
@@ -621,6 +622,8 @@ function lugatZemin(renk) {
 
 function MetinParcasiIc({
   metin, sayfaNo, lugatAktif, onKelimeTikla,
+  // Fareyle üzerine gelince lügat (29 Aralık 2026): (icinde, kelime, anlam, kavram, secenekler, el)
+  onKelimeFare,
   // kayitModu (14 Kasım 2026): kayıt koyma kipinde lügat kelimesine dokunmak lügat açmaz;
   // dokunuş yalnız kaydın yerini seçer (kapsayıcının tıklaması işler)
   kayitModu = false,
@@ -1116,15 +1119,18 @@ function MetinParcasiIc({
               const kelimeRenk = kavramVarMi(kavram) ? (kavramRenk || lugatRenk) : lugatRenk
               const vurgulu  = vurgulananMi(si, ki)
               const lgKey = es ? `${sayfaNo}-e-${es.kok}` : (bil && bil.rol === "tam") ? `${sayfaNo}-${si}-c-${bil.grup}` : `${sayfaNo}-${si}-w-${ki}`
+              // Birleşikte pop-up başlığı = EŞLEŞEN kısım (secenekler[0].kelime), tüm kelime değil
+              const lugatArg = () => secenekler ? [secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, secenekler.length > 1 ? secenekler : null]
+                : es ? [es.soz, anlam, kavram, null]
+                : kok ? [temiz.slice(0, kok.son), anlam, kavram, null]
+                : [temiz, anlam, kavram, null]
               const lugatTikla = (e) => { if (!vurguModu && !kayitModu && lugatliMi) {
                 basiliYak(lgKey)
-                // Birleşikte pop-up başlığı = EŞLEŞEN kısım (secenekler[0].kelime), tüm kelime değil
-                if (secenekler && secenekler.length > 1) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e, secenekler)
-                else if (secenekler) onKelimeTikla(secenekler[0].kelime, secenekler[0].anlam, secenekler[0].kavram, e)
-                else if (es) onKelimeTikla(es.soz, anlam, kavram, e)
-                else if (kok) onKelimeTikla(temiz.slice(0, kok.son), anlam, kavram, e)
-                else onKelimeTikla(temiz, anlam, kavram, e)
+                const [k, a, kv, sc] = lugatArg()
+                if (sc) onKelimeTikla(k, a, kv, e, sc)
+                else onKelimeTikla(k, a, kv, e)
               } }
+              const fareAcik = onKelimeFare && lugatliMi && !arapDp && !vurguModu && !kayitModu && !altAnlamGoster
               // Çok kelimeli öbekte ("Kadîr-i Rahîm") aradaki boşluk da öbeğe ait: dokununca aynı lügat
               const grupDevam = lugatliMi && ((es && !es.son) || (bil && bil.rol === "tam"))
               const kelimeEl = (
@@ -1134,6 +1140,8 @@ function MetinParcasiIc({
                   data-vurgu={vurgulu ? vurgulu.id : undefined}
                   onMouseDown={e => kelimeMouseDown(si, ki, e)}
                   onMouseUp={() => kelimeMouseUp(si, ki)}
+                  onMouseEnter={fareAcik ? (e) => onKelimeFare(true, ...lugatArg(), e.currentTarget) : undefined}
+                  onMouseLeave={fareAcik ? () => onKelimeFare(false) : undefined}
                   onClick={arapDp
                     ? (e) => { if (!vurguModu && !kayitModu) { e.stopPropagation(); onDipnotTikla(arapDp, e) } }
                     : lugatTikla}
@@ -1924,6 +1932,16 @@ useEffect(() => {
 // yüklenince lügat bu eşlemeden çalışır (sözlükten kök tahmini yapılmaz)
 const anlamVar = RISALE_ANLAM.has(id)
 const altAnlamAcik = useAltAnlam()
+const hoverDestek = useHoverDestek()
+const hoverAcikRef = useRef(false)
+const hoverZaman = useHoverZamanlayici({
+  ac: (kelime, anlam, kavram, secenekler, el) => {
+    if (!hoverAcikRef.current || !el?.isConnected) return
+    setPopupKavramAcik(false)
+    setPopup(p => (p && !p.hover) ? p : { ...lugatPopupVerisi(kelime, anlam, kavram, el, secenekler), hover: true })
+  },
+  kapat: () => setPopup(p => (p && p.hover) ? null : p),
+})
 // KELİME ETKİSİ (data/risaleAnlam.js): kelime altında anlam açıkken lügat anahtarı bu seçime bağlı.
 // Açılışta ve anlam açılınca lügat seçime eşitlenir; menüdeki lügat anahtarı da seçimi günceller.
 const kelimeEtki = useKelimeEtki()
@@ -1935,6 +1953,7 @@ const kelimeEtkiSec = (v) => { kelimeEtkiYaz(v); setLugatActive(v === "lugat") }
 const sayfaEtki = lugatEtkin ? "lugat" : kelimeEtki
 const okunanGorunum = useOkunanGorunum()   // vurgu dallarının salınımı mushaftaki ayarla aynı
 const anlamGerek = anlamVar && (altAnlamAcik || lugatEtkin)
+hoverAcikRef.current = hoverDestek && lugatEtkin && !altAnlamAcik
 const [anlamVeri, setAnlamVeri] = useState(null)
 const [anlamHata, setAnlamHata] = useState(false)
 useEffect(() => {
@@ -2398,13 +2417,14 @@ if (!isleyiciRef.current) {
   isleyiciRef.current = {
     g,
     kelimeTikla: (...a) => g.kelimeTikla(...a),
+    kelimeFare: (...a) => g.kelimeFare(...a),
     vurguEkle: (...a) => g.vurguEkle(...a),
     vurguKelimeSil: (...a) => g.vurguKelimeSil(...a),
     dipnotTikla: (...a) => g.dipnotTikla(...a),
   }
 }
 const sabit = isleyiciRef.current
-Object.assign(sabit.g, { kelimeTikla, vurguEkle, vurguKelimeSil, dipnotTikla })
+Object.assign(sabit.g, { kelimeTikla, kelimeFare, vurguEkle, vurguKelimeSil, dipnotTikla })
 useEffect(() => {
   if (lugatHazir) return
   let iptal = false
@@ -2620,6 +2640,7 @@ const sayfaIcerik = (sayfa, mod) => (
     sozlukAnlam={!anlamVar}
     kayitModu={kayitKonumModu}
     onKelimeTikla={sabit.kelimeTikla}
+    onKelimeFare={sabit.kelimeFare}
     aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
     lugatSurum={lugatSurum}
     onLugatSecim={setAktifLugatKey}
@@ -4211,19 +4232,33 @@ function fontSecimDegistir(grupId, fontId) {
   if (grupId === "arapca") { setArapcaElle(true); try { localStorage.setItem("vukuf-arapca-elle", "1") } catch {} }
 }
 
+// Lügat penceresinin verisi. Konum TIKLAMA noktasına göre değil, KELİMENİN kutusuna göre (rect);
+// yerlesimEfekti ölçüp yerleştirir
+function lugatPopupVerisi(kelime, anlam, kavram, el, secenekler = null) {
+  let rect = null
+  try { const rr = el?.getBoundingClientRect?.(); if (rr) rect = { top: rr.top, bottom: rr.bottom, left: rr.left, width: rr.width } } catch {}
+  const pw = Math.min(300, window.innerWidth * 0.92)
+  let x = 10, y = 60
+  if (rect) { x = Math.max(8, Math.min(rect.left + rect.width / 2 - pw / 2, window.innerWidth - pw - 8)); y = rect.bottom + 8 }
+  return { kelime, anlam, kavram, secenekler, rect, x, y, yerlesti: !rect }   // rect yoksa doğrudan göster
+}
+
 function kelimeTikla(kelime, anlam, kavram, e, secenekler = null) {
   if (kayitKonumModu) return          // kayıt koyma kipinde lügat açılmaz (14 Kasım 2026)
   // Açık bir panel/pencere varken yapılan dokunuş onu KAPATIR, lügat penceresi açmaz (5 Kasım 2026)
   if (pencereKapatmaDokunusu()) { tumPanelleriKapat(); return }
   atifKaynakYakala(e)   // atıf için tıklanan satırı hatırla
-  // Konum TIKLAMA noktasına göre değil, KELİMENİN kutusuna göre (rect); yerlesimEfekti ölçüp yerleştirir
-  let rect = null
-  try { const rr = e?.currentTarget?.getBoundingClientRect?.(); if (rr) rect = { top: rr.top, bottom: rr.bottom, left: rr.left, width: rr.width } } catch {}
-  const pw = Math.min(300, window.innerWidth * 0.92)
-  let x = 10, y = 60
-  if (rect) { x = Math.max(8, Math.min(rect.left + rect.width / 2 - pw / 2, window.innerWidth - pw - 8)); y = rect.bottom + 8 }
+  hoverZaman.iptal()   // fareyle açılmış pencere tıklamayla sabitlenir
   setPopupKavramAcik(false)
-  setPopup({ kelime, anlam, kavram, secenekler, rect, x, y, yerlesti: !rect })   // rect yoksa doğrudan göster
+  setPopup(lugatPopupVerisi(kelime, anlam, kavram, e?.currentTarget, secenekler))
+}
+
+/* ÜZERİNE GELİNCE LÜGAT (29 Aralık 2026) — fareli ekranda lügat açık, anlam kelimenin altında DEĞİLKEN
+   kelimenin üstünde durunca pencere açılır, ayrılınca kapanır. Tıklamayla açılan pencere sabit kalır. */
+function kelimeFare(icinde, kelime, anlam, kavram, secenekler, el) {
+  if (!hoverAcikRef.current || kayitKonumModu) return
+  if (icinde && el) hoverZaman.gir(kelime, anlam, kavram, secenekler, el)
+  else hoverZaman.cik()
 }
 
 function dipnotTikla(metin, e, etiket = "DİPNOT") {
@@ -6112,8 +6147,8 @@ return (
     {/* Lügat popup */}
     {popup && (
       <>
-        <div onClick={() => setPopup(null)} style={{ position: "fixed", inset: 0, zIndex: 299 }} />
-        <div ref={popupRef} style={{
+        {!popup.hover && <div onClick={() => setPopup(null)} style={{ position: "fixed", inset: 0, zIndex: 299 }} />}
+        <div ref={popupRef} onMouseEnter={popup.hover ? hoverZaman.kal : undefined} onMouseLeave={popup.hover ? hoverZaman.cik : undefined} style={{
           position: "fixed", left: popup.x, top: popup.y,
           background: theme.surface, border: `1px solid ${theme.border}`,
           borderRadius: "12px", padding: "14px 18px", zIndex: 300,
@@ -6397,6 +6432,7 @@ return (
                       sozlukAnlam={!anlamVar}
                       kayitModu={kayitKonumModu}
                       onKelimeTikla={sabit.kelimeTikla}
+                      onKelimeFare={sabit.kelimeFare}
                       aktifLugatKey={sayfaLugatKey(sayfa.sayfa)}
                       lugatSurum={lugatSurum}
                       onLugatSecim={setAktifLugatKey}

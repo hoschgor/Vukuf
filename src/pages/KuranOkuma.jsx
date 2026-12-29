@@ -113,6 +113,7 @@ import GorselOlustur from "../components/GorselOlustur"
 import SayfaKitabi, { SayfaSigdir, useKitapModu, KITAP_MODU_KURAN, yayilimBasi, kitapAyetGoster } from "../components/SayfaKitabi"
 import { MushafCercevesi } from "../components/SayfaSusleri"
 import { pencereKapatmaDokunusu } from "../data/pencereDokunusu"
+import { useHoverDestek, useHoverZamanlayici, hoverOlayi } from "../data/hooks/useHoverAnlam"
 import { useMushaf, sureBaslangicSayfasi, ayetSayfasi } from "../data/hooks/useMushaf"
 import { BESMELE_OKUYANLAR } from "../data/hooks/useAudioPlayer"
 // Oynatıcı artık uygulama kökünde (src/data/oynatici.jsx) — ekrandan çıkınca da sürebilsin
@@ -310,6 +311,54 @@ function dokunulanKutu(e) {
     }
   } catch { /* yoksay */ }
   return null
+}
+
+// Kelime penceresinin verisi (tıklama ve üzerine gelme ortak kullanır)
+function kelimePopupVerisi(kelime, sure, ayet, konum) {
+    const ham = kelime.id ? kelimeAnlamAl(kelime.id) : null
+    const yerAnlami = Array.isArray(ham)
+      ? ham.filter(Boolean).map(String)
+      : (ham ? [String(ham)] : null)
+    const lugatSonuc = yerAnlami && yerAnlami.length ? null : lugat(kelime.arabic)
+    // OKUNUŞ ANLAMDAN BAĞIMSIZ ARANIR. Önceden okunuş yalnız `lugatSonuc`tan
+    // okunuyordu; o da SADECE konum anlamı bulunamadığında dolduruluyor. Konum
+    // anlamı %100'e çıktığından `lugatSonuc` artık hep null kalıyor ve baloncukta
+    // okunuş satırı HİÇ görünmüyordu. Sözlük ayrıca sorulur: okunuş kelimenin
+    // biçimine bağlı, anlamın nereden geldiğiyle ilgisi yok.
+    const okunusKaydi = lugatSonuc || lugat(kelime.arabic)
+    // BİRLEŞİK KELİME: quran.com'un tek kelime saydığı yeri biz iki kelimeye
+    // bölmüşsek (174 yer, ör. "يَا" + "بَنٖي"), baloncuk bunları TEK BİRİM
+    // göstermeli. Aksi hâlde iki ayrı kelimede aynı anlam çıkıyor ve kelime
+    // kelime ilerlerken tekrar/atlama hissi veriyor.
+    const grup = kelime.id ? kelimeGrup[kelime.id] : null
+    const uyeler = grup?.uyeler || null
+    // Öbek yalnız grup DEĞİLSE bakılır (bir kelime ikisine birden girmesin).
+    const obek = (!grup && kelime.id) ? kelimeObek[kelime.id] : null
+    const position = kelime.id ? parseInt(kelime.id.split(":")[2]) : 0
+    return {
+      tip: "kelime",
+      kelime: {
+        // KELİME KİMLİĞİ — baloncuk WBW ses dosyasını bununla buluyor
+        // (kelime-mapping: bizim id → quran.com sırası). Eskiden buraya
+        // KONMUYORDU, dolayısıyla eşleme tablosu yalnız grup üyelerinde
+        // devreye giriyor, tek kelimelerde ham `position`a düşülüyordu —
+        // bölünmenin ayrıştığı âyetlerde yanlış kelime çalıyordu.
+        id:       kelime.id,
+        ham:      grup?.ar || kelime.arabic,
+        // Baloncuk ve kelime kelime ilerleme bunu kullanır: grup üyeleri tek
+        // adım sayılır, ikinci üyeye ayrıca durulmaz.
+        grupUyeleri: uyeler,
+        okunus:   okunusKaydi?.okunuş || "",
+        // Baloncuk bunu "bu anlam şu kelimelerin tamamına ait" diye söyler;
+        // kullanıcı aynı anlamı iki kelimede görünce kusur sanmasın.
+        obek:     obek ? { uyeSayisi: obek.uyeler.length, ar: obek.ar } : null,
+        anlamlar: (yerAnlami && yerAnlami.length) ? yerAnlami : (lugatSonuc?.anlamlar || []),
+        position,
+      },
+      sureNo: sure.id,
+      ayetNo: ayet.no,
+      konum,
+    }
 }
 
 function popupKonum(e) {
@@ -3614,60 +3663,31 @@ function donuseGit(i) {
     // Kelime meali kapalı (varsayılan): dokunuş bir şey açmaz
     if (!kelimeMealiRef.current || !kelimeDokunAcikRef.current) return
     sarfIste()
-    // 1) ÖNCE konuma bağlı anlam (quran.com hizalaması). Doğru olan bu:
-    //    sözlükteki "من → 710 anlam" gibi yığılmalar burada yaşanmaz, çünkü
-    //    anlam kelimenin O YERİNE aittir. Bizim bölünmemiz quran.com'unkinden
-    //    farklıysa (ör. Bakara 40'ta bizde "يَا" + "بَنٖي", onlarda tek kelime)
-    //    ikisi de aynı anlamı gösterir; `kelimeGrup` birleşik yazımı verir.
-    // 2) Yoksa eski sözlüğe düşülür — hiçbir kelime anlamsız kalmasın diye.
-    // Değer TEK METİN ya da METİN DİZİSİ olabilir. İkisi de kabul ediliyor ki
-    // ileride ikinci bir kaynak eklenip aynı konum için birden çok muhtemel
-    // anlam tutulduğunda burada değişiklik gerekmesin.
-    const ham = kelime.id ? kelimeAnlamAl(kelime.id) : null
-    const yerAnlami = Array.isArray(ham)
-      ? ham.filter(Boolean).map(String)
-      : (ham ? [String(ham)] : null)
-    const lugatSonuc = yerAnlami && yerAnlami.length ? null : lugat(kelime.arabic)
-    // OKUNUŞ ANLAMDAN BAĞIMSIZ ARANIR. Önceden okunuş yalnız `lugatSonuc`tan
-    // okunuyordu; o da SADECE konum anlamı bulunamadığında dolduruluyor. Konum
-    // anlamı %100'e çıktığından `lugatSonuc` artık hep null kalıyor ve baloncukta
-    // okunuş satırı HİÇ görünmüyordu. Sözlük ayrıca sorulur: okunuş kelimenin
-    // biçimine bağlı, anlamın nereden geldiğiyle ilgisi yok.
-    const okunusKaydi = lugatSonuc || lugat(kelime.arabic)
-    // BİRLEŞİK KELİME: quran.com'un tek kelime saydığı yeri biz iki kelimeye
-    // bölmüşsek (174 yer, ör. "يَا" + "بَنٖي"), baloncuk bunları TEK BİRİM
-    // göstermeli. Aksi hâlde iki ayrı kelimede aynı anlam çıkıyor ve kelime
-    // kelime ilerlerken tekrar/atlama hissi veriyor.
-    const grup = kelime.id ? kelimeGrup[kelime.id] : null
-    const uyeler = grup?.uyeler || null
-    // Öbek yalnız grup DEĞİLSE bakılır (bir kelime ikisine birden girmesin).
-    const obek = (!grup && kelime.id) ? kelimeObek[kelime.id] : null
-    const position = kelime.id ? parseInt(kelime.id.split(":")[2]) : 0
-    setPopup({
-      tip: "kelime",
-      kelime: {
-        // KELİME KİMLİĞİ — baloncuk WBW ses dosyasını bununla buluyor
-        // (kelime-mapping: bizim id → quran.com sırası). Eskiden buraya
-        // KONMUYORDU, dolayısıyla eşleme tablosu yalnız grup üyelerinde
-        // devreye giriyor, tek kelimelerde ham `position`a düşülüyordu —
-        // bölünmenin ayrıştığı âyetlerde yanlış kelime çalıyordu.
-        id:       kelime.id,
-        ham:      grup?.ar || kelime.arabic,
-        // Baloncuk ve kelime kelime ilerleme bunu kullanır: grup üyeleri tek
-        // adım sayılır, ikinci üyeye ayrıca durulmaz.
-        grupUyeleri: uyeler,
-        okunus:   okunusKaydi?.okunuş || "",
-        // Baloncuk bunu "bu anlam şu kelimelerin tamamına ait" diye söyler;
-        // kullanıcı aynı anlamı iki kelimede görünce kusur sanmasın.
-        obek:     obek ? { uyeSayisi: obek.uyeler.length, ar: obek.ar } : null,
-        anlamlar: (yerAnlami && yerAnlami.length) ? yerAnlami : (lugatSonuc?.anlamlar || []),
-        position,
-      },
-      sureNo: sure.id,
-      ayetNo: ayet.no,
-      konum:  popupKonum(e),
-    })
+    hoverZamanRef.current?.iptal()   // fareyle açılmış pencere tıklamayla sabitlenir
+    setPopup(kelimePopupVerisi(kelime, sure, ayet, popupKonum(e)))
   }, [sarfIste])
+
+  /* ÜZERİNE GELİNCE ANLAM (29 Aralık 2026) — fareli ekranda kelime anlamı "Kelimede" (gizli) iken kelimenin
+     üstünde durunca pencere açılır, ayrılınca kapanır. Tıklamayla açılmış (sabit) pencereye dokunulmaz.
+     Kimliği sabit; ayarlar REF'ten okunur, MushafSayfa yeniden çizilmez. */
+  const hoverDestek = useHoverDestek()
+  const hoverAcikRef = useRef(false)
+  hoverAcikRef.current = hoverDestek && kelimeMeali && mealGor.kelime !== "altinda" && !hifzAcik && !kelimeRenkSec && !incelemeModu && !incelemeSecim && !kayitKonumModu
+  const hoverZaman = useHoverZamanlayici({
+    ac: (kelime, sure, ayet, olay) => {
+      if (!hoverAcikRef.current) return
+      sarfIste()
+      setPopup(p => (p && !p.hover) ? p : { ...kelimePopupVerisi(kelime, sure, ayet, popupKonum(olay)), hover: true })
+    },
+    kapat: () => setPopup(p => (p && p.hover) ? null : p),
+  })
+  const hoverZamanRef = useRef(null)
+  hoverZamanRef.current = hoverZaman
+  const kelimeFare = useCallback((icinde, kelime, sure, ayet, el) => {
+    if (!hoverAcikRef.current) return
+    if (icinde && el) hoverZamanRef.current.gir(kelime, sure, ayet, hoverOlayi(el))
+    else hoverZamanRef.current.cik()
+  }, [])
 
   // Bir âyetin ARAPÇA metnini SAYFA ELEMANLARINDAN toplar — sayfayı çizen kaynağın aynısı,
   // böylece veri şekli ne olursa olsun ekranda görünenle birebir aynı metni alırız.
@@ -5386,6 +5406,9 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
           onMealKapat={kelimeMeali ? () => setKelimeMeali(false) : null}
           mealFont={aktifMealFont.style}
           onKapat={() => setPopup(null)}
+          hover={!!popup.hover}
+          onFareGir={() => hoverZaman.kal()}
+          onFareCik={() => hoverZaman.cik()}
         />
       )}
 
@@ -6707,6 +6730,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                       cuzBaslangic={sayfaCuzBaslangic[sayfa.sayfaNo] ?? null}
                       hizbBaslangic={sayfaHizbBaslangic[sayfa.sayfaNo] ?? null}
                       onKelimeTikla={kelimeTikla}
+                      onKelimeFare={kelimeFare}
                       onAyetTikla={ayetTikla}
                       onSureTikla={(sure, e) => {
                         if (kayitKonumModu) return
@@ -6792,6 +6816,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
                         cuzBaslangic={sayfaCuzBaslangic[no] ?? null}
                         hizbBaslangic={sayfaHizbBaslangic[no] ?? null}
                         onKelimeTikla={kelimeTikla}
+                        onKelimeFare={kelimeFare}
                         onAyetTikla={ayetTikla}
                         onSureTikla={(sure, e) => { if (kayitKonumModu) return; sureTikla(sure, e) }}
                         kayitKonumModu={kayitKonumModu}

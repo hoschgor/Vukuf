@@ -90,6 +90,7 @@ function MushafSayfa({
   player,
   aktifAyet,
   onKelimeTikla,
+  onKelimeFare,   // (icinde, kelime, sure, ayet, el) — fareyle üzerine gelince anlam (KuranOkuma)
   onAyetTikla,
   onSureTikla,
   onKayitTikla,
@@ -530,6 +531,7 @@ function MushafSayfa({
                     if (kayitKonumModu) return
                     onKelimeTikla?.(kelime, el.sure, el.ayet, e)
                   }}
+                  onFare={onKelimeFare ? (icinde, dom) => onKelimeFare(icinde, el.kelime, el.sure, el.ayet, dom) : undefined}
                 />
                 )
               }

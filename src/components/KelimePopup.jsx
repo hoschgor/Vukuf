@@ -37,6 +37,8 @@ export default function KelimePopup({
   // Kelime mealini kapatma (21 Aralık 2026): başta açık gelen meal rahatsız ederse buradan kapanır
   onMealKapat = null,
   mealFont,
+  // Fareyle açılmış pencere (29 Aralık 2026): arka perde yok, fare pencereden çıkınca kapanır
+  hover = false, onFareGir, onFareCik,
 }) {
   const [kapatSor, setKapatSor] = useState(false)
   // Bu baloncuğun kelimesi — çalan sesin kime ait olduğunu tanımak için
@@ -136,10 +138,10 @@ export default function KelimePopup({
   return (
     <>
       {/* Backdrop */}
-      <div onClick={onKapat} style={{ position: "fixed", inset: 0, zIndex: 299 }} />
+      {!hover && <div onClick={onKapat} style={{ position: "fixed", inset: 0, zIndex: 299 }} />}
 
       {/* Popup */}
-      <div ref={kutuRef} style={{
+      <div ref={kutuRef} onMouseEnter={hover ? onFareGir : undefined} onMouseLeave={hover ? onFareCik : undefined} style={{
         position: "fixed",
         left: yer ? yer.left : konum.x,
         top: yer ? yer.top : konum.y,

@@ -392,6 +392,8 @@ export default function MushafKelime({
   grupKonum = null,
   grupVurgu = false,
   onGrupHover,
+  // Fareyle üzerine gelme (icinde, el): kelime anlamı gizliyken pencere açmak için (29 Aralık 2026)
+  onFare,
   // ── ÖBEK ─────────────────────────────────────────────────────────────
   // Komşu ama AYRI iki kelime aynı anlamı paylaşıyor (quran.com öbek anlamını
   // ilk kelimeye yazıyor: `فِي` → «yeryüzünde»). GRUPTAN AYRI TUTULUYOR ve
@@ -745,8 +747,8 @@ export default function MushafKelime({
       data-hifz={hifzAnahtar || undefined}
       data-hs={hifzAnahtar ? hifzSira : undefined}
       onClick={(e) => onTikla?.(kelime, e)}
-      onMouseEnter={() => { if (!kayitKonumModu && etkilesimli) { setHover(true); onGrupHover?.(true) } }}
-      onMouseLeave={() => { setHover(false); onGrupHover?.(false) }}
+      onMouseEnter={(e) => { if (!kayitKonumModu && etkilesimli) { setHover(true); onGrupHover?.(true); onFare?.(true, e.currentTarget) } }}
+      onMouseLeave={() => { setHover(false); onGrupHover?.(false); onFare?.(false) }}
       style={{
         position: sade ? undefined : "relative",   // sade kelimede katmansız
         // VAKIF/SECDE İŞARETLİ KELİME ÜST KATTA (28 Eylül 2026). iPhone'da (Nebe 37) karşılaşılan durum: âyet sesle okunurken vurgu kutuları vakıf işaretini yarıdan

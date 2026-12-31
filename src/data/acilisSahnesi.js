@@ -5,13 +5,12 @@
    src/data/acilisSahnesi.js
 
    Harfler girdap hâlinde döner, ortada şemse belirir, ciltli kitap harf harf örülür; kitap Arapça kitap gibi
-   (sırtı sağda) açılır, yapraklar çevrilir. Tam sürümde sayfalardan bir ağaç çıkar; dalları uzarken kamera
-   geri çekilir, dallar ekranın kenarlarına kadar uzanır, kitap ve ağaç solarak kaybolur. Son kare düz tema
-   zeminidir; üstündeki giriş çerçevesi ve rozet (AcilisSahnesi) eski giriş ekranının aynısıdır.
-   Kitabın renkleri sabit; zemin, harfler ve ağaç temanın renkleri.
+   (sırtı sağda) açılır, yapraklar çevrilir. İki bitiş var (BITIS), her açılışta biri gelir: zerreler giriş çerçevesinin ve rozetin
+   gerçek çiziminden örneklenen noktalara iner, sonra asıl çizim (AcilisSahnesi) onların yerini alır.
+   Kitabın renkleri sabit; zemin, harfler ve yıldızlar temanın renkleri.
    • Her zerre bir harf (atlas): uzaktan doku, yakından yazı. Yüzeyler dolgu noktası + üstünde harfler.
    • Sahne bir kez üretilir (tek VBO); her nesne kendi dönüşümüyle tek çağrıda çizilir.
-   • Parıltı: sahne dokusu → 1/4 ve 1/16 bulanık kopya → birleştirme. V maskesi birleştirmede.
+   • Parıltı: sahne dokusu → 1/4 ve 1/16 bulanık kopya → birleştirme.
    • WebGL2 yoksa null döner; çağıran eski giriş ekranını gösterir.
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -75,12 +74,17 @@ layout(location=0) in vec3 a_pos;
 layout(location=1) in vec4 a_sc;
 layout(location=2) in vec4 a_col;
 layout(location=3) in vec4 a_prm;
+layout(location=4) in vec4 a_gal;  // yarıçap, açı, gecikme, küme (0 dağılır, 1 şemse/yerinde)
+layout(location=5) in vec4 a_hed;  // hedef x, y (NDC), saydamlık (0: hedefsiz), boy (px)
+layout(location=6) in vec4 a_yol;  // yol sapması x, y (NDC), gecikme, galakside görünürlük
 uniform mat4 u_vp, u_model;
-uniform vec4 u_hinge;  // açı, kıvrım, sayfa kabarması, menteşeli mi
-uniform vec4 u_asm;    // t0, süre, yayılma, kip (0 girdap, 1 yükseliş, 2 yok, 3 nur sarmalı, 4 pırıltı)
+uniform vec4 u_hinge;  // açı, kıvrım, sayfa kabarması, menteşeli mi (1 ön yarı, 2 sabit yarı)
+uniform vec4 u_asm;    // t0, süre, yayılma, kip (0 girdap, 1 yükseliş, 2 yok, 4 pırıltı)
 uniform vec4 u_misc;   // zaman, px/dünya, saydamlık, pencere ışığı
-uniform vec4 u_clip;   // ölçek, kaydırma x, kaydırma y
 uniform vec3 u_kam;    // kamera konumu
+uniform vec4 u_gal;    // dağılma: t0, süre, yayılma, var mı
+uniform vec4 u_hed;    // hedefe iniş: t0, süre, yayılma, var mı
+uniform vec4 u_ek;     // en/boy, kıvrılma, şemse dönüşü, şemse ölçeği
 uniform vec3 u_ac, u_zm; // tema vurgu ve zemin rengi (0–1)
 out vec4 v_col;
 out float v_glyph;
@@ -92,6 +96,7 @@ void main(){
   int fl=int(a_prm.w+0.5);
   float u=clamp(p.x,0.,1.);
   if((fl&4)!=0) p.y+=u_hinge.z*sin(u*PI);
+  if(u_hinge.w>1.5) p.y-=0.122;   // YH: sabit yarı da menteşe ekseninden döner (kitap bitip kapanırken)
   if(u_hinge.w>0.5){
     float a=u_hinge.x+u_hinge.y*sin(u*PI);
     float c=cos(a), s=sin(a);
@@ -117,25 +122,54 @@ void main(){
     w.xyz+=a_sc.xyz*(1.-q);
     al*=q;
     col=mix(col*1.3,col,smoothstep(.3,1.,q));
-  } else if(u_asm.w>2.5 && u_asm.w<3.5){
-    float h=fract(a_sc.z+t*a_sc.w);
-    float th=a_sc.y+h*5.5+t*1.3;
-    float r=a_sc.x*(.35+h*1.1);
-    w.xyz=(u_model*vec4(r*cos(th), h*1.5, r*sin(th),1.)).xyz;
-    al*=sin(h*PI);
   } else if(u_asm.w>3.5){
     al*=pow(.5+.5*sin(t*a_sc.x+a_sc.y),10.);
     boy=.6+al*1.6;
   }
   if((fl&2)!=0) col=mix(col,vec3(1.,.74,.36)*1.25,u_misc.w);
   if((fl&8)!=0) w.xyz+=normalize(u_kam-w.xyz)*.012;   // mürekkep/yaldız: komşu dolgu noktalarının altında kalmasın
+  float h=0., yil=0., rnd=fract(sin(dot(a_gal.xy,vec2(12.9898,78.233)))*43758.5453);
+  if(u_gal.w>.5){
+    float g=clamp((t-u_gal.x-a_gal.z*u_gal.z)/u_gal.y,0.,1.); g=g*g*(3.-2.*g);
+    if(a_gal.w<.5){
+      // kutupsal ara değer: zerre ileri doğru dönerek kendi yörüngesine açılır
+      float r0=length(w.xz), a0=atan(w.z,w.x), ro=a_gal.x;
+      float a=a0+(mod(a_gal.y-a0,2.*PI)+max(t-u_gal.x,0.)*(.22+.42/(.35+ro)))*g;
+      float r=mix(r0,ro,g)+sin(g*PI)*.1;
+      w.xyz=vec3(r*cos(a), mix(w.y, .22+(rnd-.5)*.16*exp(-ro*2.5), g), r*sin(a));
+      col=mix(col,mix(col*1.1,mix(u_ac*(.75+.5*rnd),vec3(.93,.72,.36),step(.8,fract(rnd*7.7))),.68),g);
+      boy*=mix(1.,.72+1.3*pow(rnd,7.),g); yil=g;   // yıldızlar da harf; birkaçı iri
+      al*=mix(1.,a_yol.w,smoothstep(0.,.8,g));
+    } else {
+      float c=cos(u_ek.z), s=sin(u_ek.z);
+      w.xz=mat2(c,s,-s,c)*w.xz*u_ek.w;
+      boy*=u_ek.w; if(u_hed.w<.5) al*=a_yol.w;
+    }
+  }
   vec4 cp=u_vp*w;
-  cp.xy=cp.xy*u_clip.x+u_clip.yz*cp.w;
+  float ps=a_prm.z*u_misc.y/max(cp.w,.05)*boy;
+  if(u_hed.w>.5){
+    h=clamp((t-u_hed.x-a_yol.z*u_hed.z)/u_hed.y,0.,1.); h=h*h*(3.-2.*h);
+    if(a_hed.z>0.){
+      vec2 en=vec2(u_ek.x,1.), a=cp.xy/cp.w*en, b=a_hed.xy*en, m=mix(a,b,.45);
+      float c=cos(u_ek.y), s=sin(u_ek.y);
+      m=mat2(c,-s,s,c)*m+a_yol.xy*en;
+      vec2 p=mix(mix(a,m,h),mix(m,b,h),h);
+      cp.xy=p/en*cp.w;
+      col=mix(col,u_ac,smoothstep(.1,.9,h));
+      al=mix(al,a_hed.z,smoothstep(0.,1.,h));
+      ps=mix(ps,a_hed.w,smoothstep(.2,1.,h));
+    } else if((fl&8)!=0) ps*=1.-clamp(h*3.,0.,1.);   // mürekkep küçülerek gider (saydamlaşsa altındaki kâğıdı deler)
+    else { al*=1.-h; if(u_gal.w>.5) ps*=1.-h*.8; }   // sönen yıldız büyümez, küçülür
+    if(u_gal.w<.5) al*=max(a_yol.w,step(.004,h));     // henüz kalkmamış mürekkep zerresi görünmez
+    else if(a_gal.w>.5) al*=mix(a_yol.w,1.,smoothstep(.3,.7,h));
+  }
   gl_Position=cp;
-  gl_PointSize=clamp(a_prm.z*u_misc.y*u_clip.x/max(cp.w,.05)*boy,1.,96.);
+  if(ps<.35) al=0.;
+  gl_PointSize=clamp(ps,1.,96.);
   v_ps=gl_PointSize;
   v_col=vec4(col*al,al);
-  v_glyph=((fl&1)!=0 && q>.72)?1.:a_prm.y;
+  v_glyph=(((fl&1)!=0 && q>.72 && yil<.35) || (h>.75 && a_hed.z>0.))?1.:a_prm.y;
 }`
 const ZERRE_FS = `#version 300 es
 precision mediump float;
@@ -181,9 +215,10 @@ precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_s, u_b1, u_b2;
 uniform vec2 u_ekran;
-uniform vec4 u_p;     // zaman, parıltı, zemin ışığı
+uniform vec4 u_p;     // zaman, parıltı, zemin ışığı, gölge
 uniform vec3 u_zm, u_ac;
 uniform float u_koyu;
+uniform vec4 u_nur;   // çekirdek parıltısı: merkez (uv), güç, genişlik
 out vec4 o;
 vec3 zemin(vec2 uv){
   vec2 p=(uv-vec2(.5,.52))*vec2(u_ekran.x/u_ekran.y,1.);
@@ -197,8 +232,13 @@ void main(){
   vec3 b=texture(u_b1,v_uv).rgb*.9+texture(u_b2,v_uv).rgb*1.3;
   vec3 z=zemin(v_uv);
   float g=texture(u_b2,v_uv+vec2(0.,.022)).a;      // yumuşak gölge (sahnenin bulanık alfası, biraz aşağıda)
-  vec3 c=z*(1.-s.a)*(1.-g*mix(.26,.45,u_koyu))+s.rgb;
+  vec3 c=z*(1.-s.a)*(1.-g*mix(.26,.45,u_koyu)*u_p.w)+s.rgb;
   c+=b*u_p.y;
+  if(u_nur.z>0.){
+    vec2 d=(v_uv-u_nur.xy)*vec2(u_ekran.x/u_ekran.y,1.);
+    float m=exp(-dot(d,d)/(u_nur.w*u_nur.w))*u_nur.z*mix(1.,.6,u_koyu);
+    c=mix(c,mix(mix(u_zm,vec3(1.,.985,.94),.8),mix(u_ac,vec3(1.,.9,.7),.35),u_koyu),m);
+  }
   o=vec4(c,1.);
 }`
 
@@ -250,13 +290,14 @@ const PW = 1.0, PZ = 0.68 // sayfa genişliği, yarı boy
 const ALTIN = [238, 192, 104], ALTIN_K = [176, 128, 58]
 const DERI = [20, 30, 74]
 
-function sahneUret(kisa, ac255, zm255, sonKamera) {
+function sahneUret() {
   const r = uretec(1453)
   const veri = []   // [x,y,z, s0,s1,s2,s3, R,G,B, gecikme, glyph, boy, bayrak]
   const nesneler = []
   let bas = 0
   const harf = () => 2 + Math.floor(r() * HARF_SAY)
   const N = (x, y, z, c, gl, boy, gec, sc, fl) => veri.push(x, y, z, sc[0], sc[1], sc[2], sc[3], c[0], c[1], c[2], gec, gl, boy, fl)
+  const yazilar = []        // sayfa harfleri: {i, u, w, satir, taraf}
   const nesne = (o) => { o.bas = bas; o.adet = veri.length / 14 - bas; bas = veri.length / 14; nesneler.push(o); return o }
 
   // Girdap başlangıcı: kapalı kitaptaki dünya konumuna göre
@@ -264,7 +305,7 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
     const d = Math.hypot(X, Z)
     const rr = d * 1.08 + r() * 0.14
     return [rr, Math.atan2(Z, X) - (0.9 + r() * 1.3), r() * 0.08 - 0.04,
-      kisa ? r() * 0.1 + rr * 0.12 : 0.03 + rr * 0.62 + r() * 0.3]
+      0.03 + rr * 0.62 + r() * 0.3]
   }
   const sabitDunya = (x, z) => [0.5 - x, z]             // aynalı + ortalı (kapalıyken)
   const tone = (c, k, n = 0) => [Math.min(255, c[0] * k + n), Math.min(255, c[1] * k + n), Math.min(255, c[2] * k + n)]
@@ -318,7 +359,7 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
     const kenarKarart = (0.6 + 0.4 * kis(u * 6)) * (0.94 + 0.06 * kis((1 - u) * 10))   // cilt yerinde gölge
     return tone([178, 158, 118], kenarKarart, n)
   }
-  function sayfa(gec, sc0, ust, adim, yazi, fl0, dunya) {
+  function sayfa(gec, sc0, ust, adim, yazi, fl0, dunya, taraf) {
     for (let u = 0.012; u < PW; u += adim) for (let w = -PZ + 0.01; w < PZ; w += adim) {
       const uu = u + (r() - 0.5) * adim * 0.4, ww = w + (r() - 0.5) * adim * 0.4
       const [X, Z] = dunya(uu, ww)
@@ -333,6 +374,7 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
       for (let u = 0.11; u < 0.91; u += 0.026) {
         if (--kelime < 0) { kelime = 3 + Math.floor(r() * 5); continue }
         const [X, Z] = dunya(u, w)
+        yazilar.push({ i: veri.length / 14, u, w, satir: s, taraf, ust })
         N(u, ust + 0.0015, w, kirmizi ? [150, 40, 34] : [40, 26, 18], harf(), 0.036, gec(X, Z), sc0(X, Z), fl0 | 8)
       }
     }
@@ -340,14 +382,30 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
   const merkezGec = (X, Z) => kis(Math.hypot(X, Z) / 0.95)
   const kalinGec = () => 0.7 + r() * 0.3
 
+  function kapakYuzu(y, gec) {
+    const adim = 0.0095
+    for (let u = 0; u < 1.02; u += adim) for (let w = -0.7; w < 0.7; w += adim) {
+      const uu = u + (r() - .5) * adim * .3, ww = w + (r() - .5) * adim * .3
+      const [c, alt] = kapakRengi(uu, ww), [X, Z] = sabitDunya(uu, ww)
+      // yaldızın altı da dolu; harf biçimli yaldızın aralığından içteki kırmızı ayraç görünmesin
+      if (alt) N(uu, y, ww, tone(c, 0.82), harf(), adim * 1.5, gec(X, Z), girdap(X, Z), 1)
+      N(uu, y, ww, c, harf(), adim * (alt ? 1.7 : 1.5), gec(X, Z), girdap(X, Z), alt ? 8 : 1)
+    }
+  }
+  function kapakKenari(y0, y1) {
+    const kose = (u, y, w) => { const [X, Z] = sabitDunya(u, w); N(u, y, w, tone(DERI, 0.6), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
+    for (let y = y0; y <= y1; y += 0.005) {
+      for (let w = -0.7; w < 0.7; w += 0.008) kose(1.02, y, w)
+      for (let u = 0; u < 1.02; u += 0.008) for (const s of [-1, 1]) kose(u, y, s * .7)
+    }
+  }
+
   // 1) Arka kapak + sırt
   {
-    const adim = 0.02
-    for (let u = 0; u < 1.02; u += adim) for (let w = -0.7; w < 0.7; w += adim) {
-      const [X, Z] = sabitDunya(u, w)
-      N(u, 0.001, w, tone(DERI, 0.7, (r() - .5) * 12), harf(), adim * 1.5, kalinGec(), girdap(X, Z), 1)
-    }
-    nesne({ ad: "arka", tur: "kati", parca: "sabit", asm: kisa ? [0.2, 0.4, 0.4, 0] : [1.2, 0.55, 0.7, 0] })
+    // Osmanlı cildinde arka kapak da aynı desendedir; kitap bitip kapanınca üstte bu yüz görünür
+    kapakYuzu(0.001, kalinGec)
+    kapakKenari(0, KAPAK)
+    nesne({ ad: "arka", tur: "kati", parca: "sabit", asm: [1.2, 0.55, 0.7, 0] })
     for (let ph = 0; ph <= PI; ph += 0.07) for (let w = -0.7; w < 0.7; w += 0.011) {
       const rr = (YH + BLOK + KAPAK) / 2
       const x = -rr * Math.sin(ph) * 0.55, y = rr - rr * Math.cos(ph)
@@ -360,11 +418,11 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
       const [X, Z] = sabitDunya(x, zs * 0.692)
       N(x, y, zs * 0.692, Math.floor(y * 250) % 2 ? [170, 40, 40] : ALTIN, harf(), 0.008, kalinGec(), girdap(X, Z), 0)
     }
-    nesne({ ad: "sirt", tur: "kati", parca: "sirt", asm: kisa ? [0.2, 0.4, 0.4, 0] : [1.2, 0.55, 0.7, 0] })
+    nesne({ ad: "sirt", tur: "kati", parca: "sirt", asm: [1.2, 0.55, 0.7, 0] })
   }
   // 2) Sağ blok (sabit): üst sayfa + kenarlar
   {
-    sayfa(merkezGec, (X, Z) => girdap(X, Z), YH, kisa ? 0.016 : 0.0115, true, 4, sabitDunya)
+    sayfa(merkezGec, (X, Z) => girdap(X, Z), YH, 0.0115, true, 4, sabitDunya, 0)
     // ayraç şeridi: sırtın üst ucundan sayfa boyunca iner, alt kenardan sarkar
     for (let z = -0.69; z < 0.8; z += 0.004) for (let w = -0.012; w <= 0.012; w += 0.006) {
       const u = 0.3 + (z + 0.69) * 0.06 + w
@@ -373,7 +431,7 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
       const kat2 = 0.75 + 0.25 * Math.sin(z * 40) * 0 + (Math.abs(w) > 0.008 ? -0.15 : 0)
       N(u, YH + 0.004 + KABARMA * Math.sin(kis(u) * PI) * (sark ? 1 : 0) - sark * 0.9, Math.min(z, PZ + sark * 0.25), [Math.round(158 * kat2), Math.round(30 * kat2), Math.round(38 * kat2)], harf(), 0.011, merkezGec(X, Z), girdap(X, Z), sark ? 1 | 8 : 1 | 4 | 8)
     }
-    nesne({ ad: "sagSayfa", tur: "kati", parca: "sabit", sayfa: true, asm: kisa ? [0.15, 0.45, 0.4, 0] : [1.0, 0.6, 1.0, 0] })
+    nesne({ ad: "sagSayfa", tur: "kati", parca: "sabit", sayfa: true, asm: [1.0, 0.6, 1.0, 0] })
     const kat = (y) => (Math.floor(y * 900) % 2 ? [176, 156, 116] : [128, 110, 78])
     for (let y = KAPAK; y < YH; y += 0.0035) {
       for (let w = -PZ; w < PZ; w += 0.009) { const [X, Z] = sabitDunya(PW, w); N(PW, y, w, tone(kat(y), 0.9, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
@@ -381,13 +439,13 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
         const [X, Z] = sabitDunya(u, s * PZ); N(u, y, s * PZ, tone(kat(y), 0.85, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1)
       }
     }
-    nesne({ ad: "sagKenar", tur: "kati", parca: "sabit", asm: kisa ? [0.25, 0.4, 0.4, 0] : [1.3, 0.5, 0.6, 0] })
+    nesne({ ad: "sagKenar", tur: "kati", parca: "sabit", asm: [1.3, 0.5, 0.6, 0] })
   }
   // Menteşeli yarı: kapalıyken dünya konumu
   const onDunya = (u, w) => sabitDunya(u, w)
   // 3) Sol sayfalar (kapakla birlikte döner)
   {
-    sayfa(merkezGec, (X, Z) => girdap(X, Z), 0, kisa ? 0.016 : 0.0115, true, 4, onDunya)
+    sayfa(merkezGec, (X, Z) => girdap(X, Z), 0, 0.0115, true, 4, onDunya, 1)
     const kat = (y) => (Math.floor(y * 900) % 2 ? [176, 156, 116] : [128, 110, 78])
     for (let y = 0.002; y < BLOK; y += 0.0035) {
       for (let w = -PZ; w < PZ; w += 0.009) { const [X, Z] = onDunya(PW, w); N(PW, y, w, tone(kat(y), 0.9, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
@@ -395,25 +453,16 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
         const [X, Z] = onDunya(u, s * PZ); N(u, y, s * PZ, tone(kat(y), 0.85, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1)
       }
     }
-    nesne({ ad: "solSayfa", tur: "kati", parca: "on", sayfa: true, asm: kisa ? [0.2, 0.45, 0.4, 0] : [1.1, 0.6, 0.9, 0] })
+    nesne({ ad: "solSayfa", tur: "kati", parca: "on", sayfa: true, asm: [1.1, 0.6, 0.9, 0] })
   }
   // 4) Ön kapak (dış yüz + kalınlık)
   {
-    const adim = kisa ? 0.013 : 0.0095
-    for (let u = 0; u < 1.02; u += adim) for (let w = -0.7; w < 0.7; w += adim) {
-      const uu = u + (r() - .5) * adim * .3, ww = w + (r() - .5) * adim * .3
-      const [c, alt] = kapakRengi(uu, ww)
-      const [X, Z] = onDunya(uu, ww)
-      N(uu, BLOK + KAPAK, ww, c, harf(), adim * (alt ? 1.7 : 1.5), merkezGec(X, Z), girdap(X, Z), alt ? 8 : 1)
-    }
-    for (let y = BLOK; y <= BLOK + KAPAK; y += 0.005) {
-      for (let w = -0.7; w < 0.7; w += 0.008) { const [X, Z] = onDunya(1.02, w); N(1.02, y, w, tone(DERI, 0.6), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
-      for (let u = 0; u < 1.02; u += 0.008) for (const s of [-1, 1]) { const [X, Z] = onDunya(u, s * .7); N(u, y, s * .7, tone(DERI, 0.6), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
-    }
-    nesne({ ad: "kapak", tur: "kati", parca: "on", asm: kisa ? [0.05, 0.45, 0.5, 0] : [0.55, 0.65, 1.15, 0] })
+    kapakYuzu(BLOK + KAPAK, merkezGec)
+    kapakKenari(BLOK, BLOK + KAPAK)
+    nesne({ ad: "kapak", tur: "kati", parca: "on", asm: [0.55, 0.65, 1.15, 0] })
   }
   // 5) Çevrilen yapraklar
-  const YAPRAK = kisa ? 2 : 4
+  const YAPRAK = 4
   for (let i = 0; i < YAPRAK; i++) {
     const adim = 0.017
     for (let u = 0.01; u < PW; u += adim) for (let w = -PZ + 0.01; w < PZ; w += adim) {
@@ -426,165 +475,47 @@ function sahneUret(kisa, ac255, zm255, sonKamera) {
     nesne({ ad: "yaprak" + i, tur: "kati", parca: "yaprak", sira: i, asm: [0, 1, 0, 2] })
   }
 
-  if (!kisa) agacUret(r, N, nesne, harf, ac255, zm255, sonKamera)
-  return { veri: new Float32Array(veri), nesneler }
+  // 6) Mürekkep: her sayfa harfinden kalkan zerreler ("satir" bitişi); kalkana dek görünmez
+  const kapakBas = nesneler.find(o => o.ad === "arka")
+  for (const taraf of [0, 1]) {
+    for (const y of yazilar.filter(y => y.taraf === taraf)) {
+      y.zerre = veri.length / 14
+      for (let k = 0; k < MUREKKEP; k++) N(y.u + (r() - .5) * 0.02, y.ust + 0.003, y.w + (r() - .5) * 0.022, y.satir % 8 ? [40, 26, 18] : [150, 40, 34], harf(), 0.014 + r() * 0.008, 0, [0, 0, 0, 0], 4 | 8)
+    }
+    nesne({ ad: "murekkep" + taraf, tur: "kati", parca: taraf ? "on" : "sabit", sayfa: true, yalniz: "satir", asm: [0, 1, 0, 2] })
+  }
+  return { veri: new Float32Array(veri), nesneler, yazilar, kapakBas }
 }
-
-/* ── Ağaç ─────────────────────────────────────────────────────────────────
-   Sayfaların ortasından (cilt yeri) çıkan, gölgeli, kabuk dokulu bir ağaç: gövde → dallar → yaprak öbekleri
-   (yapraklar da harf zerresi). Taç tamamlanınca dört uzun dal ekranın dört köşesine uzanır; uçları köşeye
-   vardığında giriş çerçevesinin köşebent ve dalları oradan çizilmeye başlar (AcilisSahnesi).
-   Köşe hedefleri, kameranın son konumundan geri izdüşümle bulunur. Renkler temadan; ışık sol-üst-önden. */
-const ISIK = (() => { const v = [-0.5, 0.85, 0.38], l = Math.hypot(...v); return v.map(x => x / l) })()
-function agacUret(r, N, nesne, harf, AC, ZM, kam) {
-  const karis = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-  const kat = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)]
-  const KABUK = karis(kat(AC, 0.62), [86, 60, 40], 0.45), YAPRAK = karis(AC, [104, 128, 66], 0.5)
-  const golgeK = (nx, ny, nz) => 0.42 + 0.58 * Math.max(0, nx * ISIK[0] + ny * ISIK[1] + nz * ISIK[2])
-  const sayfaY = (x) => YH + KABARMA * Math.sin(kis(Math.abs(x)) * PI)
-  const odun = [], yaprak = [], golge = []   // [x,y,z,renk,boy,gecikme]
-  const golgeAt = (x, y, z, boy, gec) => {
-    const zy = sayfaY(x), d = (y - zy) / ISIK[1]
-    const gx = x - ISIK[0] * d, gz = z - ISIK[2] * d
-    if (Math.abs(gx) < 0.98 && Math.abs(gz) < 0.66) golge.push([gx, sayfaY(gx) + 0.004, gz, [0, 0, 0], boy, gec])
-  }
-  // Boru (gövde/dal kesiti): halkalar, kabuk oyukları, yöne göre gölge
-  const boru = (a, b, ra, rb, g0, g1, oyuk) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz)
-    const t = [dx / L, dy / L, dz / L]
-    const yrd = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]
-    let u = [t[1] * yrd[2] - t[2] * yrd[1], t[2] * yrd[0] - t[0] * yrd[2], t[0] * yrd[1] - t[1] * yrd[0]]
-    const ul = Math.hypot(...u); u = u.map(v => v / ul)
-    const v = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]
-    const adimL = 0.007
-    for (let s2 = 0; s2 <= L; s2 += adimL) {
-      const f = s2 / L, rr = ra + (rb - ra) * f
-      const p = [a[0] + dx * f, a[1] + dy * f, a[2] + dz * f]
-      const halka = Math.max(3, Math.round(2 * PI * rr / 0.0075))
-      for (let k = 0; k < halka; k++) {
-        const an = k / halka * 2 * PI + s2 * 3
-        const n = [u[0] * Math.cos(an) + v[0] * Math.sin(an), u[1] * Math.cos(an) + v[1] * Math.sin(an), u[2] * Math.cos(an) + v[2] * Math.sin(an)]
-        const ol = oyuk ? 0.72 + 0.28 * Math.abs(Math.sin(an * 7 + Math.sin(s2 * 40) * 1.5)) : 1
-        odun.push([p[0] + n[0] * rr, p[1] + n[1] * rr, p[2] + n[2] * rr, kat(KABUK, golgeK(...n) * ol * (0.92 + r() * 0.16)), Math.max(0.008, rr * 0.5), g0 + (g1 - g0) * f])
-      }
-      if (Math.floor(s2 / adimL) % 3 === 0) golgeAt(p[0], p[1], p[2], rr * 3 + 0.02, g0 + (g1 - g0) * f)
-    }
-  }
-  // gövde ve kökler
-  const TB = [0, sayfaY(0) - 0.01, 0]
-  const govde = [TB, [0.02, TB[1] + 0.16, 0.012], [-0.012, TB[1] + 0.31, -0.008], [0.012, TB[1] + 0.44, 0]]
-  const yaricap = [0.11, 0.082, 0.066, 0.054]
-  for (let i = 0; i < 3; i++) boru(govde[i], govde[i + 1], yaricap[i], yaricap[i + 1], i * 0.05, (i + 1) * 0.05, true)
-  for (let k = 0; k < 6; k++) {
-    const a = k / 6 * 2 * PI + 0.4, L = 0.22 + r() * 0.12
-    const uc = [Math.cos(a) * L, sayfaY(Math.cos(a) * L) + 0.004, Math.sin(a) * L * 0.8]
-    boru([Math.cos(a) * 0.06, TB[1] + 0.05, Math.sin(a) * 0.045], uc, 0.045, 0.008, 0.02, 0.1, true)
-  }
-  // dallanma
-  const uclar = []
-  const dal = (p, yon, L, rr, derin, g) => {
-    const uc = [p[0] + yon[0] * L, p[1] + yon[1] * L, p[2] + yon[2] * L]
-    const g1 = g + L * 0.45
-    boru(p, uc, rr, rr * 0.66, g, g1, derin < 2)
-    if (derin >= 3) { uclar.push([uc, g1, yon]); return }
-    const say = derin === 0 ? 5 : 2 + (r() < 0.6 ? 1 : 0)
-    for (let k = 0; k < say; k++) {
-      const az = (k / say) * 2 * PI + r() * 0.9
-      const ac = (derin === 0 ? 0.8 : 0.55) + r() * 0.3
-      let ny = [yon[0] * Math.cos(ac) + Math.cos(az) * Math.sin(ac), yon[1] * Math.cos(ac) + 0.25, yon[2] * Math.cos(ac) + Math.sin(az) * Math.sin(ac) * 0.85]
-      const l = Math.hypot(...ny); ny = ny.map(v => v / l)
-      dal(uc, ny, L * (0.7 + r() * 0.15), rr * 0.66, derin + 1, g1)
-    }
-  }
-  dal(govde[3], [0, 1, 0], 0.3, 0.054, 0, 0.15)
-  // yaprak öbekleri
-  const tac = [0, 0, 0]
-  for (const [p] of uclar) { tac[0] += p[0] / uclar.length; tac[1] += p[1] / uclar.length; tac[2] += p[2] / uclar.length }
-  for (const [p, g] of uclar) {
-    const R = 0.1 + r() * 0.06
-    for (let i = 0; i < 240; i++) {
-      let n = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1]
-      const l = Math.hypot(...n) || 1; n = n.map(v => v / l)
-      const d = R * (0.55 + 0.45 * Math.sqrt(r()))
-      const q = [p[0] + n[0] * d, p[1] + n[1] * d * 0.8 + 0.02, p[2] + n[2] * d]
-      // dış ve ışığa bakan yapraklar açık, taç içi koyu
-      const dis = Math.hypot(q[0] - tac[0], (q[1] - tac[1]) * 1.2, q[2] - tac[2])
-      const ao = 0.5 + 0.5 * kis(dis / 0.55)
-      const ton = golgeK(...n) * ao * (0.85 + r() * 0.3)
-      yaprak.push([q[0], q[1], q[2], kat(r() < 0.12 ? karis(YAPRAK, ZM, 0.3) : YAPRAK, ton), 0.022 + r() * 0.01, g + 0.04 + r() * 0.08])
-      if (i % 3 === 0) golgeAt(q[0], q[1], q[2], 0.1, g + 0.06)
-    }
-  }
-  // köşe dalları: kameranın son konumunda ekran köşelerine düşen noktalara
-  const { en, D, egim, hy } = kam
-  const g = [0, Math.sin(egim) * D + hy, Math.cos(egim) * D]
-  let ileri = [0 - g[0], hy - g[1], 0 - g[2]]; const il = Math.hypot(...ileri); ileri = ileri.map(v => v / il)
-  const sag = [1, 0, 0]
-  const ust = [sag[1] * ileri[2] - sag[2] * ileri[1], sag[2] * ileri[0] - sag[0] * ileri[2], sag[0] * ileri[1] - sag[1] * ileri[0]].map(v => -v)
-  const vt = Math.tan(0.34)
-  const kose = (nx, ny) => [0, hy, 0].map((c, k) => c + sag[k] * nx * D * vt * en + ust[k] * ny * D * vt)
-  const KOSE = [[-0.93, 0.95], [0.93, 0.95], [-0.93, -0.95], [0.93, -0.95]]
-  const vurgu2 = kat(KABUK, 1.05)
-  KOSE.forEach(([kx, ky]) => {
-    // köşe yönüne en yakın taç ucu
-    const hedef = kose(kx, ky)
-    let en1 = uclar[0], skor = -1e9
-    for (const u of uclar) { const sk = (u[0][0] - tac[0]) * kx + (u[0][1] - tac[1]) * ky; if (sk > skor) { skor = sk; en1 = u } }
-    const [p0, g0] = en1
-    const hwW = D * vt * en, hhW = D * vt
-    const c1 = [0, 1, 2].map(k => p0[k] + sag[k] * kx * hwW * 0.6 + ust[k] * ky * hhW * 0.05)
-    const c2 = [0, 1, 2].map(k => hedef[k] - ust[k] * ky * hhW * 0.5 + sag[k] * kx * hwW * 0.08)
-    const L = Math.hypot(hedef[0] - p0[0], hedef[1] - p0[1], hedef[2] - p0[2])
-    const adim = Math.ceil(L / 0.006)
-    let onceki = p0
-    for (let i = 0; i <= adim; i++) {
-      const t = i / adim, m = 1 - t
-      let q = [0, 1, 2].map(k => m * m * m * p0[k] + 3 * m * m * t * c1[k] + 3 * m * t * t * c2[k] + t * t * t * hedef[k])
-      // hafif dalga (köşeye yaklaşınca söner)
-      const dl = Math.sin(t * 11 + kx * 2) * 0.09 * (1 - t) * (0.25 + t)
-      q = [q[0] + dl * ky, q[1] - dl * kx, q[2]]
-      const kal = 0.04 * Math.pow(1 - t, 1.4) + 0.008
-      const gec = 0.55 + 0.45 * t
-      odun.push([q[0], q[1], q[2], kat(vurgu2, 0.9 + r() * 0.2), kal, gec])
-      if (i % 16 === 8 && t < 0.95) {
-        const tx = q[0] - onceki[0], ty = q[1] - onceki[1], tl = Math.hypot(tx, ty) || 1
-        const yan = (i / 16) % 2 < 1 ? 1 : -1
-        const nx = -ty / tl * yan, ny = tx / tl * yan
-        const Ly = 0.06 + 0.1 * (1 - t)
-        for (let s2 = 0; s2 <= 1; s2 += 0.1) {
-          const gw = Math.sin(s2 * PI) * Ly * 0.28
-          for (let w = -gw; w <= gw + 1e-6; w += Math.max(0.005, gw / 2)) {
-            const ux = nx * 0.8 + tx / tl * 0.2, uy = ny * 0.8 + ty / tl * 0.2
-            yaprak.push([q[0] + ux * s2 * Ly - uy * w, q[1] + uy * s2 * Ly + ux * w, q[2], kat(YAPRAK, 0.85 + r() * 0.25), 0.012, gec + 0.03])
-          }
-        }
-      }
-      onceki = q
-    }
-  })
-  const ekle = (liste, ad, tur) => {
-    for (const [x, y, z, c, boy, gec] of liste) N(x, y, z, c, harf(), boy, gec, [0, -0.015, 0, 0], tur === "golge" ? 0 : 0)
-    nesne({ ad, tur, parca: "agac", asm: [3.45, 0.25, 2.0, 1] })
-  }
-  ekle(odun, "agacOdun", "kati")
-  ekle(yaprak, "agacYaprak", "kati")
-  for (const [x, y, z, c, boy, gec] of golge) N(x, y, z, c, 0, boy, gec, [0, 0, 0, 0], 0)
-  nesne({ ad: "agacGolge", tur: "golge", parca: "agac", asm: [3.45, 0.25, 2.0, 1] })
-}
+const MUREKKEP = 20
 
 /* ═════════════════════════ MOTOR ═════════════════════════ */
 export function webglVarMi() {
   try { const c = document.createElement("canvas"); return !!c.getContext("webgl2") } catch { return false }
 }
 
+/* ── Bitişler ──────────────────────────────────────────────────────────────
+   gal: kapağın dağılması [t0, süre, yayılma]; hed: zerrelerin son ekranın çizgilerine inişi; ortu: asıl çizimin
+   belirmesi [baş, son]; son: sahnenin bittiği an (sn). İlk 3,9 saniye aynıdır.
+   samanyolu: yapraklar biter, kitap arka kapağı üste gelerek kapanır; galaksiye çözülür, şemse çekirdek kalır.
+   satir: kitap açık kalır, yazılar satır satır kalkıp çerçeveyi ve rozeti çizer. */
+export const BITIS = {
+  samanyolu: { ad: "Samanyolu", kapan: true, gal: [4.95, 0.75, 0.55], hed: [6.25, 0.85, 0.5], ortu: [7.4, 7.85], son: 8.2 },
+  satir: { ad: "Satırların akışı", hed: [4.0, 1.15, 1.5], ortu: [6.5, 7.0], son: 7.4 },
+}
+
 /**
- * @param canvas    tam ekran tuval
- * @param kisa      kitap açılışı için kısa sürüm (ağaç yok)
- * @param olay      (ad) => void : "cerceve" (giriş çerçevesi), "rozet" (simge öne gelir), "bitti"
+ * @param canvas  tam ekran tuval
+ * @param bitis   BITIS anahtarı
+ * @param olay    (ad) => void : "bitti"
+ * @param ortu    (0–1) => void : asıl giriş çiziminin (çerçeve + rozet) o andaki görünürlüğü
  */
-export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vukuf", zemin = [243, 234, 215], vurgu = [139, 94, 60] } = {}) {
-  const zm = zemin.map(v => v / 255), ac = vurgu.map(v => v / 255)
-  const koyu = (zm[0] * 0.3 + zm[1] * 0.59 + zm[2] * 0.11) < 0.45 ? 1 : 0
+export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ortu = () => {}, font = "Vukuf", zemin = [243, 234, 215], vurgu = [139, 94, 60] } = {}) {
+  let zm, ac, koyu
+  const renkSec = (z, v) => {
+    zm = z.map(x => x / 255); ac = v.map(x => x / 255)
+    koyu = (zm[0] * 0.3 + zm[1] * 0.59 + zm[2] * 0.11) < 0.45 ? 1 : 0
+  }
+  renkSec(zemin, vurgu)
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: false, powerPreference: "high-performance" })
   if (!gl) return null
   let zerre, suz, birles
@@ -594,10 +525,7 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
     birles = derle(gl, EKRAN_VS, BIRLES_FS)
   } catch (e) { console.warn("açılış sahnesi:", e); return null }
 
-  // Ağacın dalları, kamera en geriye çekildiğinde ekran kenarını geçecek uzunlukta üretilir
-  const en = Math.max(0.3, (canvas.clientWidth || 390) / (canvas.clientHeight || 844)), vt0 = Math.tan(0.34)
-  const DGERI = Math.max(2.45 / 2 / (vt0 * en), 1.55 / 2 / vt0) * 2.4
-  const { veri, nesneler } = sahneUret(kisa, vurgu, zemin, { en, D: DGERI, egim: 0.36, hy: 0.42 })
+  const { veri, nesneler, yazilar, kapakBas } = sahneUret()
   const adet = veri.length / 14
   // Ara belleğe paketle: konum(3f) başlangıç(4f) renk(4ub) parametre(4f) = 48 bayt
   const buf = new ArrayBuffer(adet * 48), f = new Float32Array(buf), b = new Uint8Array(buf)
@@ -614,6 +542,9 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 48, 12)
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 48, 28)
   gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 48, 32)
+  // Bitiş özellikleri (galaksi yörüngesi, hedef nokta, yol): bitiş ve ekran ölçüsüne göre sonradan dolar
+  const bbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bbo); gl.bufferData(gl.ARRAY_BUFFER, adet * 48, gl.DYNAMIC_DRAW)
+  for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(4 + k); gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, 48, k * 16) }
   const evao = gl.createVertexArray(); gl.bindVertexArray(evao)
   const ebuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ebuf)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
@@ -658,10 +589,85 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
   }
   boyutla()
 
-  /* ── Zaman çizelgesi ── */
-  const T = kisa
-    ? { kamEgim0: 1.05, kamEgim1: 0.72, kamBas: 0.25, kamBit: 0.95, ac0: 0.85, ac1: 1.5, yap0: 0.95, yapAra: 0.13, yapSure: 0.5, son: 1.85 }
-    : { kamEgim0: 1.47, kamEgim1: 0.68, kamBas: 1.55, kamBit: 2.85, ac0: 2.55, ac1: 3.45, yap0: 2.75, yapAra: 0.14, yapSure: 0.72, cizimSon: 6.5, son: 8.3 }
+  /* ── Zaman çizelgesi (ortak bölüm) ── */
+  const T = { kamEgim0: 1.47, kamEgim1: 0.68, kamBas: 1.55, kamBit: 2.85, ac0: 2.55, ac1: 3.45, yap0: 2.75, yapAra: 0.14, yapSure: 0.72, kap0: 4.05, kap1: 4.8, yap2: 3.5 }
+  let B = BITIS[bitis] || BITIS.samanyolu, ad = BITIS[bitis] ? bitis : "samanyolu", hedefler = [], hazir = false
+
+  /* ── Bitişin zerre başına hesabı ──
+     Hedefler son ekranın çizgilerinden örneklenmiş noktalardır (cer: çerçeve, değilse rozet). Zerre–hedef eşlemesi
+     açı sırasıyla yapılır: yollar birbirini kesmez, kollar kenarlara düzgün açılır. */
+  const GDON = (t, ro) => Math.max(0, t) * (0.22 + 0.42 / (0.35 + ro))
+  function bitisKur() {
+    const r = uretec(786), F = new Float32Array(adet * 12), en = W / H
+    const px = W / canvas.clientWidth
+    for (let i = 0; i < adet; i++) { F[i * 12 + 10] = 1 + r() * 0.1; F[i * 12 + 11] = 1; F[i * 12 + 2] = 1 }
+    const ata = (i, h, gec, kx = 0, ky = 0) => { const o = i * 12; F[o + 4] = h.x; F[o + 5] = h.y; F[o + 6] = h.a; F[o + 7] = h.boy * px; F[o + 8] = kx; F[o + 9] = ky; F[o + 10] = gec }
+    const aci = (h) => Math.atan2(-h.y, h.x * en)
+    // Zerreleri ve hedefleri açıya göre sıralayıp eşler
+    const esle = (zer, hed, gec) => {
+      const z = [...zer].sort((a, b) => a.a - b.a)
+      const h = hed.map(h => ({ h, a: aci(h) + (r() - .5) * 0.05 })).sort((a, b) => a.a - b.a)
+      const n = Math.min(z.length, h.length)
+      for (let k = 0; k < n; k++) ata(z[Math.floor(k * z.length / n)].i, h[Math.floor(k * h.length / n)].h, gec())
+    }
+    const cer = hedefler.filter(h => h.cer), roz = hedefler.filter(h => !h.cer)
+    if (B.gal) {
+      const aday = []
+      for (const o of nesneler) {
+        if (o.yalniz) continue
+        for (let i = o.bas; i < o.bas + o.adet; i++) {
+          const x = veri[i * 14] - 0.5, z = veri[i * 14 + 2], d = Math.hypot(x, z)
+          aday.push({ i, x, z, d, sem: Math.hypot(x / 0.225, z / 0.32) < 1, kap: o === kapakBas })
+        }
+      }
+      const karis = (l) => { for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [l[k], l[j]] = [l[j], l[k]] } return l }
+      const sem = aday.filter(p => p.sem), dis = karis(aday.filter(p => !p.sem)).sort((a, b) => b.kap - a.kap)
+      const donus = (ro) => GDON(B.hed[0] + 0.3 - B.gal[0], ro)
+      sem.forEach(p => { F[p.i * 12 + 3] = 1; F[p.i * 12 + 1] = r() * 6.28; F[p.i * 12 + 11] = p.kap ? 1 : 0 })   // alttaki sayfa zerreleri inişe dek görünmez
+      // iki ana kollu logaritmik sarmal + dağınık disk; çekirdeği şemse tutar
+      const YILDIZ = Math.min(dis.length, cer.length + 15000), TABAN = 0.2
+      dis.forEach((p, k) => {
+        const o = p.i * 12, s2 = r()
+        let ro, a
+        if (s2 < 0.07) { ro = TABAN + Math.abs(r() + r() - 1) * 0.2; a = r() * 2 * PI }
+        else {
+          do ro = TABAN + 0.05 - Math.log(1 - r()) * 0.29; while (ro > 1.05 + r() * 0.25)   // keskin dış sınır olmasın
+          const sac = (r() + r() + r() - 1.5) * (0.42 + 0.25 * ro)
+          a = s2 < 0.86 ? (r() < 0.5 ? 0 : PI) - 2.35 * Math.log(ro / 0.12) + sac * (r() < 0.3 ? 2 : 0.8) : r() * 2 * PI
+        }
+        F[o] = ro; F[o + 1] = a; F[o + 2] = kis(1 - p.d / 0.85) * 0.85 + r() * 0.15; F[o + 11] = k < YILDIZ ? 1 : 0
+        a += donus(ro); p.a = Math.atan2(Math.sin(a), Math.cos(a))
+      })
+      esle(dis.slice(0, cer.length), cer, () => r() * 0.7)
+      sem.sort((a, b) => b.kap - a.kap)
+      sem.forEach(p => { const a = Math.atan2(p.z, p.x) + 1.2; p.a = Math.atan2(Math.sin(a), Math.cos(a)) })
+      esle(sem.slice(0, roz.length), roz, () => 0.3 + r() * 0.7)
+    } else if (ad === "satir") {
+      // Üst satırlar önce kalkar: ilk 11 satır kendi yanındaki çerçeveye (yukarıdan aşağı), son 4 satır rozete akar
+      const yolla = (harfler, hed) => {
+        const z = []
+        harfler.forEach(y => { for (let k = 0; k < MUREKKEP; k++) z.push([y.zerre + k, y, k]) })
+        const n = Math.min(z.length, hed.length)
+        for (let q = 0; q < n; q++) {
+          const [i, y, k] = z[Math.floor(q * z.length / n)]
+          ata(i, hed[q], (y.g + k / MUREKKEP * 0.16) / 1.16, y.kx, y.ky)
+        }
+      }
+      yazilar.forEach(y => {
+        const disa = y.taraf ? y.u : -y.u   // ekrandaki yatay yer
+        y.g = kis(y.satir / 14 * 0.82 + (1 - y.u) * 0.18)
+        y.kx = Math.sin(y.satir * 1.3) * 0.12 * (disa < 0 ? -1 : 1); y.ky = 0.2 + 0.12 * Math.cos(y.satir * 0.9)
+        F[y.i * 12 + 10] = y.g / 1.16
+        for (let k = 0; k < MUREKKEP; k++) { const o = (y.zerre + k) * 12; F[o + 10] = y.g; F[o + 11] = 0 }
+      })
+      const sira = (l) => [...l].sort((a, b) => a.satir - b.satir || b.u - a.u)
+      const yay = (l) => l.map(h => ({ h, y: h.y + (r() - .5) * 0.1 })).sort((a, b) => b.y - a.y).map(x => x.h)
+      for (const t of [0, 1]) yolla(sira(yazilar.filter(y => y.taraf === t && y.satir < 10)), yay(cer.filter(h => (h.x > 0) === !!t)))
+      yolla(sira(yazilar.filter(y => y.satir >= 10)), yay(roz))
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, bbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F)
+    hazir = true
+  }
 
   // Kadraj: gereken genişlik/yüksekliği (dünya birimi) ekrana sığdıran uzaklık; dikey telefonda kamera geri çekilir
   const sigdir = (gen, yuk) => {
@@ -671,19 +677,17 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
   function kamera(t) {
     let egim, yaw, uzak, hy
     const kapali = sigdir(1.4, 1.8), yari = sigdir(1.75, 1.45), acik = sigdir(2.45, 1.55)
-    if (kisa) {
-      egim = ara(T.kamEgim0, T.kamEgim1, evre(t, T.kamBas, T.kamBit))
-      yaw = -0.35 * evre(t, 0.2, 1.4)
-      uzak = ara(ara(kapali, yari, evre(t, 0.2, 0.9)), acik, evre(t, 0.8, 1.6)); hy = 0.06
-    } else {
-      egim = ara(T.kamEgim0, T.kamEgim1, evre(t, T.kamBas, T.kamBit))
-      egim = ara(egim, 0.36, evre(t, 3.9, 5.7))
-      yaw = ara(0.25, -0.5, evre(t, 1.2, 3.2))
-      yaw = ara(yaw, 0, evre(t, 3.2, 4.6)) + 0.05 * Math.sin(t * 0.6) * (1 - evre(t, 3.6, 5))
-      uzak = ara(kapali, yari, evre(t, 1.5, 2.8))
-      uzak = ara(uzak, acik, evre(t, 2.6, 3.5))
-      uzak = ara(uzak, acik * 2.4, Math.pow(evre(t, 4.0, 5.7), 1.3))   // ağaç büyürken geri çekilme
-      hy = ara(0.07, 0.42, evre(t, 3.7, 5.7))
+    egim = ara(T.kamEgim0, T.kamEgim1, evre(t, T.kamBas, T.kamBit))
+    yaw = ara(0.25, -0.5, evre(t, 1.2, 3.2))
+    yaw = ara(yaw, 0, evre(t, 3.2, 4.6)) + 0.05 * Math.sin(t * 0.6) * (1 - evre(t, 3.6, 5))
+    uzak = ara(kapali, yari, evre(t, 1.5, 2.8))
+    uzak = ara(uzak, acik, evre(t, 2.6, 3.5))
+    hy = 0.07
+    if (B.kapan) {   // kitap kapanırken arka kapağın tam üstüne (ilk kapakla aynı kadraj); galakside hafif yatık, inişte yeniden dik
+      const k = evre(t, T.kap0, T.kap1 + 0.15)
+      const yat = evre(t, B.gal[0] + 0.25, B.gal[0] + 1.05) * (1 - evre(t, B.hed[0] - 0.1, B.hed[0] + 0.9))
+      egim = ara(egim, 1.5, k) - 0.42 * yat
+      uzak = ara(uzak, kapali, k) * (1 + 0.1 * yat); hy = ara(0.07, 0.2, k)
     }
     const g = [Math.cos(egim) * Math.sin(yaw) * uzak, Math.sin(egim) * uzak + hy, Math.cos(egim) * Math.cos(yaw) * uzak]
     const v = M.bak(g, [0, hy, 0], [0, 1, 0])
@@ -693,21 +697,31 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
 
   /* ── Nesne başına dönüşüm ── */
   function durum(o, t) {
+    const kapan = B.kapan ? evre(t, T.kap0, T.kap1) : 0
     const acik = evre(t, T.ac0, T.ac1)
-    const kay = 0.5 * (1 - acik)
+    const kay = 0.5 * (1 - acik) - 0.5 * kapan   // kapanınca öbür yanda duran kitap yeniden ortalanır
     const kitap = M.carp(M.tas(kay, 0, 0), M.olc(-1, 1, 1))
-    let model = kitap, hinge = [0, 0, 0, 0], alfa = kisa ? 1 : 1 - evre(t, 4.9, 5.75), isik = 0, cizilsin = true
-    const kab = KABARMA * evre(t, T.ac0 + 0.4, T.ac1 + 0.5)
-    if (o.parca === "sabit") { hinge = [0, 0, o.sayfa ? kab : 0, 0] }
-    else if (o.parca === "sirt") { model = M.carp(kitap, M.olc(1, 1 - 0.55 * acik, 1)) }
-    else if (o.parca === "agac") { model = M.bir(); alfa = 1 - evre(t, 5.75, 6.45) }
+    let model = kitap, hinge = [0, 0, 0, 0], alfa = 1 - evre(t, B.ortu[0] + 0.3, B.ortu[1] + 0.15), isik = 0, cizilsin = true
+    const kab = KABARMA * evre(t, T.ac0 + 0.4, T.ac1 + 0.5) * (1 - kapan)
+    if (o.yalniz && (o.yalniz !== ad || t < 3.9)) return { cizilsin: false }
+    if (o.parca === "sabit") {
+      if (kapan > 0) { model = M.carp(kitap, M.tas(0, YH, 0)); hinge = [PI * kapan, 0.05 * Math.sin(kapan * PI), o.sayfa ? kab : 0, 2] }
+      else hinge = [0, 0, o.sayfa ? kab : 0, 0]
+    }
+    else if (o.parca === "sirt") {
+      const boy = M.olc(1, 1 - 0.55 * acik * (1 - kapan), 1)
+      model = M.carp(kitap, kapan > 0 ? M.carp(M.tas(0, YH, 0), M.carp(M.donZ(PI * kapan), M.carp(M.tas(0, -YH, 0), boy))) : boy)
+    }
     if (alfa <= 0.004) cizilsin = false
     else if (o.parca === "on") {
       const a = PI * acik
       model = M.carp(kitap, M.tas(0, YH, 0)); hinge = [a, (o.sayfa ? 0.08 : 0.03) * Math.sin(acik * PI), o.sayfa ? kab : 0, 1]
     } else if (o.parca === "yaprak") {
-      const v = evre(t, T.yap0 + o.sira * T.yapAra, T.yap0 + o.sira * T.yapAra + T.yapSure)
-      if (v <= 0.001 || v >= 0.999) cizilsin = false
+      const b1 = T.yap0 + o.sira * T.yapAra, b2 = T.yap2 + o.sira * T.yapAra
+      // kapanan bitişte aynı yapraklar bir tur daha çevrilir: kitabın kalanı okunup bitmiş gibi
+      const v = B.kapan && t > b2 ? evre(t, b2, b2 + 0.6) : evre(t, b1, b1 + T.yapSure)
+      // durağanken sayfayla çakışır; dağılmada yıldız olarak yeniden çizilir
+      if ((v <= 0.001 || v >= 0.999) && !(B.gal && t > B.gal[0])) cizilsin = false
       model = M.carp(kitap, M.tas(0, YH + 0.002, 0)); hinge = [v * PI, Math.sin(v * PI) * 0.6, kab * v, 1]
     }
     return { model, hinge, alfa, isik, cizilsin }
@@ -719,16 +733,19 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
   function ciz(t) {
     boyutla()
     const kam = kamera(t)
-    const clip = [1, 0, 0]
     // 1) sahne
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb[0].f); gl.viewport(0, 0, W, H)
     gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(zerre.p); gl.bindVertexArray(vao)
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.uniform1i(zerre.yer.u_atlas, 0)
     gl.uniformMatrix4fv(zerre.yer.u_vp, false, kam.vp)
-    gl.uniform4f(zerre.yer.u_clip, clip[0], clip[1], clip[2], 0)
     gl.uniform3f(zerre.yer.u_kam, kam.g[0], kam.g[1], kam.g[2])
     gl.uniform3f(zerre.yer.u_ac, ac[0], ac[1], ac[2]); gl.uniform3f(zerre.yer.u_zm, zm[0], zm[1], zm[2])
+    const bas = hazir && B.gal && t > B.gal[0], inis = hazir && B.hed && t > B.hed[0]
+    gl.uniform4f(zerre.yer.u_gal, ...(bas ? [...B.gal, 1] : [0, 1, 0, 0]))
+    gl.uniform4f(zerre.yer.u_hed, ...(hazir && B.hed && (inis || ad === "satir") ? [...B.hed, 1] : [0, 1, 0, 0]))
+    const sd = B.gal ? evre(t, B.gal[0], B.hed[0] + 0.9) : 0
+    gl.uniform4f(zerre.yer.u_ek, W / H, B.gal ? 1 : 0, 1.5 * sd, B.gal ? ara(1, 0.6, evre(t, B.gal[0], B.gal[0] + 1)) : 1)
     gl.enable(gl.DEPTH_TEST)
     for (const tur of ["kati", "golge", "isik"]) {
       if (tur === "kati") { gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(zerre.yer.u_add, 0) }
@@ -765,10 +782,15 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, fb[2].t); gl.uniform1i(birles.yer.u_b2, 2)
     gl.activeTexture(gl.TEXTURE0)
     gl.uniform2f(birles.yer.u_ekran, W, H)
-    const mor = kisa ? 0.5 + 0.5 * evre(t, 0.3, 1.2) : (0.35 + 0.65 * evre(t, 0.8, 3.0)) * (1 - evre(t, 5.2, 6.4))
-    gl.uniform4f(birles.yer.u_p, t, koyu ? 0.55 : 0.16, mor, 0)
     gl.uniform3f(birles.yer.u_zm, zm[0], zm[1], zm[2]); gl.uniform3f(birles.yer.u_ac, ac[0], ac[1], ac[2]); gl.uniform1f(birles.yer.u_koyu, koyu)
+    const mor = (0.35 + 0.65 * evre(t, 0.8, 3.0)) * (1 - evre(t, B.ortu[0] - 0.7, B.ortu[0] + 0.2))
+    gl.uniform4f(birles.yer.u_p, t, koyu ? 0.55 : 0.16, mor, 1 - (B.hed ? evre(t, B.hed[0] + 0.5, B.ortu[0]) : 0))
+    // galaksinin çekirdeğindeki parıltı
+    const orta = M.uygula(kam.vp, 0, 0.2, 0)
+    const guc = B.gal ? (koyu ? 0.5 : 0.42) * evre(t, B.gal[0] + 0.25, B.gal[0] + 1.15) * (1 - evre(t, B.hed[0] + 0.1, B.hed[0] + 0.8)) : 0
+    gl.uniform4f(birles.yer.u_nur, orta[0] / orta[3] * 0.5 + 0.5, orta[1] / orta[3] * 0.5 + 0.5, guc, 0.13)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    ortu(evre(t, B.ortu[0], B.ortu[1]))
   }
 
   function kare(z) {
@@ -776,12 +798,8 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
     t0 ??= z
     const t = (z - t0) / 1000
     sonT = t
-    if (!kisa) {
-      if (t > 5.5) tetik("cerceve")     // köşe dallarının uçları köşelere varırken
-      if (t > 5.85) tetik("rozet")
-    }
-    if (!(T.cizimSon && t > T.cizimSon + 0.1)) ciz(t)   // sahne söndükten sonra çizim durur (zemin sabit)
-    if (t >= T.son) { tetik("bitti"); bitti = true; return }
+    if (t < B.ortu[1] + 0.3) ciz(t)   // sonrasında ekranda yalnız asıl çizim var, tuval durur
+    if (t >= B.son) { tetik("bitti"); bitti = true; return }
     rafId = requestAnimationFrame(kare)
   }
   rafId = requestAnimationFrame(kare)
@@ -790,12 +808,16 @@ export function acilisMotoru(canvas, { kisa = false, olay = () => {}, font = "Vu
     durdur() {
       bitti = true; cancelAnimationFrame(rafId)
       const kayip = gl.getExtension("WEBGL_lose_context")
-      try { gl.deleteBuffer(vbo); gl.deleteBuffer(ebuf); gl.deleteTexture(atlas) } catch { /* yoksay */ }
+      try { gl.deleteBuffer(vbo); gl.deleteBuffer(bbo); gl.deleteBuffer(ebuf); gl.deleteTexture(atlas) } catch { /* yoksay */ }
       if (kayip) kayip.loseContext()
     },
     zaman: () => sonT,
     // Belirli bir anı çiz (deneme ve ekran görüntüsü için)
     kareCiz(t) { bitti = true; cancelAnimationFrame(rafId); ciz(t) },
-    sure: T.son,
+    // Son ekranın çizgilerinden örneklenmiş noktalar: [{ x, y (NDC), a, boy (CSS px), cer }]
+    hedefKur(l) { hedefler = l; boyutla(); bitisKur() },
+    bitisSec(yeni) { if (!BITIS[yeni]) return; ad = yeni; B = BITIS[yeni]; bitisKur() },
+    renkSec,
+    sure: () => B.son,
   }
 }

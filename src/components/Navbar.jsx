@@ -523,7 +523,7 @@ export default function Navbar() {
           >
           <AyarSatiri
             baslik="Giriş Animasyonu"
-            aciklama="Açılışta harflerden örülen kitap, ağaç ve Vukuf simgesi (sonraki açılışta geçerli)"
+            aciklama="Açılışta harflerden örülen kitap ve Vukuf simgesi (sonraki açılışta geçerli)"
             acik={girisAnim}
             onToggle={toggleGirisAnim}
             theme={theme}

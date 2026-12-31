@@ -168,7 +168,7 @@ export default function App() {
   })
   const [girisSoluyor, setGirisSoluyor] = useState(false)
   /* AÇILIŞ SAHNESİ (30 Aralık 2026): WebGL2 varsa ve hareket azaltma istenmemişse giriş, harflerden örülen kitabın
-     açılıp içinden ağaç çıktığı, sonunda eski giriş ekranına dönüşen sahnedir (AcilisSahnesi); bitince solar. Yoksa ya da sahne kurulamazsa eski rozetli giriş. */
+     açıldığı, zerrelerinin dağılıp eski giriş ekranına dönüşen sahnedir (AcilisSahnesi); bitince solar. Yoksa ya da sahne kurulamazsa eski rozetli giriş. */
   const [sahne, setSahne] = useState(() => {
     try { return !matchMedia("(prefers-reduced-motion: reduce)").matches && webglVarMi() } catch { return false }
   })

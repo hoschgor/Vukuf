@@ -859,10 +859,10 @@ const KONULAR = [
     ozet: "Uygulama açılışındaki sahne.",
     nerede: "Ayarlar → Görünüm → Giriş Animasyonu",
     metin: [
-      "Uygulama açılırken harfler girdap gibi dönerek ciltli bir kitabı örer ve kitap açılır. Sayfaların ortasından bir ağaç çıkar; kitap ve ağaç uzaklaşırken dört dal ekranın dört köşesine uzanır, köşelerde giriş ekranının köşebentleri ve dalları çizilmeye başlar, kitap solarak kaybolur ve Vukuf simgesi öne gelir. Son görünüm tezhipli giriş ekranıdır. Zemin, harfler ve ağaç seçili temanın renklerindedir. Ekrana dokunulunca hemen geçilir.",
+      "Uygulama açılırken harfler girdap gibi dönerek ciltli bir kitabı örer ve kitap açılır. Sonrası her açılışta rastgele ikisinden biridir: ya yapraklar biter, kitap kapanıp samanyolu gibi bir galaksiye çözülür ve kapaktaki şemse Vukuf simgesine dönüşür; ya da sayfalardaki yazılar satır satır kalkıp çerçeveyi ve simgeyi çizer. Son görünüm tezhipli giriş ekranıdır. Zemin, harfler ve yıldızlar seçili temanın renklerindedir. Ekrana dokunulunca hemen geçilir.",
       "Bu ayarla kapatılabilir; değişiklik bir sonraki açılışta geçerli olur. Cihazda hareketi azaltma açıksa ya da tarayıcı sahneyi desteklemiyorsa yalnız tezhipli giriş ekranı görünür.",
     ],
-    anahtar: "açılış giriş animasyon splash kitap açılış sahne harf simge ağaç dal",
+    anahtar: "açılış giriş animasyon splash kitap açılış sahne harf simge galaksi samanyolu yıldız satır rastgele",
   },
   {
     bolum: "ayarlar", ikon: Trash2, baslik: "Sola kaydırarak silme",

@@ -16,6 +16,7 @@ import {
   konum, sureListesi, ayetAraligi, olc, sureKonumu, vakifSay, vakifYerleri, kelimeVakiflari,
 } from "../data/kuranSayim"
 import { HAZIR, HAZIR_GRUPLAR, KAYNAK_NOTU } from "../data/hazirIncelemeler"
+import { sivSil, kaydirSil, geriAlGoster } from "../data/sivSilme"
 
 const BICIMLER = [
   { id: "harekeli", ad: "Harekeli", aciklama: "Yazıldığı gibi, harekeleriyle birlikte" },
@@ -144,7 +145,15 @@ export default function IncelemePaneli({ theme, kelimeId, arapcaFont = "'KFGQPC 
     return () => clearTimeout(kayitZaman.current)
   }, [kayit])
   // Silince bekleyen kayıt iptal edilir; yoksa silinen inceleme hemen geri gelirdi
-  const gecmisSil = (anahtar) => { clearTimeout(kayitZaman.current); setGecmis(g => gecmisYaz(anahtar ? g.filter(x => x.anahtar !== anahtar) : [])) }
+  const gecmisSil = (anahtar) => {
+    clearTimeout(kayitZaman.current)
+    const i = anahtar ? gecmis.findIndex(x => x.anahtar === anahtar) : -1, silinen = gecmis[i]
+    setGecmis(g => gecmisYaz(anahtar ? g.filter(x => x.anahtar !== anahtar) : []))
+    if (silinen) geriAlGoster("İnceleme kaydı silindi", () => setGecmis(g => {
+      if (g.some(x => x.anahtar === anahtar)) return g
+      const y = [...g]; y.splice(Math.min(i, y.length), 0, silinen); return gecmisYaz(y)
+    }))
+  }
   const gecmisAc = (x) => {
     const j = d.kimlik.get(x.kelime)
     if (j == null) return
@@ -939,7 +948,7 @@ function GecmisListesi({ theme, liste, onAc, onSil }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
       {liste.map(x => (
-        <div key={x.anahtar} style={{ display: "flex", alignItems: "stretch", border: `1px solid ${theme.border}`, borderRadius: "10px", overflow: "hidden" }}>
+        <div key={x.anahtar} ref={kaydirSil(() => onSil(x.anahtar))} style={{ display: "flex", alignItems: "stretch", border: `1px solid ${theme.border}`, borderRadius: "10px", overflow: "hidden" }}>
           <button onClick={() => onAc(x)}
             style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "10px", padding: "6px 10px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: theme.text }}>
             <span dir="rtl" style={{ fontFamily: ARAP, fontSize: "20px", lineHeight: 1.4, flexShrink: 0, maxWidth: "35%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.sekme === "kelime" && x.bicim === "ozel" ? x.form : x.metin}</span>
@@ -949,7 +958,7 @@ function GecmisListesi({ theme, liste, onAc, onSil }) {
             </span>
             <span style={{ fontSize: "14px", color: ac, fontVariantNumeric: "tabular-nums" }}>{sayiTr(x.toplam)}</span>
           </button>
-          <button onClick={() => onSil(x.anahtar)} aria-label="Bu kaydı sil" title="Sil" data-sus="yok"
+          <button onClick={(e) => sivSil(e, () => onSil(x.anahtar))} aria-label="Bu kaydı sil" title="Sil" data-sus="yok"
             style={{ width: "38px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", borderLeft: `1px solid ${theme.border}`, color: theme.textSecondary, cursor: "pointer" }}>
             <X size={14} />
           </button>

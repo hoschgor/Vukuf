@@ -15,6 +15,7 @@
                       "yerine koy" (ad korunur, konum yenilenir). Hiç kayıt yoksa yalnız ad + Kaydet.
    ═══════════════════════════════════════════════════════════════════════════ */
 
+import { sivSil, kaydirSil } from "../data/sivSilme"
 import OneriDugmesi from "./OneriDugmesi"
 import SecimSusu, { secimCerceve } from "./SecimSusu"
 import { useEffect, useRef, useState } from "react"
@@ -55,7 +56,7 @@ export function KayitSatiri({ kayit, theme, duzenle, etiket, aktif = false, onGi
     if (t && t !== kayit.baslik) onAdDegistir?.(kayit.id, t)
     setAdDuzen(null)
   }
-  const silTikla = () => {
+  const silTikla = (e) => {
     if (!silOnay) {
       setSilOnay(true)
       clearTimeout(zaman.current)
@@ -63,7 +64,7 @@ export function KayitSatiri({ kayit, theme, duzenle, etiket, aktif = false, onGi
       return
     }
     clearTimeout(zaman.current)
-    onSil?.(kayit.id)
+    sivSil(e, () => onSil?.(kayit.id))
   }
   const ikon = (renk, zemin) => ({
     width: "30px", height: "30px", borderRadius: "9px", border: "none", flexShrink: 0, padding: 0,
@@ -72,7 +73,7 @@ export function KayitSatiri({ kayit, theme, duzenle, etiket, aktif = false, onGi
   })
 
   return (
-    <div
+    <div ref={onSil && adDuzen == null ? kaydirSil(() => onSil(kayit.id)) : undefined}
       onClick={() => { if (!duzenle && adDuzen == null) onGit?.(kayit) }}
       style={{
         display: "flex", alignItems: "center", gap: "10px", padding: "8px 8px 8px 10px", borderRadius: "12px",
@@ -125,7 +126,7 @@ export function KayitSatiri({ kayit, theme, duzenle, etiket, aktif = false, onGi
                 style={{ ...ikon(theme.textSecondary, "transparent"), animation: "vukufKayitBelir .18s ease-out" }}>
                 <Pencil size={14} />
               </button>
-              <button onClick={e => { e.stopPropagation(); silTikla() }} title={silOnay ? "Silmek için yeniden dokununuz" : "Sil"} aria-label={silOnay ? "Silmeyi onayla" : "Sil"}
+              <button onClick={e => { e.stopPropagation(); silTikla(e) }} title={silOnay ? "Silmek için yeniden dokununuz" : "Sil"} aria-label={silOnay ? "Silmeyi onayla" : "Sil"}
                 style={silOnay
                   ? { ...ikon("#fff", "#c0392b"), width: "auto", padding: "0 10px", gap: "4px", fontSize: "12px", fontWeight: 700, fontFamily: "inherit", animation: "vukufKayitBelir .15s ease-out" }
                   : { ...ikon("#c0392b", "#c0392b12"), animation: "vukufKayitBelir .18s ease-out" }}>

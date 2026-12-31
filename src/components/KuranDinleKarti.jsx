@@ -47,6 +47,7 @@ import CekmeceOku from "./CekmeceOku"
 import DalCerceve from "./DalCerceve"
 import MiniDalCerceve from "./MiniDalCerceve"
 import { karis } from "../data/okunanDal"
+import { sivSil, kaydirSil, geriAlGoster } from "../data/sivSilme"
 
 const KARI_ANAHTAR = "vukuf-kuran-dinle-kari"
 const TUR_ANAHTAR = "vukuf-kuran-dinle-tur"           // { kariId: "cuz" | "sure" | "ayet" }
@@ -152,7 +153,7 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
   const kucuk = { width: "30px", height: "30px", borderRadius: "50%", flexShrink: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", border: "none", background: "transparent" }
   const sakliVar = (g) => sakliler.some(x => x.kariId === g.kariId && x.tur === g.tur && x.parca === g.parca)
   const satir = (g) => (
-    <div key={g.oturum} style={{ borderTop: `1px solid ${theme.border}` }}>
+    <div key={g.oturum} data-sil-satir ref={kaydirSil(() => geriAlGoster("Dinleme kaydı silindi", gecmisSil(g.oturum)))} style={{ borderTop: `1px solid ${theme.border}` }}>
       <div style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 0" }}>
         <button onClick={() => onDevam(g)} aria-label={`${kariBul(g.kariId)?.ad}, ${gecmisKonumu(g)} — dinle`} title={g.bitti ? "Baştan dinle" : "Buradan devam"}
           style={{ ...kucuk, border: `1px solid ${ac}66`, color: ac }}><Play size={13} fill={ac} /></button>
@@ -162,20 +163,20 @@ function SonDinlenenler({ theme, satirlar, sakliler, onDevam, onSakliCal }) {
         </span>
         <button onClick={() => (secim && secim.oturum === g.oturum ? setSecim(null) : saklaIste(g, setSecim))} aria-label="Sakla" title="Sakla"
           style={{ ...kucuk, color: sakliVar(g) ? ac : theme.textSecondary }}><Bookmark size={15} fill={sakliVar(g) ? ac : "none"} /></button>
-        <button onClick={() => gecmisSil(g.oturum)} aria-label="Sil" title="Sil" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
+        <button onClick={(e) => sivSil(e, () => geriAlGoster("Dinleme kaydı silindi", gecmisSil(g.oturum)))} aria-label="Sil" title="Sil" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
       </div>
       {secim && secim.oturum === g.oturum && <SaklaSecimi g={g} theme={theme} kapat={() => setSecim(null)} />}
     </div>
   )
   const sakliSatir = (s) => (
-    <div key={s.id} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 0", borderTop: `1px solid ${theme.border}` }}>
+    <div key={s.id} ref={kaydirSil(() => geriAlGoster("Saklanan kayıt silindi", saklananSil(s.id)))} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "6px 0", borderTop: `1px solid ${theme.border}` }}>
       <button onClick={() => onSakliCal(s)} aria-label={`${kariBul(s.kariId)?.ad}, ${sakliKonumu(s)} — dinle`} title={s.bas ? "Baştan dinle" : "Saklanan yerden dinle"}
         style={{ ...kucuk, border: `1px solid ${ac}66`, color: ac }}><Play size={13} fill={ac} /></button>
       <span style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
         <span style={{ display: "block", fontSize: "12px", color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{kariBul(s.kariId)?.ad} · {sakliKonumu(s)}</span>
         <span style={{ display: "block", fontSize: "10px", color: theme.textSecondary }}>{neZaman(s.t)} saklandı</span>
       </span>
-      <button onClick={() => saklananSil(s.id)} aria-label="Saklananlardan çıkar" title="Saklananlardan çıkar" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
+      <button onClick={(e) => sivSil(e, () => geriAlGoster("Saklanan kayıt silindi", saklananSil(s.id)))} aria-label="Saklananlardan çıkar" title="Saklananlardan çıkar" style={{ ...kucuk, color: theme.textSecondary }}><Trash2 size={14} /></button>
     </div>
   )
   const grupBaslik = (y) => <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", color: theme.textSecondary, padding: "8px 0 4px" }}>{y}</div>

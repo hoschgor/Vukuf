@@ -33,6 +33,7 @@ import {
   History, HardDrive, Smartphone, Hash, ChevronDown, X, MousePointerClick, Library, Star,
   RotateCcw, Info, LayoutGrid, BookA, SlidersHorizontal, Share2, Timer, Compass,
   ScanSearch, GalleryHorizontal,
+  Trash2,
 } from "lucide-react"
 import AltSayfa from "./AltSayfa"
 import { Secim } from "./AyarOgeleri"
@@ -855,12 +856,24 @@ const KONULAR = [
   },
   {
     bolum: "ayarlar", ikon: Sparkles, baslik: "Giriş animasyonu",
-    ozet: "Açılıştaki tezhipli giriş ekranı.",
+    ozet: "Uygulama açılışındaki sahne.",
     nerede: "Ayarlar → Görünüm → Giriş Animasyonu",
     metin: [
-      "Uygulama açılırken görünen tezhipli giriş ekranı bu ayarla açılıp kapatılabilir; değişiklik bir sonraki açılışta geçerli olur.",
+      "Uygulama açılırken harfler girdap gibi dönerek ciltli bir kitabı örer ve kitap açılır. Sayfaların ortasından bir ağaç çıkar; kitap ve ağaç uzaklaşırken dört dal ekranın dört köşesine uzanır, köşelerde giriş ekranının köşebentleri ve dalları çizilmeye başlar, kitap solarak kaybolur ve Vukuf simgesi öne gelir. Son görünüm tezhipli giriş ekranıdır. Zemin, harfler ve ağaç seçili temanın renklerindedir. Ekrana dokunulunca hemen geçilir.",
+      "Bu ayarla kapatılabilir; değişiklik bir sonraki açılışta geçerli olur. Cihazda hareketi azaltma açıksa ya da tarayıcı sahneyi desteklemiyorsa yalnız tezhipli giriş ekranı görünür.",
     ],
-    anahtar: "açılış giriş animasyon splash",
+    anahtar: "açılış giriş animasyon splash kitap açılış sahne harf simge ağaç dal",
+  },
+  {
+    bolum: "ayarlar", ikon: Trash2, baslik: "Sola kaydırarak silme",
+    ozet: "Silinebilen satırlar sola sürüklenerek silinir.",
+    nerede: "Kayıtlar, bildirimler, Geçmiş, Kur'an Dinle listeleri, inceleme kayıtları, özel temalar",
+    metin: [
+      "Silinebilen bir satır sola sürüklenince içeriği sola kayar, sağ kenarda çöp kutusu belirir. Satır dörtte birden biraz fazla sürüklenip bırakılırsa ya da sola fırlatılırsa düzenleme düğmesine basmadan silinir; az sürüklenirse yerine geri döner.",
+      "Satırın içinde tema renginde bir şerit iki uca çekilir, uzadıkça incelip ortadan kopar ve satır kapanır. Aynı görünüm çöp kutusu düğmesiyle silerken de oynar.",
+      "Silmeden sonra altta 8 saniye \"Geri al\" çubuğu görünür; dokununca silinen satır eski yerine döner.",
+    ],
+    anahtar: "sil silme kaydır sürükle sola çöp kutusu kayıt bildirim geçmiş",
   },
   {
     bolum: "ayarlar", ikon: Smartphone, baslik: "Saat şeridi (iPhone)",

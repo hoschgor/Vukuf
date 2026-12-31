@@ -1,12 +1,15 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
-import { useEffect, useState, lazy, Suspense, Component } from "react"
+import { useEffect, useRef, useState, lazy, Suspense, Component } from "react"
 import IpucuKatmani from "./components/IpucuKatmani"
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom"
 import Navbar from "./components/Navbar"
 import SayfaSahnesi from "./components/SayfaSahnesi"
 import MushafYukleniyorRozeti from "./components/MushafYukleniyorRozeti"
 import GirisCercevesi from "./components/GirisCercevesi"
+import AcilisSahnesi from "./components/AcilisSahnesi"
+import { webglVarMi } from "./data/acilisSahnesi"
+import { silmeTemasi } from "./data/sivSilme"
 import Kutuphane from "./pages/Kutuphane"
 import { useApp } from "./AppContext"
 import { swKaydet, swGuncelle, bekleyenSurum, swSurum, birikenNotlar, surumAdi } from "./data/cevrimdisi"
@@ -164,6 +167,20 @@ export default function App() {
     try { return localStorage.getItem("vukuf-giris-animasyonu") !== "0" } catch { return true }
   })
   const [girisSoluyor, setGirisSoluyor] = useState(false)
+  /* AÇILIŞ SAHNESİ (30 Aralık 2026): WebGL2 varsa ve hareket azaltma istenmemişse giriş, harflerden örülen kitabın
+     açılıp içinden ağaç çıktığı, sonunda eski giriş ekranına dönüşen sahnedir (AcilisSahnesi); bitince solar. Yoksa ya da sahne kurulamazsa eski rozetli giriş. */
+  const [sahne, setSahne] = useState(() => {
+    try { return !matchMedia("(prefers-reduced-motion: reduce)").matches && webglVarMi() } catch { return false }
+  })
+  const girisKapat = () => { setGirisSoluyor(true); setTimeout(() => setGirisVar(false), 620) }
+  // Giriş sürerken sayfa kaymasın (alttaki kitaplık örtünün altından kaydırılıp görünmesin)
+  useEffect(() => {
+    if (!girisVar) return
+    const h = document.documentElement, eski = h.style.overflow
+    h.style.overflow = "hidden"
+    return () => { h.style.overflow = eski }
+  }, [girisVar])
+
 
   /* ── ÇEVRİMDIŞI / SERVİS İŞÇİSİ ───────────────────────────────────────────
      Kayıt yalnız ÜRETİM derlemesinde yapılıyor; `npm run dev` sırasında servis
@@ -197,16 +214,18 @@ export default function App() {
     // 10 Ekim 2026: 2 → 3,2 sn (çerçeve, köşebentler ve dallar sırayla belirebilsin; 2 sn'de dallar tam oturmuyordu). Dokununca hemen geçilebilir.
     // Paylaşılan bağlantıyla açılışta kısa (1 sn): kişi bir an önce paylaşılan yere geçsin
     const gor = paylasim ? 1000 : 3200
+    if (sahne && !paylasim) return   // sahne kendi süresini yönetir (onBitti)
     const t1 = setTimeout(() => setGirisSoluyor(true), gor)    // 3,2 sn görün
     const t2 = setTimeout(() => setGirisVar(false), gor + 620) // 0.6 sn sol → DOM'dan kalk
     return () => { clearTimeout(t1); clearTimeout(t2) }
     // eslint-disable-next-line
-  }, [])
+  }, [sahne])
 
   // Telefon yan çevrilince çentik/güvenli alan (letterbox) beyaz kalmasın:
   // iOS bu alanı html/body arka planıyla boyar → tema rengine ayarla + theme-color
   useEffect(() => {
     const bg = theme.background
+    silmeTemasi({ zemin: bg, yuzey: theme.surface, yazi: theme.text, vurgu: theme.accent, kenar: theme.border })
     document.documentElement.style.background = bg
     document.body.style.background = bg
     // Açılışta (uygulama kodu gelmeden) index.html bu rengi zemine boyar: siyah/beyaz ekran yerine tema rengi
@@ -262,11 +281,15 @@ export default function App() {
           pointerEvents: girisSoluyor ? "none" : "auto",
         }}>
           <style>{`@keyframes vukufGirisBelir { from { opacity: 0; transform: scale(0.9) } to { opacity: 1; transform: scale(1) } }`}</style>
+          {sahne && !paylasim ? (
+            <AcilisSahnesi onBitti={(oldu) => { if (oldu) { if (!girisSoluyor) girisKapat() } else setSahne(false) }} />
+          ) : (<>
           {/* 10 Ekim 2026: mushaf sayfası çerçevesi (cetvel + köşebent + sarılan dallar) */}
           <GirisCercevesi ac={theme.accent} />
           <div style={{ animation: "vukufGirisBelir 0.7s cubic-bezier(.22,.61,.36,1)" }}>
             <MushafYukleniyorRozeti size={172} ac={theme.accent} halka={false} don />
           </div>
+          </>)}
         </div>
       )}
       {/* ── YENİ SÜRÜM ÇUBUĞU ─────────────────────────────────────────────
@@ -372,6 +395,10 @@ export default function App() {
       <DiyanetTvSaglayici>
       {/* SAYFA SAHNESİ (28 Aralık 2026): üst bar + sayfa tek kapta; yan menüde eğik kart olur,
           sayfa geçişleri burada (components/SayfaSahnesi.jsx) */}
+      {/* GİRİŞ SÜRERKEN SAYFA GÖRÜNMEZ (31 Aralık 2026): iPhone'da uygulama soğuk açılırken sabit katman ekranın en
+          altına inmiyor, şeritte kitaplık görünüyordu; daha büyük örtü de kırpıldı. Örtmek yerine alttaki sayfa
+          saydam tutulur (yüklenmesi sürer), giriş solarken belirir; şeritte yalnız tema zemini kalır. */}
+      <div style={girisVar ? { opacity: girisSoluyor ? 1 : 0, transition: "opacity 0.6s ease" } : undefined}>
       <SayfaSahnesi etkin={!okumadaMiyiz}>
       {!okumadaMiyiz && <Navbar />}
       <ParcaHatasi theme={theme} yol={location.pathname}>
@@ -393,6 +420,7 @@ export default function App() {
       </Suspense>
       </ParcaHatasi>
       </SayfaSahnesi>
+      </div>
       {/* Paylaşılan bölüm açılıyor (ana sayfada kısa kart) */}
       {paylasimKarti && paylasim && (
         <div role="status" style={{

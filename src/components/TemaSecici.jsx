@@ -14,6 +14,7 @@ import { CicekliYarimCizim, ciniPalet } from "./CiniAyetRozeti"
 import { dalPaleti } from "./DalSusu"
 // Yatay telefonda kart düzeni iki sütun, satır düzeni çok sütun (bkz. yatayDuzen.js)
 import "./yatayDuzen"
+import { sivSil, kaydirSil, geriAlGoster } from "../data/sivSilme"
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TEMA SEÇİCİ — CAMİ + MİHRAP + TEZHİP ROZETLERİ (28 Eylül 2026)
@@ -569,7 +570,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
   const {
     currentTheme, setCurrentTheme, customTheme,
     tonModu, tonSec, tonFavori, sistemTonu,
-    ozelTemalar = [], ozelTemaEkle, ozelTemaSil, rastgeleTema: rt, rastgeleUret, ozelOtoMu,
+    ozelTemalar = [], ozelTemaEkle, ozelTemaSil, ozelTemaGeriKoy, rastgeleTema: rt, rastgeleUret, ozelOtoMu,
   } = useApp()
   // Henüz rastgele üretilmediyse rozette gösterilecek örnek (her tonda bir kez)
   const [ornekRastgele] = useState(() => ({ acik: rastgeleTema("acik"), koyu: rastgeleTema("koyu") }))
@@ -612,8 +613,9 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
   }
   function sil(id) {
     const t = ozelBul(id)
-    if (!t || !window.confirm(`"${t.name}" teması silinsin mi?`)) return
+    if (!t) return
     ozelTemaSil && ozelTemaSil(id)
+    if (ozelTemaGeriKoy) geriAlGoster(`"${t.name}" teması silindi`, () => ozelTemaGeriKoy(t))
   }
 
   function sec(id) {
@@ -688,6 +690,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                 return (
                   <button
                     key={x.id}
+                    ref={x.ozel && x.id !== "custom" ? kaydirSil(() => sil(x.id)) : undefined}
                     className="vukuf-rozet-dugme"
                     onClick={() => sec(x.id)}
                     aria-label={ad}
@@ -714,7 +717,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                       <span style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
                         {x.id !== "custom" && (
                           <span role="button" aria-label={`${ad} temasını sil`} title="Sil"
-                            onClick={(e) => { e.stopPropagation(); sil(x.id) }}
+                            onClick={(e) => sivSil(e, () => sil(x.id))}
                             style={{ display: "flex", padding: "2px", color: theme.textSecondary }}>
                             <Trash2 size={(kalemBoyu || 12) - 1} />
                           </span>
@@ -756,6 +759,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                 return (
                   <button
                     key={x.id}
+                    ref={x.ozel && x.id !== "custom" ? kaydirSil(() => sil(x.id)) : undefined}
                     className="vukuf-rozet-dugme"
                     onClick={() => sec(x.id)}
                     title={`${ad} — ${x.aciklama}`}
@@ -792,7 +796,7 @@ export default function TemaSecici({ theme, duzen = "kart", onOzel, onSec, kalem
                     )}
                     {x.ozel && x.id !== "custom" && (
                       <span role="button" aria-label={`${ad} temasını sil`} title="Sil"
-                        onClick={(e) => { e.stopPropagation(); sil(x.id) }}
+                        onClick={(e) => sivSil(e, () => sil(x.id))}
                         style={{
                         position: "absolute", top: `${boyut - 12}px`, left: "50%", marginLeft: `${-boyut / 2 - 6}px`,
                         width: "20px", height: "20px", borderRadius: "50%", display: "flex",

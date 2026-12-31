@@ -45,3 +45,16 @@ Farklı konudaki metinde de sözlük güvenilir; kapsama %56–61 arasında. Hat
 ## 7. Ölçüm — Mektubat, Yirmi Dokuzuncu Mektup 1–3. Nükte (metin kaynağı, sözlüğe eklenmeden önce)
 803 kelime; %57'si sözlükte; sözlük yazımı kaynakla %97,6 aynı. Farkların çoğu kodlamadan: görselden okuduğum ۀ ve اً,
 kaynakta هِٔ ve ًا. Sözlük ve paralel metin bu kodlamaya çevrildi.
+
+## 8. Ölçüm — 29. Mektup 4–9. Nükte ve İhtiyarlar Risalesi (metin kaynağı, sözlüğe eklenmeden önce)
+| Metin | Kelime | Sözlükte | Sözlük yazımı kaynakla aynı | Harekesiz karşılaştırma |
+|---|---|---|---|---|
+| 29. Mektup 4–9. Nükte | 1.908 | %62 | %93,5 | %94,2 |
+| İhtiyarlar Risalesi (tamamı) | 15.039 | %61 | %97,0 | %97,6 |
+29. Mektup'taki düşüklüğün çoğu hizalamadan: âyetlerin araya girdiği cümlelerde Latin kelime yanındaki Arapça
+kelimeyle eşlenmiş (vakit → وقت اِيَّاكَ). Gerçek farklar: kişi ekleri (وجودينى / وجوديڭى), "ile"nin ayrı ya da bitişik
+yazılması, aynı kaynaktaki iki yazım (بولامدم / بولامادم) ve harekeler (جنَّت / جنّت).
+Sonra sözlüğe 4.378 çift eklendi (4.357 yeni kelime, 21 değişik yazım); iki hatalı kayıt düzeltildi (taife, hasretâ).
+Sözlük ~8.590 satır. Görülmemiş metinde tam biçim kapsaması (yalnız Latin metinden): Sözler %67, Şuâlar %68, Emirdağ Lâhikası %72 (önce %56–61).
+Kapsama artık kök + ek çözümleyicisiyle yükselecek; yeni kelime eklemenin getirisi azalıyor.
+

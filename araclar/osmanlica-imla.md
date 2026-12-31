@@ -155,6 +155,20 @@ Birleşik yazılanlar: برقاچ [birkaç]; ayrı: هر بر [herbir], هيچ �
 Diğer: ديلنجيلك, چاديره [çadıra], سيغاره [sigara], كاغد [kağıt], اينجه [ince], ايپك, يشيل, يميش, سوت, كوك, گوز, دوه,
 اينك, كچى, ير, سرت, تَكْ, شيمدى, براز, اوته‌كى [öteki], ايشته [işte], چونكه [çünkü] [görüldü].
 
+### 2.7 Aynı kaynakta iki yazım [görüldü, İhtiyarlar Risalesi ve 29. Mektup]
+Kaynak kendi içinde de her zaman tek biçim kullanmıyor: بولامدم / بولامادم [bulamadım], طقسان / طوقسان [doksan],
+گتيرر / گتيرير [getirir], ايجاد / إيجاد [icad], عينى / عين [aynı]. Sözlükte iki biçim de durur; çevirici sözlükte
+daha sık görülen biçimi seçer.
+- "ile" eki: projedeki Latin metin çoğu yerde bitişik (-la/-le) yazıyor, kaynak bazen ayrı: إنتظام ايله [intizamla],
+  غفلت ايله [gafletle], ميزان ايله [mizanla]; aynı kelime başka yerde bitişik (إنتظامله, غفلتله). Latin metinden
+  çıkarılamaz; varsayılan bitişik yazımdır, sözlükte ayrı biçim varsa o kullanılır.
+- "hapis" bu risalede hep حپس (حپسده، حپسه، حپسِ منفرد); daha önceki örnekte حبس görülmüştü.
+- Yabancı özel adlar okunduğu gibi, o/u için و ile: وارشووا [Varşova], آووستوريا [Avusturya], وولغا [Volga],
+  قوستورما [Kostroma], روسيه [Rusya], آنقره [Ankara], أسكيشهر [Eskişehir], إسپارطه [Isparta]; yabancı kelimeler:
+  قومونيست، آنارشيست، قوميسر، پوليس، پلان، موده‌ل، پروغرام، فهرسته، سينه‌ما، ماكينه، قونسروه، فابريقه.
+- İmza: سعيد النورسى [Said Nursî]; مدرسة الزّهرا [Medresetü'z-Zehra] Arapça imlâsıyla (ة).
+- Kaynaktaki dizgi hataları sözlüğe alınmaz: ايچڭ (haşiyede "için" yerine), إيماني (noktalı ي).
+
 ## 3. Arapça kökenli kelimeler
 - Aslî imlâ korunur; Latin harfler ünsüzü belirlemez (z: ز ذ ض ظ; s: س ث ص; t: ت ط; h: ه ح خ; k: ك ق).
   **Bu yüzden Arapça/Farsça kelimeler sözlükten gelmeli, kuralla üretilemez.**
@@ -254,6 +268,9 @@ Osmanlıca metin Latin metinden kelime kelime üretileceği için her Osmanlıca
 geldiği Latin kelimedir. Okuma yardımı ayrı bir çözümleyiciye gerek duymadan bu eşlemeden gelir.
 
 ## 7.1 Araçlar
+- `osmanlica_paragraf.py`: kaynaktan gelen Osmanlıca satırları projedeki Latin satırlarla eşler (sözlük isabeti +
+  uzunluk); paralel dosyaya eklenecek satırları üretir, atlanan ve zayıf eşleri listeler.
+  `python araclar/osmanlica_paragraf.py osm.txt public/kitap-metin/lemalar-metin.json "başlangıç" "bitiş" araclar/osmanlica-sozluk.tsv cikti.tsv`
 - `osmanlica-paralel.tsv`: paragraf eşli Latin–Osmanlıca metin (doğruluk ölçümü için de kullanılır).
 - `osmanlica_hizala.py`: paragraf eşlerinden kelime çiftleri çıkarır (ünsüz iskeleti + sözlük ile sıralı hizalama).
   `python araclar/osmanlica_hizala.py araclar/osmanlica-paralel.tsv araclar/osmanlica-sozluk.tsv`

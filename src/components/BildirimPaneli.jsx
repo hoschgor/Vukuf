@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import useBildirim, { GUN_ADLARI, sonrakiZaman, zamanMetni } from "../data/hooks/useBildirim"
 import IosSwitch from "./IosSwitch"
+import { sivSil, kaydirSil } from "../data/sivSilme"
 
 const BOS_FORM = {
   baslik: "", metin: "", saat: "08:00",
@@ -268,7 +269,7 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
               const kapali = b.acik === false
               const sonraki = sonrakiZaman(b)
               return (
-                <div key={b.id} onClick={() => formuAc(b)}
+                <div key={b.id} ref={kaydirSil(() => { bd.sil(b.id); setSecili(x => x.filter(i => i !== b.id)) })} onClick={() => formuAc(b)}
                   style={{
                     display: "flex", alignItems: "center", gap: "12px",
                     padding: "11px 4px", cursor: "pointer",
@@ -424,7 +425,7 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
             {siraliListe.map(b => {
               const s = secili.includes(b.id)
               return (
-                <div key={b.id} onClick={() => seciliCevir(b.id)}
+                <div key={b.id} ref={kaydirSil(() => { bd.sil(b.id); setSecili(x => x.filter(i => i !== b.id)) })} onClick={() => seciliCevir(b.id)}
                   style={{
                     display: "flex", alignItems: "center", gap: "11px",
                     padding: "10px 4px", cursor: "pointer",
@@ -447,7 +448,7 @@ export default function BildirimPaneli({ acik, kapat, theme }) {
                     </div>
                     <div style={{ fontSize: "11px", color: theme.textSecondary }}>{tekrarMetni(b)}</div>
                   </div>
-                  <button onClick={(e) => { e.stopPropagation(); bd.sil(b.id); setSecili(x => x.filter(i => i !== b.id)) }}
+                  <button onClick={(e) => sivSil(e, () => { bd.sil(b.id); setSecili(x => x.filter(i => i !== b.id)) })}
                     title="Bunu sil" aria-label="Bunu sil"
                     style={{ background: "none", border: "none", cursor: "pointer", color: "#c0392b", display: "flex", padding: "6px" }}>
                     <Trash2 size={16} />

@@ -141,6 +141,7 @@ import { useOdak, hizayaGetir, odakBandi } from "../data/odak"
 import { akiciTakip, akiciCizgi } from "../data/akiciTakip"
 import GezinmeDugmeAyari from "../components/GezinmeDugmeAyari"
 import BarGizlemeSekli, { useGizlemeTipi, useKaydirmaylaBar } from "../components/BarGizlemeSekli"
+import { geriAlGoster } from "../data/sivSilme"
 
 // ── Arapça font listesi
 const ARAPCA_FONTLAR = [
@@ -5677,11 +5678,17 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
             })
           }}
           onKayitSil={(id) => {
+            const i = kayitlar.findIndex(k => k.id === id), silinen = kayitlar[i]
             setKayitlar(prev => {
               const yeni = prev.filter(k => k.id !== id)
               localStorage.setItem("vukuf-kayitlar", JSON.stringify(yeni))
               return yeni
             })
+            if (silinen) geriAlGoster("Kayıt silindi", () => setKayitlar(cur => {
+              if (cur.some(k => k.id === id)) return cur
+              const y = [...cur]; y.splice(Math.min(i, y.length), 0, silinen)
+              localStorage.setItem("vukuf-kayitlar", JSON.stringify(y)); return y
+            }))
           }}
           onKapat={() => {
             setKayitPaneliAcik(false)

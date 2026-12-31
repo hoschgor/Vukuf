@@ -298,6 +298,13 @@ export function AppProvider({ children }) {
     return t
   }
 
+  // Silinen özel temayı geri koyar (seçmeden; sıra OZEL_IDLER'e göre)
+  function ozelTemaGeriKoy(t) {
+    if (!t || ozelRef.current.some(x => x.id === t.id)) return
+    const liste = [...ozelRef.current, t].sort((a, b) => OZEL_IDLER.indexOf(a.id) - OZEL_IDLER.indexOf(b.id))
+    ozelleriYaz(liste)
+  }
+
   function ozelTemaSil(id) {
     if (!ozelMi(id) || id === "custom") return
     const liste = ozelRef.current.filter(t => t.id !== id)
@@ -373,6 +380,7 @@ export function AppProvider({ children }) {
         ozelTemalar,
         ozelTemaEkle,
         ozelTemaSil,
+        ozelTemaGeriKoy,
         temaRenkYaz,
         temaTabanRengi,
         temaOnizle: setOnizleme,

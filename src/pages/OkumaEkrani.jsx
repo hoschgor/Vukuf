@@ -86,6 +86,7 @@ import GorselOlustur from '../components/GorselOlustur'
 import GezinmeDugmeAyari from "../components/GezinmeDugmeAyari"
 import BarGizlemeSekli, { useGizlemeTipi, useKaydirmaylaBar } from "../components/BarGizlemeSekli"
 import { useHoverDestek, useHoverZamanlayici } from "../data/hooks/useHoverAnlam"
+import { geriAlGoster } from "../data/sivSilme"
 
 // ════════════════════════════════════════════════════════════════
 // SABİTLER
@@ -4089,8 +4090,13 @@ function kayitYerineKoy(kayitId, sayfaNo, oran) {
   setKayitlar(yeni); kayitlariKaydet(yeni)
 }
 function kayitSil(kayitId) {
+  const i = kayitlar.findIndex(k => k.id === kayitId), silinen = kayitlar[i]
   const yeni = kayitlar.filter(k => k.id !== kayitId)
   setKayitlar(yeni); kayitlariKaydet(yeni)
+  if (silinen) geriAlGoster("Kayıt silindi", () => setKayitlar(cur => {
+    if (cur.some(k => k.id === kayitId)) return cur
+    const y = [...cur]; y.splice(Math.min(i, y.length), 0, silinen); kayitlariKaydet(y); return y
+  }))
 }
 function kayitTumSil() {
   setKayitlar([]); kayitlariKaydet([])

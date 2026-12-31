@@ -699,7 +699,12 @@ export function useDinleGecmisi() {
   return useSyncExternalStore((f) => { gecmisDinleyici.add(f); return () => gecmisDinleyici.delete(f) }, () => gecmis, () => gecmis)
 }
 export function gecmisSakla(oturum, sakli) { gecmisYay(gecmis.map(x => (x.oturum === oturum ? { ...x, sakli: !!sakli } : x))) }
-export function gecmisSil(oturum) { gecmisYay(gecmis.filter(x => x.oturum !== oturum)) }
+// Dönüş: silineni eski yerine koyan geri alma işlevi
+export function gecmisSil(oturum) {
+  const i = gecmis.findIndex(x => x.oturum === oturum), k = gecmis[i]
+  gecmisYay(gecmis.filter(x => x.oturum !== oturum))
+  return () => { if (!k || gecmis.some(x => x.oturum === oturum)) return; const y = [...gecmis]; y.splice(Math.min(i, y.length), 0, k); gecmisYay(y) }
+}
 export function gecmisTemizle() { gecmisYay(gecmis.filter(x => x.sakli)) }
 const yeniOturum = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
@@ -745,7 +750,11 @@ export function saklananEkle(v, bas) {
     && (y.bas || (x.ayet === y.ayet && Math.abs((x.zaman || 0) - y.zaman) < 3)))
   if (!ayni) sakliYay([y, ...saklananlar])
 }
-export function saklananSil(id) { sakliYay(saklananlar.filter(x => x.id !== id)) }
+export function saklananSil(id) {
+  const i = saklananlar.findIndex(x => x.id === id), k = saklananlar[i]
+  sakliYay(saklananlar.filter(x => x.id !== id))
+  return () => { if (!k || saklananlar.some(x => x.id === id)) return; const y = [...saklananlar]; y.splice(Math.min(i, y.length), 0, k); sakliYay(y) }
+}
 
 // Çalma süresi ayrı bir depoda: saniyede birkaç kez değişir, yalnız ilerleme çubuğu dinler
 let zaman = { su: 0, toplam: 0 }

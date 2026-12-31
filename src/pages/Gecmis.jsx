@@ -52,6 +52,7 @@ import {
   // gecmisTeshisOku, depoBoyutu,   // ⏸ teşhis satırı (yorumda)
 } from "../data/gecmis"
 import CekmeceOku from "../components/CekmeceOku"
+import { sivSil, kaydirSil } from "../data/sivSilme"
 
 const FILTRELER = [
   { id: "hepsi", ad: "Tümü" },
@@ -465,7 +466,7 @@ export default function Gecmis() {
     setAcilan(null)
     if (geriAlZaman.current) clearTimeout(geriAlZaman.current)
     setGeriAl({ kayitlar: silinen, metin })
-    geriAlZaman.current = setTimeout(() => setGeriAl(null), 5000)
+    geriAlZaman.current = setTimeout(() => setGeriAl(null), 8000)
   }
   function hepsiniTemizle() {
     if (!window.confirm(`Bütün geçmiş (${liste.length} kayıt) silinsin mi?`)) return
@@ -858,7 +859,7 @@ export default function Gecmis() {
                   const Ikon = !okuma ? Search : e.kaynak === "kuran" ? BookMarked : BookOpen
                   const ayniYer = okuma && e.bas && e.bitis && e.bas.etiket === e.bitis.etiket
                   return (
-                    <div key={e.id} style={{
+                    <div key={e.id} data-sil-satir ref={kaydirSil(() => sil([e.id], "Kayıt silindi"))} style={{
                       position: "relative", marginBottom: "6px", borderRadius: "11px",
                       border: `1px solid ${acikMi || secili ? `${ac}66` : theme.border}`,
                       background: secili ? `${ac}12` : theme.surface,
@@ -936,7 +937,7 @@ export default function Gecmis() {
                             <span style={{ fontSize: "11px", color: theme.textSecondary }}>
                               {okuma ? `${saatYazi(e.z)} – ${saatYazi(e.son || e.z)}` : ""}
                             </span>
-                            <button onClick={() => sil([e.id], "Kayıt silindi")} style={{
+                            <button onClick={(ev) => sivSil(ev, () => sil([e.id], "Kayıt silindi"))} style={{
                               display: "inline-flex", alignItems: "center", gap: "4px", padding: "4px 8px",
                               borderRadius: "999px", border: "none", background: "transparent", cursor: "pointer",
                               fontFamily: "inherit", fontSize: "11.5px", color: theme.textSecondary,

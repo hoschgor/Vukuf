@@ -107,7 +107,7 @@ export default function YanMenu({ theme, ogeler, altOgeler = [], aktifYol, acik,
         }}><X size={18} /></button>
       </div>
       <div ref={listeRef} style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", minHeight: 0 }}>
-        <svg ref={svgRef} className="vk-dal" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" }}>
+        <svg ref={svgRef} className="vk-dal" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none", opacity: acik ? 1 : 0, transition: `opacity ${S(220)}ms` }}>
           <g ref={filizRef} /><g ref={halkaRef} />
         </svg>
         {tum.map((o, i) => {

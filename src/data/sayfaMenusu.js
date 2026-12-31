@@ -19,7 +19,7 @@ const SECENEK = {
   konum: ["yan", "alt", "sol"], stil: ["onizleme", "klasik"],
   secince: ["acik", "kapan", "hemen"], efekt: ["cevir", "yigin", "yok"],
 }
-const VARSAYILAN = { konum: "yan", stil: "onizleme", secince: "acik", efekt: "cevir" }
+const VARSAYILAN = { konum: "yan", stil: "onizleme", secince: "kapan", efekt: "yigin" }   // yalnız hiç seçim yapılmamış cihazda geçerli
 
 /** Saklanan seçeneklerden sahnenin kullandığı geçiş türü */
 function turet(m) {

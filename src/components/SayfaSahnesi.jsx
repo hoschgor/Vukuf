@@ -17,7 +17,8 @@
 
    Geçişler (Ayarlar → Ana menü):
      cevir — kitap sayfası gibi sol kenar çevresinde döner: ileri (sağdaki/aşağıdaki sayfa)
-             eski yaprak sağdan kalkıp sola kapanır; geri yeni yaprak soldan gelip kapanır
+             eski yaprak sağdan kalkıp sola kapanır; geri yeni yaprak soldan gelip kapanır.
+             Yan menüde yaprak yarıda kaybolmaz, arka yüzüyle menünün üstüne kadar kapanır
      yigin — eski sayfa menünün ters yönüne uçar, yenisi gidilen yöndeki yığından öne gelir
    ═══════════════════════════════════════════════════════════════════════════ */
 import { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from "react"
@@ -42,6 +43,39 @@ const egik = (ek = "") => `${PERS} translateX(${Math.round(menuGenisligi() + 12)
 const kucuk = (w) => `${PERS} translateX(${Math.round(w * 0.015)}px) scale(.97)`
 // Mini oynatıcıların (120–130) üstünde, alt/sol çubuğun (290) ve alt sayfaların (300) altında
 const Z = { yansima: 280, yigin: 281, kart: 282, kopya: 283, kalip: 284, menu: 285 }
+
+/* YAN MENÜDE ÇEVİRME: dönme ekseni menünün sağ kenarında. İleri: eski yaprak 180° dönüp menünün üstüne kapanır;
+   geri: yeni yaprak soldan menünün üstüne gelir, oradan çevrilip açılır. Menü kapanacaksa aynı anda kitap büyür:
+   menünün üstü yaprakla, sağı sayfayla örtülü kalarak tam ekrana varır; açık kalacaksa yaprak soldan çekilir.
+   Üç hareket (dönme, büyüme, kayma) ayrı eğrilerle yürüdüğü için ara kareler örneklenir. */
+const yumSin = (t, a, b) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (t - a) / (b - a))))) / 2
+const yum = (t, a, b) => { const v = Math.min(1, Math.max(0, (t - a) / (b - a))); return v * v * v * (v * (v * 6 - 15) + 10) }
+function cevirmeKareleri(W, ileri, kapanir) {
+  const M = Math.round(menuGenisligi() + 12), uzak = Math.max(1400, W * 2.5)
+  const yaprak = [], arka = [], sayfa = [], ADET = 48
+  for (let i = 0; i <= ADET; i++) {
+    const t = i / ADET
+    const q = kapanir ? yum(t, ileri ? .42 : .5, 1) : 0
+    const aci = ileri ? -180 * yumSin(t, 0, kapanir ? .8 : .74) : -180 * (1 - yumSin(t, .16, kapanir ? .9 : 1))
+    const kay = ileri ? (kapanir ? 0 : -(M + 30) * yum(t, .7, 1)) : -(M + 30) * (1 - yum(t, -.3, .34))
+    // Geniş ekranda dik duran yaprak göze çok yaklaşıp taşıyordu; dönerken bakış uzaklaşır
+    const pers = 1400 + (uzak - 1400) * yum(t, 0, .25) * (1 - yum(t, .75, 1))
+    const taban = (p, x) => `perspective(${p}px) translateX(${(M * (1 - q) + x).toFixed(2)}px) scale(${.72 + .28 * q}) rotateY(${-14 * (1 - q)}deg)`
+    const kose = `${30 * (1 - q)}px`, donuk = `${taban(pers, kay)} rotateY(${aci}deg)`
+    yaprak.push({ transform: donuk, borderRadius: kose })
+    arka.push({ transform: `${donuk} translateX(${W}px) rotateY(180deg)`, borderRadius: kose })
+    sayfa.push({ transform: taban(1400, 0), borderRadius: kose })
+  }
+  return { yaprak, arka, sayfa }
+}
+// Yaprağın arka yüzü: boş kâğıt, ince cetvel, sırta (sağ kenara) doğru gölge
+function yaprakArkasi(zemin, vurgu, golge) {
+  const a = document.createElement("div")
+  a.setAttribute("data-sahne-kopya", ""); a.setAttribute("aria-hidden", "true")
+  a.style.cssText = `position:fixed;inset:0;overflow:hidden;pointer-events:none;transform-origin:0% 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:${zemin};box-shadow:${golge}`
+  a.innerHTML = `<div style="position:absolute;inset:26px 22px;border:1.5px solid ${vurgu};border-radius:14px;opacity:.4"></div><div style="position:absolute;inset:32px 28px;border:1px solid ${vurgu};border-radius:10px;opacity:.22"></div><div style="position:absolute;inset:0;background:linear-gradient(to left, rgba(0,0,0,.3), rgba(0,0,0,.07) 16%, transparent 45%)"></div>`
+  return a
+}
 const bekle = (ms) => new Promise(r => setTimeout(r, ms))
 const kare = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
 const SABIT_ANAHTARLAR = ["position", "inset", "overflow", "zIndex", "background", "transformOrigin", "willChange",
@@ -149,6 +183,7 @@ export default function SayfaSahnesi({ children, etkin }) {
   const golge = koyuTema(theme) ? "-14px 18px 44px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.06)" : "-14px 18px 44px rgba(40,25,10,.28)"
   const golgeRef = useRef(golge); golgeRef.current = golge
   const zeminRef = useRef(theme.background); zeminRef.current = theme.background
+  const vurguRef = useRef(theme.accent); vurguRef.current = theme.accent
 
   useEffect(() => { const f = rotaBekleyen.current; rotaBekleyen.current = null; if (f) f() }, [location.pathname])
   // Yönlendirme geçiş (transition) olarak işleniyor: tembel yüklenen sayfa gelene dek eski sayfa
@@ -265,7 +300,41 @@ export default function SayfaSahnesi({ children, etkin }) {
       await rotaBekle()
       el.scrollTop = 0
       el.style.opacity = ""
-      if (gecis === "cevir") {
+      if (gecis === "cevir" && acikMi) {
+        const ileri = yon >= 0, kapanir = d.current.kapatBekle
+        const sure = S(kapanir ? 1000 : 900), ayar = { duration: sure, fill: "both" }
+        const K = cevirmeKareleri(W, ileri, kapanir)
+        const arka = yaprakArkasi(zeminRef.current, vurguRef.current, golgeRef.current)
+        const yaprak = ileri ? kop : el, alttaki = ileri ? el : kop
+        // Dönen yaprak menünün de üstünde; altta kalan sayfa kart düzeyinde
+        kop.style.zIndex = String(ileri ? Z.menu + 2 : Z.yigin)
+        if (!ileri) el.style.zIndex = String(Z.menu + 2)
+        arka.style.zIndex = String(Z.menu + 2)
+        yaprak.style.backfaceVisibility = yaprak.style.webkitBackfaceVisibility = "hidden"
+        document.body.appendChild(arka)
+        const oynayan = [yaprak.animate(K.yaprak, ayar), arka.animate(K.arka, ayar), alttaki.animate(K.sayfa, ayar)]
+        const isik = ileri ? [.84, 1] : [1, .8]
+        oynayan.push(alttaki.animate([{ filter: `brightness(${isik[0]})` }, { filter: `brightness(${isik[1]})` }], ayar))
+        if (kapanir) {
+          // Menü, yaprak üstünü örtmüşken kapanır
+          d.current.kapatBekle = false
+          await bekle(sure * (ileri ? .5 : .3))
+          d.current.acik = false; setAcik(false); setKatman(false)
+          alttaki.style.zIndex = String(Z.menu + 1)   // büyüyen sayfanın üstünde solan menü görünmesin
+          await Promise.all([oynayan[0].finished, bekle(S(620))])   // menü tamamen gizlenmeden kap bırakılmaz
+        }
+        await oynayan[0].finished
+        arka.remove()
+        if (kapanir) {
+          birak(); yansimaTemizle()
+        } else {
+          el.style.zIndex = String(Z.kart); el.style.transform = B
+        }
+        el.style.backfaceVisibility = el.style.webkitBackfaceVisibility = ""
+        kop.remove()
+        oynayan.forEach(a => a.cancel())
+        if (kapanir) return
+      } else if (gecis === "cevir") {
         const kalkis = `${B} rotateY(0deg)`, kapanis = `${B} rotateY(-100deg)`
         if (yon >= 0) {
           // İleri: eski yaprak sağ kenarından kalkıp sol kenar çevresinde kapanır; altındaki yeni sayfa açılır

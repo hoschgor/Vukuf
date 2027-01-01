@@ -574,10 +574,11 @@ const KONULAR = [
     ozet: "Eserin bölümleri arasında gezinmek.",
     nerede: "Kitap → bardaki liste simgesi",
     metin: [
-      "Liste simgesi eserin başlık ağacını açar; bir başlığa dokunulduğunda o bölüme gidilir.",
+      "Liste simgesi eserin başlık ağacını açar; okunan başlık vurgulu ve açık görünür. Bir başlığa dokunulduğunda o bölüme gidilir. Üstteki seçeneklerle kitap sırası, alfabetik sıra (A–Z) ya da bütün başlıkların tek listesi (Dizin) seçilebilir; seçilen seçenek en sola geçer.",
+      "Risale-i Nûr Külliyatı eserlerinde \"Külliyat\" seçeneği de vardır: bütün eserler listelenir, bir eserin adına dokununca fihristi eser açılmadan görülür. Başka bir eserin başlığına dokununca o eser açılıp başlığa gidilir; eser adının yanındaki ok eseri kaldığı yerden açar. Üstteki arama bu seçenekte bütün eserlerin başlıklarında arar. Açılan eserde \"Önceki esere dön\" düğmesiyle geri gelinebilir.",
       "Barın sağındaki kısım bilgisi bulunulan bölümü gösterir; dokunulduğunda bölümün açıklaması görünür.",
     ],
-    anahtar: "içindekiler bölüm başlık fihrist kısım",
+    anahtar: "içindekiler bölüm başlık fihrist kısım külliyat risale eserler arası geçiş dizin sıra",
   },
   {
     bolum: "kitap", ikon: Eye, baslik: "Lügat (kelime anlamları)",

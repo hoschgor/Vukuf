@@ -17,6 +17,8 @@ import { kavramRengi } from "../styles/themes"
 import { kelimeAltBekle } from "../data/kuranKelimeVeri"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
+import FihristAgaci, { DizinSatiri, KulliyatFihristi } from "../components/FihristAgaci"
+import { kulliyattaMi, kulliyatGecisi, kulliyatHedefi, gelinenEser, icindekilerAgaci, fihristYolu } from "../data/kulliyat"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
 import LugatArama from "../components/LugatArama"
 import PaylasimPenceresi, { PaylasimNotu } from "../components/PaylasimPenceresi"
@@ -205,21 +207,6 @@ const BAR_SIRA_OGELERI = [
 ]
 const BAR_SIRA_VARSAYILAN = BAR_SIRA_OGELERI.map(o => o.key)
 const BAR_TARAF_VARSAYILAN = Object.fromEntries(BAR_SIRA_OGELERI.map(o => [o.key, o.taraf]))
-
-// İçindekiler düz listesini seviyelere göre ağaca çevir
-function icindekilerAgaci(list) {
-  const kok = []
-  const stack = []
-  ;(list || []).forEach((item, idx) => {
-    const node = { ...item, idx, cocuklar: [] }
-    const sv = item.seviye || 1
-    while (stack.length && stack[stack.length - 1].seviye >= sv) stack.pop()
-    if (stack.length) stack[stack.length - 1].node.cocuklar.push(node)
-    else kok.push(node)
-    stack.push({ node, seviye: sv })
-  })
-  return kok
-}
 
 function AyarToggle({ etiket, aktif, onToggle, theme, acikLabel = "Açık", kapaliLabel = "Kapalı" }) {
   // Varsayılan (Açık/Kapalı) → yalnız anahtar; özel etiket (ör. Gizli/Görünür) → anlam korunsun diye yazı da
@@ -1895,8 +1882,13 @@ const ALTBASLIK_PAYI = {
 // ════════════════════════════════════════════════════════════════
 
 
+// Külliyat fihristinden başka esere geçilince ekran sıfırdan kurulur (kütüphaneden açılmış gibi)
 export default function OkumaEkrani() {
-const { id } = useParams()
+  const { id } = useParams()
+  return <EserEkrani key={id} id={id} />
+}
+
+function EserEkrani({ id }) {
 const navigate = useNavigate()
 const {
   theme, currentTheme, setCurrentTheme,
@@ -2047,6 +2039,7 @@ const sayfaTakipRef = useRef(null)   // kaydırma takibi (kilit açılınca bir 
 const menuListeRef = useRef(null)
 const menuScrollRef = useRef(0)
 const konumYuklendiRef = useRef(false)
+const [donusEser, setDonusEser] = useState(null)   // { id, ad }: külliyat fihristinden gelinen eser
 const [donusTip, setDonusTip] = useState("")   // "arama" | "tefeul" — geldiği yere dönüş pill'i
 // DÖNÜŞ NOKTALARI (3 Ekim 2026) — İçindekiler/arama/sayfaya git/işaret ile
 // atlamadan önce okunan yer yığına konur; "Geri dön" oraya götürür. Her kitabın
@@ -2370,6 +2363,11 @@ const [menuAcikDugum, setMenuAcikDugum] = useState(() => new Set())
 // İÇİNDEKİLER SIRASI (15 Ekim 2026): kitap sırası | A–Z (ağaç korunur) | dizin (düz A–Z) —
 // seçim hatırlanır, "Sıfırla" onaysız olağan sıraya döndürür
 const [icSira, setIcSiraHam] = useState(() => siraOku(ICINDEKILER_SIRA_ANAHTAR, ICINDEKILER_SIRALARI, "kitap"))
+// Külliyat yalnız külliyat eserlerinde; başka eserde saklı seçim kitap sırası sayılır
+const kulliyatEseri = kulliyattaMi(id)
+const icSiraGecerli = icSira === "kulliyat" && !kulliyatEseri ? "kitap" : icSira
+const icSiraSecenekleri = kulliyatEseri ? ICINDEKILER_SIRALARI : ICINDEKILER_SIRALARI.filter(s => s.id !== "kulliyat")
+const [fihristKonum, setFihristKonum] = useState(null)   // okunan başlığa inen yol (idx'ler); menü kapalıyken null
 const setIcSira = (v) => { setIcSiraHam(v); siraYaz(ICINDEKILER_SIRA_ANAHTAR, v, "kitap") }
 // İÇİNDEKİLER ARAMASI (15 Ekim 2026): başlıklarda esnek arama (â=a, I/İ, ayraç duyarsız —
 // esnekArama + trFold; metin aramasıyla aynı kural)
@@ -2982,10 +2980,28 @@ useEffect(() => {
 useEffect(() => { aaAcikRef.current = aaAcik }, [aaAcik])
 useEffect(() => { if (aaAcik) fontAnkorRef.current = ustSatirYakala() }, [aaAcik])
 
-// İçindekiler menüsü açılınca son kaydırma konumuna dön (oturum içi hafıza)
+// İçindekiler açılınca okunan başlık bulunur, ona inen dallar açılır (liste bundan sonra çizilir)
 useLayoutEffect(() => {
-  if (menuAcik && menuListeRef.current) menuListeRef.current.scrollTop = menuScrollRef.current
-}, [menuAcik])
+  if (!menuAcik || !icindekiler?.length) { setFihristKonum(null); return }
+  const agac = icindekilerAgaci(icindekiler), yol = fihristYolu(agac, fihristKonumuBul())
+  const tekKok = agac.length === 1 && agac[0].cocuklar.length ? agac[0].idx : null
+  setMenuAcikDugum(s => {
+    const n = new Set(s)
+    yol.slice(0, -1).forEach(i => (i === tekKok ? n.delete(i) : n.add(i)))   // tek kökte küme "kapatıldı" demek
+    return n
+  })
+  setFihristKonum(yol)
+}, [menuAcik, icindekiler])   // eslint-disable-line react-hooks/exhaustive-deps
+// Okunan yer değiştiyse (ya da sıra değişince) liste o başlığa kayar; değişmediyse bırakılan yere döner
+const fihristSonRef = useRef("")
+useLayoutEffect(() => {
+  const l = menuListeRef.current
+  if (!menuAcik || !fihristKonum || !l || icArama.trim()) return
+  const anahtar = `${icSiraGecerli}|${fihristKonum.join(".")}`, h = l.querySelector("[data-fihrist-konum]")
+  if (h && fihristSonRef.current !== anahtar) l.scrollTop += h.getBoundingClientRect().top - l.getBoundingClientRect().top - l.clientHeight * 0.3
+  else l.scrollTop = menuScrollRef.current
+  fihristSonRef.current = anahtar
+}, [menuAcik, fihristKonum, icSiraGecerli])   // eslint-disable-line react-hooks/exhaustive-deps
 
 // Font/boyut/aralık/hizalama değişince: reflow sonrası aynı satıra geri çek (paint öncesi)
 const fontIlkRef = useRef(true)
@@ -3016,6 +3032,8 @@ const konumKaydet = useCallback(() => {
 useEffect(() => {
   try {
     const d = localStorage.getItem("vukuf-donus")
+    const g = gelinenEser(id)
+    if (g) { setDonusEser(g); setDonusTip("eser"); localStorage.removeItem("vukuf-donus"); return }
     if (d === "arama" || d === "tefeul" || d === "gecmis" || d === "kayitlar" || d === "paylasim") {
       setDonusTip(d)
       localStorage.removeItem("vukuf-donus")
@@ -3096,6 +3114,20 @@ useEffect(() => {
           acilistaGoster()   // hizalama oturdu → açılış örtüsü solar
         })
     }, 200)
+    return
+  }
+
+  // 1') KÜLLİYAT FİHRİSTİ: başka eserin menüsünden seçilen başlık
+  const fihristHedef = kulliyatHedefi(id)
+  if (fihristHedef) {
+    konumYuklendiRef.current = true
+    const sn = Math.min(Math.max(1, fihristHedef.sayfa), kitapMetni.length)
+    try {
+      const onceki = JSON.parse(localStorage.getItem(`vukuf_son_konum_${id}`) || "null")
+      if (onceki && onceki.sayfa && (onceki.sayfa > 1 || (onceki.oran || 0) > 0.02)) donusBirak("icindekiler", sn, onceki)
+    } catch { /* yoksay */ }
+    maxSayfaGuncelle(sn)
+    setTimeout(() => basligaGit(sn, fihristHedef.satir, fihristHedef.oran || 0, fihristHedef.baslik, fihristHedef.seviye, fihristHedef.aciklama, acilistaGoster), 200)
     return
   }
 
@@ -3802,10 +3834,10 @@ function okumaKonumEtiketi(sayfa) {
    aşağıdan başlıyordu. Dönüş noktası artık sayfayaGit'in kullandığı AYNI
    referansla, ekranın üst payındaki noktadan ölçülüyor → aynı yere tam döner. */
 const donusPayi = () => (barKonum === "ust" ? 80 : 12)
-function ustKonumOku() {
+function ustKonumOku(pay = donusPayi()) {
   const el = scrollRef.current
   if (!el) return null
-  const y = el.getBoundingClientRect().top + donusPayi()
+  const y = el.getBoundingClientRect().top + pay
   /* ★ (4 Ekim 2026, "normal eserler geçmişe kaydolmuyor") İlk sürüm yalnız
      y'yi İÇEREN sayfayı arıyordu; kitabın başında y kitap adı/başlık
      bölgesine (ilk sayfanın üstüne) ya da iki sayfa arasındaki boşluğa denk
@@ -4109,43 +4141,61 @@ function odakGit(sayfaNo, oran = 0, opt = {}) {
   odakAyarla(sayfaNo, oran, opt.cizgi !== false)
 }
 
+// Başlığın sayfadaki satırı: extractor verdiyse o; yoksa metinde başlık aranır.
+// Başlık gövdede geçmiyorsa AÇIKLAMA ile aranır (ör. "Mülk Suresi" yok → aciklama "Tebareke").
+function baslikSatiri(sayfa, satir, baslikMetni = "", aciklama = "") {
+  const sonuc = { satir, mektupOdak: false, terim: baslikMetni }
+  if (satir != null) return sonuc
+  const sf = kitapMetni.find(s => s.sayfa === sayfa)
+  if (!sf) return sonuc
+  const norm = (s) => trLower(s || "").replace(/⟦[^⟧]*⟧/g, "").replace(/\[\d+\]/g, "").replace(/\s+/g, " ").trim()
+  const satirlar = sf.metin.split("\n")
+  const ara = (terim) => {
+    if (!terim) return -1
+    const hedef = norm(terim)
+    if (!hedef) return -1
+    const mm = terim.match(/(\d+)\s*\.\s*mektup/i)
+    const mektupRe = mm ? new RegExp(`^-\\s*${mm[1]}\\s*-$`) : null
+    for (let i = 0; i < satirlar.length; i++) {
+      if (satirlar[i].startsWith("§")) continue
+      if (mektupRe && mektupRe.test(satirlar[i].replace(/⟦C⟧/g, "").trim())) { sonuc.mektupOdak = true; return i }
+      const ln = norm(satirlar[i])
+      if (!ln) continue
+      if (ln === hedef || ln.startsWith(hedef) || (hedef.length >= 6 && ln.includes(hedef))) return i
+    }
+    return -1
+  }
+  let r = ara(baslikMetni)
+  if (r < 0 && aciklama) { r = ara(aciklama); if (r >= 0) sonuc.terim = aciklama }
+  if (r >= 0) sonuc.satir = r
+  return sonuc
+}
+// Fihristte okunan yer: ekranın üst dörtte birine kadar başlamış son başlık (içindekiler dizisindeki sırası)
+function fihristKonumuBul() {
+  const el = scrollRef.current
+  const pay = el ? Math.max(donusPayi() + 60, el.clientHeight * 0.28) : 0
+  const yer = kitapModu ? null : ustKonumOku(pay)
+  const sayfa = yer ? yer.sayfa : mevcutSayfaRef.current
+  let son = null
+  for (const { b, s } of kisimSiralaOnbellekli(icindekiler)) {
+    if (s > sayfa) break
+    if (s === sayfa && yer) {
+      const { satir } = baslikSatiri(s, b.satir, b.baslik, b.aciklama)
+      const o = satir == null ? null : document.getElementById(`baslik-${s}-${satir}`) || el.querySelector(`[data-satir="${s}-${satir}"]`)
+      if (o ? o.getBoundingClientRect().top > el.getBoundingClientRect().top + pay : (b.oran || 0) > yer.oran) continue
+    }
+    son = b
+  }
+  return son ? icindekiler.indexOf(son) : 0   // ilk başlıktan önceki sayfalar: ilk başlık
+}
+
 // İçindekiler'den git. Ana başlık → #baslik + odak çizgisi. Alt başlık → başlığı
 // ham METİNDE (arama mantığıyla) bulup satır indeksini çıkar, [data-satir]'a git ve
 // kelime araması gibi (alt çizgisiz) işaretle.
-function basligaGit(sayfa, satir, oran = 0, baslikMetni = "", seviye = 1, aciklama = "") {
+function basligaGit(sayfa, satir, oran = 0, baslikMetni = "", seviye = 1, aciklama = "", oturdu = null) {
   setMenuAcik(false)
   const anaBaslik = (seviye || 1) <= 1
-
-  // Hedef satır indeksini belirle: extractor verdiyse onu; yoksa metinde başlığı ara.
-  // Başlık gövdede geçmiyorsa AÇIKLAMA ile ara (ör. "Mülk Suresi" yok → aciklama "Tebareke").
-  let hedefSatir = satir
-  let mektupOdak = false
-  let bulunanTerim = baslikMetni
-  if (hedefSatir == null) {
-    const sf = kitapMetni.find(s => s.sayfa === sayfa)
-    if (sf) {
-      const norm = (s) => trLower(s || "").replace(/⟦[^⟧]*⟧/g, "").replace(/\[\d+\]/g, "").replace(/\s+/g, " ").trim()
-      const satirlar = sf.metin.split("\n")
-      const ara = (terim) => {
-        if (!terim) return -1
-        const hedef = norm(terim)
-        if (!hedef) return -1
-        const mm = terim.match(/(\d+)\s*\.\s*mektup/i)
-        const mektupRe = mm ? new RegExp(`^-\\s*${mm[1]}\\s*-$`) : null
-        for (let i = 0; i < satirlar.length; i++) {
-          if (satirlar[i].startsWith("§")) continue
-          if (mektupRe && mektupRe.test(satirlar[i].replace(/⟦C⟧/g, "").trim())) { mektupOdak = true; return i }
-          const ln = norm(satirlar[i])
-          if (!ln) continue
-          if (ln === hedef || ln.startsWith(hedef) || (hedef.length >= 6 && ln.includes(hedef))) return i
-        }
-        return -1
-      }
-      let r = ara(baslikMetni)
-      if (r < 0 && aciklama) { r = ara(aciklama); if (r >= 0) bulunanTerim = aciklama }
-      if (r >= 0) hedefSatir = r
-    }
-  }
+  const { satir: hedefSatir, mektupOdak, terim: bulunanTerim } = baslikSatiri(sayfa, satir, baslikMetni, aciklama)
 
   const sel = () => (hedefSatir == null ? null :
     (document.getElementById(`baslik-${sayfa}-${hedefSatir}`) ||
@@ -4163,7 +4213,7 @@ function basligaGit(sayfa, satir, oran = 0, baslikMetni = "", seviye = 1, acikla
   const altPay = (anaBaslik && !mektupOdak) ? null : gidisPayi(ALTBASLIK_PAYI)
   elemanaGit(sayfa, sel, oran,
     odakla,                                               // ana başlık / mektup: odak çizgisi
-    odakla ? null : (el) => aramaVurgula(sayfa, el, bulunanTerim, false, true, altPay), // alt başlık: SATIRIN TAMAMINI vurgula (2 satır sarıyorsa alt satır dahil)
+    odakla ? oturdu : (el) => { aramaVurgula(sayfa, el, bulunanTerim, false, true, altPay); oturdu && oturdu() }, // alt başlık: SATIRIN TAMAMINI vurgula (2 satır sarıyorsa alt satır dahil)
     altPay)
 }
 
@@ -5468,39 +5518,26 @@ const icindekilerdenGit = (node) => {
   if (node.sayfa) { donusBirak("icindekiler", node.sayfa); basligaGit(node.sayfa, node.satir, node.oran || 0, node.baslik, node.seviye, node.aciklama) }
   setMenuAcik(false)
 }
-// DİZİN satırı: başlık + altında soluk "Üst bölüm › Ara bölüm" yolu
-const dizinSatiriRender = ({ dugum, yol, bulunan }) => {
-  const mo = barUiOlcegi
-  // Aramada eşleşen kısım vurgulanır (bulunan: orijinal başlıktaki { bas, son })
-  const b = dugum.baslik || ""
-  const baslikIcerik = bulunan
-    ? <>{b.slice(0, bulunan.bas)}<mark style={{ background: `${theme.accent}2e`, color: "inherit", borderRadius: "3px", padding: "0 1px" }}>{b.slice(bulunan.bas, bulunan.son)}</mark>{b.slice(bulunan.son)}</>
-    : b
-  return (
-    <button key={dugum.idx} onClick={() => icindekilerdenGit(dugum)} title={dugum.aciklama || ""}
-      style={{
-        display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none",
-        borderBottom: `1px solid ${theme.border}`, cursor: "pointer", color: theme.text,
-        padding: `${Math.round(8 * mo)}px ${Math.round(14 * mo)}px`,
-      }}>
-      <span style={{ display: "block", fontSize: `${Math.round(13.5 * mo)}px`, lineHeight: 1.35,
-        fontWeight: (dugum.seviye || 1) === 1 ? 600 : 400,
-        fontFamily: (dugum.seviye || 1) === 1 ? "'Souvenir', 'Souvenir Medium', serif" : "inherit" }}>{baslikIcerik}</span>
-      {yol && (
-        <span style={{ display: "block", fontSize: `${Math.round(11 * mo)}px`, color: theme.textSecondary, marginTop: "2px",
-          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{yol}</span>
-      )}
-    </button>
-  )
+// Külliyat: aynı eserdeyse başlığa gidilir, başka eserse o eser açılıp başlığa gidilir
+const kulliyattanGit = (kitapId, node = null) => {
+  if (kitapId === id) { if (node) icindekilerdenGit(node); return }
+  setMenuAcik(false)
+  navigate(kulliyatGecisi(kitapId, node, { id, ad: kitap?.baslik || "" }))
 }
 // Seçili sıraya göre içindekiler listesi (menü açıkken çağrılır; ucuz)
 const icindekilerListesi = () => {
-  const agac = icindekilerAgaci(icindekiler)
+  const ortak = { theme, olcek: barUiOlcegi }
+  if (icSiraGecerli === "kulliyat") {
+    return <KulliyatFihristi {...ortak} kitapId={id} yol={fihristKonum} arama={icArama}
+      ara={(aranan, baslik) => esnekBul(baslik, esnekHazirla(aranan, trFold), trFold)} onGit={kulliyattanGit} onAc={kulliyattanGit} />
+  }
+  const agac = icindekilerAgaci(icindekiler), konumIdx = fihristKonum[fihristKonum.length - 1]
+  const dizin = (l) => l.map(x => <DizinSatiri key={x.dugum.idx} {...ortak} oge={x} konum={x.dugum.idx === konumIdx} onGit={icindekilerdenGit} />)
   // Arama varsa: eşleşen başlıklar tek listede (kitap sırasında ya da seçiliyse alfabetik)
   if (icArama.trim()) {
     const hazir = esnekHazirla(icArama, trFold)
     const sonuc = []
-    for (const x of agaciDizinle(agac, undefined, icSira !== "kitap")) {
+    for (const x of agaciDizinle(agac, undefined, icSiraGecerli !== "kitap")) {
       const bulunan = esnekBul(x.dugum.baslik || "", hazir, trFold)
       if (bulunan) sonuc.push({ ...x, bulunan })
     }
@@ -5511,57 +5548,15 @@ const icindekilerListesi = () => {
         </div>
       )
     }
-    return sonuc.map(dizinSatiriRender)
+    return dizin(sonuc)
   }
-  if (icSira === "dizin") return agaciDizinle(agac).map(dizinSatiriRender)
-  // Tek kök (yalnız kitap adı) varsa o kök açık başlar → içindekiler hemen görünür
-  tekKokIdx = agac.length === 1 && agac[0].cocuklar && agac[0].cocuklar.length ? agac[0].idx : null
-  return (icSira === "alfabe" ? agaciSirala(agac) : agac).map(menuDugumRender)
-}
-let tekKokIdx = null
-
-// kardesler: map'in 3. bağımsız değişkeni — aynı düzeyde alt dalı olan yoksa sol boşluk dar
-const menuDugumRender = (node, _i, kardesler) => {
-  const mo = barUiOlcegi
+  if (icSiraGecerli === "dizin") return dizin(agaciDizinle(agac))
+  // Tek kök (yalnız kitap adı) varsa o kök açık başlar → içindekiler hemen görünür.
   // Tek kökte küme "kapatıldı" anlamına gelir (varsayılan açık); öbürlerinde "açıldı"
-  const acik = node.idx === tekKokIdx ? !menuAcikDugum.has(node.idx) : menuAcikDugum.has(node.idx)
-  const cocukVar = node.cocuklar && node.cocuklar.length > 0
-  return (
-    <div key={node.idx}>
-      <div style={{ display: "flex", alignItems: "stretch", borderBottom: `1px solid ${theme.border}` }}>
-        {cocukVar ? (
-          // Alt dalı açan düğme parmakla rahat dokunulsun diye geniş (≈44 px) ve satır boyu
-          <button onClick={() => setMenuAcikDugum(s => { const n = new Set(s); n.has(node.idx) ? n.delete(node.idx) : n.add(node.idx); return n })}
-            aria-expanded={acik} aria-label={acik ? "Alt başlıkları kapat" : "Alt başlıkları aç"}
-            style={{
-              width: `${Math.round(42 * mo)}px`, minHeight: `${Math.round(40 * mo)}px`, padding: 0, flexShrink: 0,
-              background: acik ? `${theme.accent}0d` : "transparent", border: "none", borderRight: `1px solid ${theme.border}`,
-              cursor: "pointer", color: acik ? theme.accent : theme.textSecondary, display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-            {acik ? <ChevronDown size={Math.round(19 * mo)} /> : <ChevronRight size={Math.round(19 * mo)} />}
-          </button>
-        ) : (
-          <span style={{ width: `${Math.round((kardesler && kardesler.some(k => k.cocuklar && k.cocuklar.length) ? 42 : 6) * mo)}px`, flexShrink: 0 }} />
-        )}
-        <button onClick={() => icindekilerdenGit(node)}
-          title={node.aciklama || ""}
-          style={{
-            flex: 1, textAlign: "left", background: "transparent", border: "none", cursor: "pointer",
-            padding: `${Math.round(8 * mo)}px ${Math.round(10 * mo)}px ${Math.round(8 * mo)}px ${Math.round(10 * mo)}px`,
-            color: theme.text, fontSize: `${Math.round(((node.seviye || 1) === 1 ? 14 : 13) * mo)}px`,
-            fontWeight: (node.seviye || 1) === 1 ? 600 : 400,
-            fontFamily: (node.seviye || 1) === 1 ? "'Souvenir', 'Souvenir Medium', serif" : "inherit",
-          }}>
-          {node.baslik}
-        </button>
-      </div>
-      {cocukVar && acik && (
-        <div style={{ paddingLeft: `${Math.round(12 * mo)}px` }}>
-          {node.cocuklar.map(menuDugumRender)}
-        </div>
-      )}
-    </div>
-  )
+  const tekKokIdx = agac.length === 1 && agac[0].cocuklar.length ? agac[0].idx : null
+  return <FihristAgaci {...ortak} dugumler={icSiraGecerli === "alfabe" ? agaciSirala(agac) : agac} yol={fihristKonum} onGit={icindekilerdenGit}
+    acikMi={(d) => menuAcikDugum.has(d.idx) !== (d.idx === tekKokIdx)}
+    cevir={(d) => setMenuAcikDugum(s => { const n = new Set(s); n.has(d.idx) ? n.delete(d.idx) : n.add(d.idx); return n })} />
 }
 
 const MenuPanel = menuAcik && (
@@ -5598,7 +5593,7 @@ const MenuPanel = menuAcik && (
           <Search size={Math.round(15 * barUiOlcegi)} color={theme.accent} style={{ flexShrink: 0 }} />
           <input
             type="text" value={icArama} onChange={e => setIcArama(e.target.value)}
-            placeholder="Başlıklarda ara..." aria-label="Başlıklarda ara"
+            placeholder={icSiraGecerli === "kulliyat" ? "Bütün eserlerin başlıklarında ara..." : "Başlıklarda ara..."} aria-label="Başlıklarda ara"
             onKeyDown={e => { if (e.key === "Escape" && icArama) { e.stopPropagation(); setIcArama("") } }}
             style={{
               flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none",
@@ -5613,15 +5608,15 @@ const MenuPanel = menuAcik && (
           )}
         </div>
       )}
-      {/* Sıra: Kitap sırası · A–Z · Dizin (15 Ekim 2026) — listeyle birlikte kaymaz */}
+      {/* Sıra: Kitap sırası · A–Z · Dizin · (külliyat eserlerinde) Külliyat (15 Ekim 2026) — listeyle birlikte kaymaz */}
       {icindekiler && icindekiler.length > 1 && (
-        <SiraSecici theme={theme} olcek={barUiOlcegi} secenekler={ICINDEKILER_SIRALARI}
-          deger={icSira} varsayilan="kitap" onSec={setIcSira} />
+        <SiraSecici theme={theme} olcek={barUiOlcegi} secenekler={icSiraSecenekleri} basaAl
+          deger={icSiraGecerli} varsayilan="kitap" onSec={setIcSira} />
       )}
       <div ref={menuListeRef} onScroll={e => { menuScrollRef.current = e.currentTarget.scrollTop }}
-        style={{ flex: 1, overflowY: "auto", padding: "4px 0" }}>
+        style={{ flex: 1, overflowY: "auto", padding: "0 0 4px" }}>
         {(icindekiler && icindekiler.length > 0) ? (
-          icindekilerListesi()
+          fihristKonum && icindekilerListesi()
         ) : (
           <div style={{ padding: "24px 16px", textAlign: "center", color: theme.textSecondary, fontSize: "13px", lineHeight: "1.7", opacity: 0.8 }}>
             İçindekiler verisi henüz eklenmedi.
@@ -6547,10 +6542,11 @@ return (
         altPay={barKonum === "alt" && barGorunur ? barYuk : seritPay}
         ustPay={barKonum === "ust" && barGorunur ? barYuk : 0}
         ustuste={donusAcik && donusNoktalari.length > 0}
-        ikon={donusTip === "paylasim" ? Library : donusTip === "tefeul" ? Shuffle : donusTip === "gecmis" ? GecmisIkon : donusTip === "kayitlar" ? Bookmark : Search}
-        baslik={donusTip === "paylasim" ? "Ana sayfaya dön" : donusTip === "tefeul" ? "Tefeüle dön" : donusTip === "gecmis" ? "Geçmiş'e dön" : donusTip === "kayitlar" ? "Kayıtlar'a dön" : "Aramaya dön"}
-        alt={donusTip === "paylasim" ? "Kitaplığa" : donusTip === "tefeul" ? "Tefeül ekranına" : donusTip === "gecmis" ? "Geçmiş listesine" : donusTip === "kayitlar" ? "Kayıt listesine" : "Arama sonuçlarına"}
+        ikon={donusTip === "eser" ? Library : donusTip === "paylasim" ? Library : donusTip === "tefeul" ? Shuffle : donusTip === "gecmis" ? GecmisIkon : donusTip === "kayitlar" ? Bookmark : Search}
+        baslik={donusTip === "eser" ? "Önceki esere dön" : donusTip === "paylasim" ? "Ana sayfaya dön" : donusTip === "tefeul" ? "Tefeüle dön" : donusTip === "gecmis" ? "Geçmiş'e dön" : donusTip === "kayitlar" ? "Kayıtlar'a dön" : "Aramaya dön"}
+        alt={donusTip === "eser" ? donusEser?.ad : donusTip === "paylasim" ? "Kitaplığa" : donusTip === "tefeul" ? "Tefeül ekranına" : donusTip === "gecmis" ? "Geçmiş listesine" : donusTip === "kayitlar" ? "Kayıt listesine" : "Arama sonuçlarına"}
         onGit={() => {
+          if (donusTip === "eser") { navigate(`/kitap/${donusEser.id}`); return }
           if (donusTip === "paylasim") { navigate("/"); return }
           if (donusTip === "gecmis") { navigate("/gecmis"); return }
           if (donusTip === "kayitlar") { navigate("/kayitlar"); return }

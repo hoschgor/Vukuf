@@ -61,6 +61,7 @@ export const ICINDEKILER_SIRALARI = [
   { id: "kitap",  ad: "Kitap sırası", ipucu: "Kitap sırası — kitaptaki dizilişiyle" },
   { id: "alfabe", ad: "A–Z",          ipucu: "Alfabetik — bölümler korunarak her seviye kendi içinde" },
   { id: "dizin",  ad: "Dizin",        ipucu: "Dizin — bütün başlıklar tek listede, alfabetik" },
+  { id: "kulliyat", ad: "Külliyat",   ipucu: "Külliyat — Risale-i Nûr'un bütün eserleri, fihristleriyle" },   // yalnız külliyat eserlerinde
 ]
 export const ICINDEKILER_SIRA_ANAHTAR = "vukuf-icindekiler-sira"
 

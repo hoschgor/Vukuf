@@ -4214,6 +4214,10 @@ function donuseGit(i) {
 })
 
 
+const menuOynatici = player.durum !== "kapali" ? playerBarYuksekligi : 0
+const menuUstBar = barKonum === "ust" ? (barGorunur ? barYuksekligi : 0) + menuOynatici : 0
+const menuAltBar = barKonum === "alt" || ortaBar ? (barKonum === "alt" && barGorunur ? barYuksekligi : 0) + menuOynatici : 0
+const menuCentik = menuUstBar ? null : { paddingTop: "calc(12px + env(safe-area-inset-top))" }
 const menuStil = {
   position: "fixed",
   width: olcekliEn(280),
@@ -4226,18 +4230,11 @@ const menuStil = {
   zIndex: 80,
   // Bar + oynatıcı payı; bar GİZLİYSE bar payı düşer (menü otomatik gizlemeyle kayar).
   // Bar gizliyken oynatıcı kenara geçtiğinden onun payı korunur.
-  // ÇENTİK PAYI: `black-translucent` durum çubuğuyla içerik artık saatin ALTINA
-  // uzanıyor (perdenin var olma sebebi bu). Okuma metni için doğru, ama BAR ALTTAYKEN
-  // bu menü `top: 0` ile saatin altından başlıyor ve başlığı okunmaz oluyordu
-  // ("menüler üstte yanlış yerden başlıyor"). Bar ÜSTTEYSE zaten barın ölçülen
-  // yüksekliği çentiği içeriyor (barın paddingTop'u max(..., env(safe-area-inset-top))),
-  // o yüzden ek pay YALNIZ bar üstte değilken veriliyor. Çentiksiz cihazda env 0 döner.
-  top: barKonum === "ust"
-    ? `${(barGorunur ? barYuksekligi : 0) + (player.durum !== "kapali" ? playerBarYuksekligi : 0)}px`
-    : "env(safe-area-inset-top)",
-  bottom: (barKonum === "alt" || ortaBar)
-    ? `${(barKonum === "alt" && barGorunur ? barYuksekligi : 0) + (player.durum !== "kapali" ? playerBarYuksekligi : 0)}px`
-    : "env(safe-area-inset-bottom)",
+  // ÇENTİK PAYI: bar ya da oynatıcının olmadığı kenarda menü ekranın ucuna kadar uzanır; saat ve
+  // ana ekran çizgisi payı içeriden verilir (menuCentik, menuIcerikPadding). Görünen barın ölçülen
+  // yüksekliği bu payı zaten içerir.
+  top: `${menuUstBar}px`,
+  bottom: `${menuAltBar}px`,
   transition: "top 0.3s ease, bottom 0.3s ease",
   ...(isMobile ? { left: 0 } : {}),
 }
@@ -4245,7 +4242,7 @@ const menuStil = {
 // menuStil zaten bar+oynatıcı payını top/bottom ile ayırıyor; içeride EK boşluk
 // gerekmez (eskiden playerBarOffset ile çift sayılıp fazla boşluk kalıyordu).
 // Yalnız listenin son öğesi (Nâs) kenara yapışmasın diye ufak nefeslik.
-const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
+const menuIcerikPadding = { paddingTop: 0, paddingBottom: menuAltBar ? 0 : "env(safe-area-inset-bottom)" }
 
   // ════════════════════════════════════════════════════════════════
   // SAYFAYA GİT POPUP
@@ -5952,7 +5949,7 @@ const menuIcerikPadding = { paddingTop: 0, paddingBottom: 0 }
       style={menuStil}
     >
       <div style={{ 
-        padding: "12px 16px", 
+        padding: "12px 16px", ...menuCentik,
         borderBottom: `1px solid ${theme.border}`, 
         display: "flex", 
         alignItems: "center", 

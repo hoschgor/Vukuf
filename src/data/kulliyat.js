@@ -15,6 +15,17 @@ export const KULLIYAT = (() => {
 })()
 export const kulliyattaMi = (id) => KULLIYAT.some(k => k.id === id)
 
+/* Küçük kapaklar: on beş kapak tek dosyada, yan yana (asıl kapaklar 2,5–3 MB; listede onları çizmek telefonu yorar).
+   Sıra dosyadaki sıradır; kapak eklenir ya da değişirse kulliyat-mini-2.webp yeniden üretilir (adı da değişmeli: eskisi telefonlarda saklı kalıyor). */
+const MINI_SIRA = ["sozler", "mektubat", "lemalar", "sualar", "mesnevi-i-nuriye", "isaratul-icaz", "asa-yi-musa", "barla-lahikasi", "kastamonu-lahikasi", "emirdag-lahikasi", "iman-ve-kufur-muvazeneleri", "sikke-i-tasdik-i-gaybi", "muhakemat", "tarihce-i-hayat", "ilk-donem-eserleri"]
+export function miniKapak(id) {
+  const i = MINI_SIRA.indexOf(id)
+  return i < 0 ? null : {
+    backgroundImage: "url(/kitap-kapak/kulliyat-mini-2.webp)", backgroundSize: `${MINI_SIRA.length * 100}% 100%`,
+    backgroundPosition: `${i / (MINI_SIRA.length - 1) * 100}% 0`, backgroundColor: "#5c0d0d",   // dosya gelene dek cilt rengi
+  }
+}
+
 /** Düz içindekiler listesini seviyelere göre ağaca çevirir; idx = listedeki sıra */
 export function icindekilerAgaci(list) {
   const kok = []
@@ -41,6 +52,8 @@ export function fihristYolu(agac, idx) {
 const AGACLAR = new Map(), ISTEKLER = new Map()
 /** Alınmış fihrist ağacı ya da undefined */
 export const fihristHazir = (id) => AGACLAR.get(id)
+/** Okunan eserin zaten elde olan ağacı: menü açılır açılmaz okunan yer bulunabilsin */
+export const fihristKoy = (id, agac) => { if (!AGACLAR.has(id)) AGACLAR.set(id, agac) }
 /** Eserin fihrist ağacını getirir; alınamazsa hata verir, sonraki çağrı yeniden dener */
 export function fihristAl(id) {
   if (AGACLAR.has(id)) return Promise.resolve(AGACLAR.get(id))

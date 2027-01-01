@@ -10,8 +10,8 @@
    eser açılmadan görülür. Başlığa dokununca o eser açılıp başlığa gidilir.
    ═══════════════════════════════════════════════════════════════════════════ */
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
-import { ChevronDown, ChevronRight, Book, BookOpen, ArrowRight } from "lucide-react"
-import { KULLIYAT, fihristAl, fihristHazir } from "../data/kulliyat"
+import { ChevronDown, ChevronRight, ArrowRight } from "lucide-react"
+import { KULLIYAT, fihristAl, fihristHazir, miniKapak } from "../data/kulliyat"
 import { agaciDizinle } from "../data/sureSirasi"
 
 const SOUVENIR = "'Souvenir', 'Souvenir Medium', serif"
@@ -141,7 +141,6 @@ export function KulliyatFihristi({ theme, olcek: mo, kitapId, yol, arama, ara, o
 
   return KULLIYAT.map(k => {
     const okunan = k.id === kitapId, acik = acikMi(k.id, okunan), agac = acik ? fihristHazir(k.id) : null
-    const Ikon = okunan ? BookOpen : Book
     return (
       <div key={k.id} data-kulliyat-eser={k.id}>
         {/* Açık eserin adı, uzun fihristinde gezerken üstte kalır */}
@@ -151,12 +150,15 @@ export function KulliyatFihristi({ theme, olcek: mo, kitapId, yol, arama, ara, o
         }}>
           <button onClick={() => { ACIKLIK.set(k.id, !acik); if (hata[k.id]) setHata(({ [k.id]: _, ...h }) => h); ciz() }} aria-expanded={acik}
             style={{
-              flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: `${Math.round(8 * mo)}px`, minHeight: `${Math.round(42 * mo)}px`,
-              padding: `${Math.round(7 * mo)}px ${Math.round(6 * mo)}px ${Math.round(7 * mo)}px ${Math.round(11 * mo)}px`,
+              flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: `${Math.round(9 * mo)}px`, minHeight: `${Math.round(48 * mo)}px`,
+              padding: `${Math.round(6 * mo)}px ${Math.round(6 * mo)}px ${Math.round(6 * mo)}px ${Math.round(10 * mo)}px`,
               background: "transparent", border: "none", cursor: "pointer", textAlign: "left", color: okunan ? theme.accent : theme.text,
             }}>
             <ChevronRight size={Math.round(18 * mo)} style={{ flexShrink: 0, color: acik ? theme.accent : theme.textSecondary, transform: acik ? "rotate(90deg)" : "none", transition: "transform .2s ease" }} />
-            <Ikon size={Math.round(16 * mo)} style={{ flexShrink: 0, color: theme.accent, opacity: okunan || acik ? 1 : .7 }} />
+            <span aria-hidden="true" style={{
+              width: `${Math.round(24 * mo)}px`, height: `${Math.round(36 * mo)}px`, flexShrink: 0, borderRadius: "1.5px 3px 3px 1.5px",
+              boxShadow: okunan ? `0 0 0 1.5px ${theme.accent}, 0 2px 5px rgba(0,0,0,.3)` : "0 1px 4px rgba(0,0,0,.35)", ...miniKapak(k.id),
+            }} />
             <span style={{ fontFamily: SOUVENIR, fontWeight: 600, fontSize: `${Math.round(14 * mo)}px`, lineHeight: 1.3 }}>{k.baslik}</span>
           </button>
           {!okunan && (
@@ -169,8 +171,8 @@ export function KulliyatFihristi({ theme, olcek: mo, kitapId, yol, arama, ara, o
         {acik && (agac ? (
           <div style={{ paddingLeft: `${Math.round(10 * mo)}px` }}>
             <FihristAgaci theme={theme} olcek={mo} dugumler={agac} yol={okunan ? yol : null} onGit={(d) => onGit(k.id, d)}
-              acikMi={(d) => acikMi(`${k.id}:${d.idx}`, okunan && yol.includes(d.idx) && d.idx !== yol[yol.length - 1])}
-              cevir={(d) => { const a = `${k.id}:${d.idx}`; ACIKLIK.set(a, !acikMi(a, okunan && yol.includes(d.idx) && d.idx !== yol[yol.length - 1])); ciz() }} />
+              acikMi={(d) => acikMi(`${k.id}:${d.idx}`, okunan && yol.includes(d.idx))}
+              cevir={(d) => { const a = `${k.id}:${d.idx}`; ACIKLIK.set(a, !acikMi(a, okunan && yol.includes(d.idx))); ciz() }} />
           </div>
         ) : hata[k.id] ? (
           <div style={bilgi}>Fihrist alınamadı; internet bağlantısı gerekebilir.{" "}

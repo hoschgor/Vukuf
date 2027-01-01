@@ -18,7 +18,7 @@ import { kelimeAltBekle } from "../data/kuranKelimeVeri"
 import AramaOnizleme, { OnizleDugmesi } from "../components/AramaOnizleme"
 import SiraSecici from "../components/SiraSecici"
 import FihristAgaci, { DizinSatiri, KulliyatFihristi } from "../components/FihristAgaci"
-import { kulliyattaMi, kulliyatGecisi, kulliyatHedefi, gelinenEser, icindekilerAgaci, fihristYolu } from "../data/kulliyat"
+import { kulliyattaMi, kulliyatGecisi, kulliyatHedefi, gelinenEser, icindekilerAgaci, fihristYolu, fihristKoy } from "../data/kulliyat"
 import SesliOkumaKontrol from "../components/SesliOkumaKontrol"
 import LugatArama from "../components/LugatArama"
 import PaylasimPenceresi, { PaylasimNotu } from "../components/PaylasimPenceresi"
@@ -2362,13 +2362,16 @@ const [sadeIcerikAcik, setSadeIcerikAcik] = useState(false)
 const [menuAcikDugum, setMenuAcikDugum] = useState(() => new Set())
 // İÇİNDEKİLER SIRASI (15 Ekim 2026): kitap sırası | A–Z (ağaç korunur) | dizin (düz A–Z) —
 // seçim hatırlanır, "Sıfırla" onaysız olağan sıraya döndürür
-const [icSira, setIcSiraHam] = useState(() => siraOku(ICINDEKILER_SIRA_ANAHTAR, ICINDEKILER_SIRALARI, "kitap"))
+const [icSira, setIcSiraHam] = useState(() => siraOku(ICINDEKILER_SIRA_ANAHTAR, ICINDEKILER_SIRALARI, null))   // null: seçim yapılmamış
 // Külliyat yalnız külliyat eserlerinde; başka eserde saklı seçim kitap sırası sayılır
 const kulliyatEseri = kulliyattaMi(id)
-const icSiraGecerli = icSira === "kulliyat" && !kulliyatEseri ? "kitap" : icSira
+// Seçim yapılmamışsa: telefon ve tablette külliyat eserleri Külliyat ile, öbürleri kitap sırasıyla açılır
+const [dokunmatik] = useState(() => { try { return matchMedia("(pointer: coarse)").matches } catch { return false } })
+const icSiraVarsayilan = kulliyatEseri && dokunmatik ? "kulliyat" : "kitap"
+const icSiraGecerli = icSira === "kulliyat" && !kulliyatEseri ? "kitap" : icSira || icSiraVarsayilan
 const icSiraSecenekleri = kulliyatEseri ? ICINDEKILER_SIRALARI : ICINDEKILER_SIRALARI.filter(s => s.id !== "kulliyat")
 const [fihristKonum, setFihristKonum] = useState(null)   // okunan başlığa inen yol (idx'ler); menü kapalıyken null
-const setIcSira = (v) => { setIcSiraHam(v); siraYaz(ICINDEKILER_SIRA_ANAHTAR, v, "kitap") }
+const setIcSira = (v) => { const y = v === icSiraVarsayilan ? null : v; setIcSiraHam(y); siraYaz(ICINDEKILER_SIRA_ANAHTAR, y, null) }
 // İÇİNDEKİLER ARAMASI (15 Ekim 2026): başlıklarda esnek arama (â=a, I/İ, ayraç duyarsız —
 // esnekArama + trFold; metin aramasıyla aynı kural)
 const [icArama, setIcArama] = useState("")
@@ -2980,14 +2983,15 @@ useEffect(() => {
 useEffect(() => { aaAcikRef.current = aaAcik }, [aaAcik])
 useEffect(() => { if (aaAcik) fontAnkorRef.current = ustSatirYakala() }, [aaAcik])
 
-// İçindekiler açılınca okunan başlık bulunur, ona inen dallar açılır (liste bundan sonra çizilir)
+// İçindekiler açılınca okunan başlık bulunur; ona inen dallar ve kendi alt başlıkları açılır (liste bundan sonra çizilir)
 useLayoutEffect(() => {
   if (!menuAcik || !icindekiler?.length) { setFihristKonum(null); return }
   const agac = icindekilerAgaci(icindekiler), yol = fihristYolu(agac, fihristKonumuBul())
   const tekKok = agac.length === 1 && agac[0].cocuklar.length ? agac[0].idx : null
+  if (kulliyatEseri) fihristKoy(id, agac)
   setMenuAcikDugum(s => {
     const n = new Set(s)
-    yol.slice(0, -1).forEach(i => (i === tekKok ? n.delete(i) : n.add(i)))   // tek kökte küme "kapatıldı" demek
+    yol.forEach(i => (i === tekKok ? n.delete(i) : n.add(i)))   // tek kökte küme "kapatıldı" demek
     return n
   })
   setFihristKonum(yol)
@@ -5559,6 +5563,7 @@ const icindekilerListesi = () => {
     cevir={(d) => setMenuAcikDugum(s => { const n = new Set(s); n.has(d.idx) ? n.delete(d.idx) : n.add(d.idx); return n })} />
 }
 
+const menuUstBar = barKonum === "ust" && barGorunur ? barYuk : 0, menuAltBar = barKonum === "alt" && barGorunur ? barYuk : 0
 const MenuPanel = menuAcik && (
   <>
     <div onClick={() => setMenuAcik(false)} style={{ position: "fixed", inset: 0, zIndex: 149 }} />
@@ -5570,17 +5575,17 @@ const MenuPanel = menuAcik && (
       // kalıyordu. Pay BARIN KONUMUNA göre veriliyor (üstteyse top, alttaysa
       // bottom) ve bar otomatik gizlendiğinde (barGorunur false) pay sıfırlanıp
       // menü tam boya uzuyor — mushaftaki `menuStil` ile birebir aynı kural.
-      // ÇENTİK PAYI: `black-translucent` durum çubuğuyla içerik saatin ALTINA uzanıyor;
-      // bar ÜSTTE DEĞİLKEN bu menü `top: 0` ile saatin altından başlayıp okunmaz
-      // oluyordu. Bar üstteyse barın ölçülen yüksekliği çentiği zaten içeriyor.
-      top:    barKonum === "ust" ? `${barGorunur ? barYuk : 0}px` : "env(safe-area-inset-top)",
-      bottom: barKonum === "alt" ? `${barGorunur ? barYuk : 0}px` : "env(safe-area-inset-bottom)",
+      // ÇENTİK PAYI: barın olmadığı kenarda menü ekranın ucuna kadar uzanır (arada okuma metni
+      // görünmesin); saat ve ana ekran çizgisi payı içeriden, başlığın üstünde ve listenin sonunda
+      // verilir. Görünen barın ölçülen yüksekliği bu payı zaten içerir.
+      top:    `${menuUstBar}px`,
+      bottom: `${menuAltBar}px`,
       transition: "top 0.3s ease, bottom 0.3s ease",
       background: theme.surface, borderRight: `1px solid ${theme.border}`,
       zIndex: 150, display: "flex", flexDirection: "column",
       boxShadow: "4px 0 24px rgba(0,0,0,0.15)",
     }}>
-      <div style={{ padding: "14px 16px", borderBottom: `1px solid ${theme.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div style={{ padding: "14px 16px", ...(menuUstBar ? null : { paddingTop: "calc(14px + env(safe-area-inset-top))" }), borderBottom: `1px solid ${theme.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span style={{ fontSize: `${Math.round(15 * barUiOlcegi)}px`, fontWeight: 600, color: theme.accent }}>İçindekiler</span>
         <button onClick={() => setMenuAcik(false)} style={{ background: "none", border: "none", cursor: "pointer", color: theme.textSecondary }}><X size={Math.round(16 * barUiOlcegi)} /></button>
       </div>
@@ -5611,10 +5616,10 @@ const MenuPanel = menuAcik && (
       {/* Sıra: Kitap sırası · A–Z · Dizin · (külliyat eserlerinde) Külliyat (15 Ekim 2026) — listeyle birlikte kaymaz */}
       {icindekiler && icindekiler.length > 1 && (
         <SiraSecici theme={theme} olcek={barUiOlcegi} secenekler={icSiraSecenekleri} basaAl
-          deger={icSiraGecerli} varsayilan="kitap" onSec={setIcSira} />
+          deger={icSiraGecerli} varsayilan={icSiraVarsayilan} onSec={setIcSira} />
       )}
       <div ref={menuListeRef} onScroll={e => { menuScrollRef.current = e.currentTarget.scrollTop }}
-        style={{ flex: 1, overflowY: "auto", padding: "0 0 4px" }}>
+        style={{ flex: 1, overflowY: "auto", padding: menuAltBar ? "0 0 4px" : "0 0 calc(4px + env(safe-area-inset-bottom))" }}>
         {(icindekiler && icindekiler.length > 0) ? (
           fihristKonum && icindekilerListesi()
         ) : (

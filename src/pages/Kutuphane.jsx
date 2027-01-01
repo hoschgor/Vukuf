@@ -1365,6 +1365,7 @@ function DinamikRaf({ kitaplar: liste, rafId, theme, alimId, kitapSiralama }) {
     <div style={{ padding: "12px 8px 6px" }}>
       <div
         ref={konteynerRef}
+        data-kaydirma-disi={aktif > 0 ? "" : "sag-serbest"}   // raf sürüklenirken sayfa değişmesin; ilk kitapta sağa sürükleme yan menüye kalır
         onMouseDown={onMouseDown}
         style={{
           position: "relative",

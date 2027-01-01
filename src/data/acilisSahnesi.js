@@ -96,14 +96,18 @@ void main(){
   int fl=int(a_prm.w+0.5);
   float u=clamp(p.x,0.,1.);
   if((fl&4)!=0) p.y+=u_hinge.z*sin(u*PI);
+  if((fl&128)!=0) p.y+=u_hinge.z*sin(u*PI)*(u_hinge.w>.5&&u_hinge.w<1.5?1.-p.y/.122:p.y/.122);   // blok kenarı sayfanın kavisini izler
+  vec3 yon=vec3(0.,1.,0.);
   if(u_hinge.w>1.5) p.y-=0.122;   // YH: sabit yarı da menteşe ekseninden döner (kitap bitip kapanırken)
   if(u_hinge.w>0.5){
     float a=u_hinge.x+u_hinge.y*sin(u*PI);
     float c=cos(a), s=sin(a);
-    p=vec3(p.x*c-p.y*s, p.x*s+p.y*c, p.z);
+    p=vec3(p.x*c-p.y*s, p.x*s+p.y*c, p.z); yon=vec3(-s,c,0.);
   }
   vec4 w=u_model*vec4(p,1.);
   float q=1., al=u_misc.z, boy=1.;
+  // yalnız bir yüze ait olanlar (yaprağın yazıları, ayraç) öbür yüzden görünmez
+  if((fl&96)!=0){ float bak=dot(mat3(u_model)*yon,u_kam-w.xyz); if(((fl&32)!=0)==(bak<0.)) al=0.; }
   vec3 col=a_col.rgb;
   if(u_asm.w<0.5){
     q=clamp((t-u_asm.x-a_prm.x*u_asm.z)/u_asm.y,0.,1.); q=q*q*(3.-2.*q);
@@ -159,7 +163,7 @@ void main(){
       col=mix(col,u_ac,smoothstep(.1,.9,h));
       al=mix(al,a_hed.z,smoothstep(0.,1.,h));
       ps=mix(ps,a_hed.w,smoothstep(.2,1.,h));
-    } else if((fl&8)!=0) ps*=1.-clamp(h*3.,0.,1.);   // mürekkep küçülerek gider (saydamlaşsa altındaki kâğıdı deler)
+    } else if((fl&24)==8) ps*=1.-clamp(h*3.,0.,1.);   // mürekkep küçülerek gider (saydamlaşsa altındaki kâğıdı deler)
     else { al*=1.-h; if(u_gal.w>.5) ps*=1.-h*.8; }   // sönen yıldız büyümez, küçülür
     if(u_gal.w<.5) al*=max(a_yol.w,step(.004,h));     // henüz kalkmamış mürekkep zerresi görünmez
     else if(a_gal.w>.5) al*=mix(a_yol.w,1.,smoothstep(.3,.7,h));
@@ -351,21 +355,27 @@ function sahneUret() {
   /* ── Sayfa deseni ── */
   function kagitRengi(u, w) {
     const n = (r() - 0.5) * 18
-    const cer = Math.min(Math.abs(u - 0.075), Math.abs(u - 0.94), Math.abs(Math.abs(w) - 0.62))
-    const icinde = u > 0.06 && u < 0.955 && Math.abs(w) < 0.635
-    if (icinde && cer < 0.004) return tone(ALTIN_K, 1.1)
-    const cer2 = Math.min(Math.abs(u - 0.088), Math.abs(u - 0.927), Math.abs(Math.abs(w) - 0.607))
-    if (icinde && cer2 < 0.0025 && u > 0.085 && u < 0.93 && Math.abs(w) < 0.61) return [168, 52, 40]
     const kenarKarart = (0.6 + 0.4 * kis(u * 6)) * (0.94 + 0.06 * kis((1 - u) * 10))   // cilt yerinde gölge
     return tone([178, 158, 118], kenarKarart, n)
   }
+  /* Cetvel (altın + ince kırmızı) doku örneklemesine bırakılmaz, çizgi olarak çizilir: çevrilen yaprakla altındaki
+     sayfada birebir aynı olunca yaprak yerine oturduğunda çizgi kaybolmuyor */
+  const CIZGI = 4 | 8 | 16
+  function cetvel(y, gec, sc0, dunya) {
+    for (const [u0, u1, wk, boy, renk] of [[0.075, 0.94, 0.62, 0.0105, tone(ALTIN_K, 1.12)], [0.088, 0.927, 0.607, 0.0072, [168, 52, 40]]]) {
+      const ekle = (u, w) => { const [X, Z] = dunya(u, w); N(u, y, w, tone(renk, (0.92 + r() * 0.12) * (0.75 + 0.25 * kis(u * 6))), 1, boy, gec(X, Z), sc0(X, Z), CIZGI | 1) }
+      for (let w = -wk; w <= wk; w += 0.006) { ekle(u0, w); ekle(u1, w) }
+      for (let u = u0; u <= u1; u += 0.006) { ekle(u, -wk); ekle(u, wk) }
+    }
+  }
+  const sayfaTonu = (u, w) => (1 - 0.22 * Math.hypot((u - 0.5) * 1.3, w)) * (0.93 + r() * 0.1)
   function sayfa(gec, sc0, ust, adim, yazi, fl0, dunya, taraf) {
     for (let u = 0.012; u < PW; u += adim) for (let w = -PZ + 0.01; w < PZ; w += adim) {
       const uu = u + (r() - 0.5) * adim * 0.4, ww = w + (r() - 0.5) * adim * 0.4
       const [X, Z] = dunya(uu, ww)
-      const ton = (1 - 0.22 * Math.hypot((uu - 0.5) * 1.3, ww)) * (0.93 + r() * 0.1)
-      N(uu, ust, ww, tone(kagitRengi(uu, ww), ton), harf(), adim * 1.45, gec(X, Z), sc0(X, Z), 1 | fl0)
+      N(uu, ust, ww, tone(kagitRengi(uu, ww), sayfaTonu(uu, ww)), harf(), adim * 1.45, gec(X, Z), sc0(X, Z), 1 | fl0)
     }
+    cetvel(ust + 0.001, gec, sc0, dunya)
     if (!yazi) return
     for (let s = 0; s < 15; s++) {
       const w = -0.56 + s * 0.08
@@ -374,8 +384,9 @@ function sahneUret() {
       for (let u = 0.11; u < 0.91; u += 0.026) {
         if (--kelime < 0) { kelime = 3 + Math.floor(r() * 5); continue }
         const [X, Z] = dunya(u, w)
-        yazilar.push({ i: veri.length / 14, u, w, satir: s, taraf, ust })
-        N(u, ust + 0.0015, w, kirmizi ? [150, 40, 34] : [40, 26, 18], harf(), 0.036, gec(X, Z), sc0(X, Z), fl0 | 8)
+        const h = harf(), renk = kirmizi ? [150, 40, 34] : [40, 26, 18]
+        yazilar.push({ i: veri.length / 14, u, w, satir: s, taraf, ust, h, renk })
+        N(u, ust + 0.0015, w, renk, h, 0.036, gec(X, Z), sc0(X, Z), fl0 | 8)
       }
     }
   }
@@ -423,23 +434,15 @@ function sahneUret() {
   // 2) Sağ blok (sabit): üst sayfa + kenarlar
   {
     sayfa(merkezGec, (X, Z) => girdap(X, Z), YH, 0.0115, true, 4, sabitDunya, 0)
-    // ayraç şeridi: sırtın üst ucundan sayfa boyunca iner, alt kenardan sarkar
-    for (let z = -0.69; z < 0.8; z += 0.004) for (let w = -0.012; w <= 0.012; w += 0.006) {
-      const u = 0.3 + (z + 0.69) * 0.06 + w
-      const sark = z > PZ ? (z - PZ) : 0
-      const [X, Z] = sabitDunya(u, z)
-      const kat2 = 0.75 + 0.25 * Math.sin(z * 40) * 0 + (Math.abs(w) > 0.008 ? -0.15 : 0)
-      N(u, YH + 0.004 + KABARMA * Math.sin(kis(u) * PI) * (sark ? 1 : 0) - sark * 0.9, Math.min(z, PZ + sark * 0.25), [Math.round(158 * kat2), Math.round(30 * kat2), Math.round(38 * kat2)], harf(), 0.011, merkezGec(X, Z), girdap(X, Z), sark ? 1 | 8 : 1 | 4 | 8)
-    }
     nesne({ ad: "sagSayfa", tur: "kati", parca: "sabit", sayfa: true, asm: [1.0, 0.6, 1.0, 0] })
     const kat = (y) => (Math.floor(y * 900) % 2 ? [176, 156, 116] : [128, 110, 78])
     for (let y = KAPAK; y < YH; y += 0.0035) {
       for (let w = -PZ; w < PZ; w += 0.009) { const [X, Z] = sabitDunya(PW, w); N(PW, y, w, tone(kat(y), 0.9, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
       for (let u = 0.01; u < PW; u += 0.009) for (const s of [-1, 1]) {
-        const [X, Z] = sabitDunya(u, s * PZ); N(u, y, s * PZ, tone(kat(y), 0.85, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1)
+        const [X, Z] = sabitDunya(u, s * PZ); N(u, y, s * PZ, tone(kat(y), 0.85, (r() - .5) * 10), harf(), 0.0125, kalinGec(), girdap(X, Z), 1 | 128)
       }
     }
-    nesne({ ad: "sagKenar", tur: "kati", parca: "sabit", asm: [1.3, 0.5, 0.6, 0] })
+    nesne({ ad: "sagKenar", tur: "kati", parca: "sabit", sayfa: true, asm: [1.3, 0.5, 0.6, 0] })
   }
   // Menteşeli yarı: kapalıyken dünya konumu
   const onDunya = (u, w) => sabitDunya(u, w)
@@ -450,7 +453,7 @@ function sahneUret() {
     for (let y = 0.002; y < BLOK; y += 0.0035) {
       for (let w = -PZ; w < PZ; w += 0.009) { const [X, Z] = onDunya(PW, w); N(PW, y, w, tone(kat(y), 0.9, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1) }
       for (let u = 0.01; u < PW; u += 0.009) for (const s of [-1, 1]) {
-        const [X, Z] = onDunya(u, s * PZ); N(u, y, s * PZ, tone(kat(y), 0.85, (r() - .5) * 10), harf(), 0.011, kalinGec(), girdap(X, Z), 1)
+        const [X, Z] = onDunya(u, s * PZ); N(u, y, s * PZ, tone(kat(y), 0.85, (r() - .5) * 10), harf(), 0.0125, kalinGec(), girdap(X, Z), 1 | 128)
       }
     }
     nesne({ ad: "solSayfa", tur: "kati", parca: "on", sayfa: true, asm: [1.1, 0.6, 0.9, 0] })
@@ -461,18 +464,40 @@ function sahneUret() {
     kapakKenari(BLOK, BLOK + KAPAK)
     nesne({ ad: "kapak", tur: "kati", parca: "on", asm: [0.55, 0.65, 1.15, 0] })
   }
-  // 5) Çevrilen yapraklar
-  const YAPRAK = 4
+  // 5) Çevrilen yapraklar. Ön yüzün yazısı sağ sayfanın, arka yüzünki sol sayfanın aynısı: yaprak kalkarken ve
+  //    yerine otururken altındaki sayfayla çakışır, geçiş belli olmaz
+  const sifir = () => 0, duz = () => [0, 0, 0, 0]
   for (let i = 0; i < YAPRAK; i++) {
-    const adim = 0.017
-    for (let u = 0.01; u < PW; u += adim) for (let w = -PZ + 0.01; w < PZ; w += adim) {
-      N(u, 0.001, w, kagitRengi(u, w), harf(), adim * 1.5, 0, [0, 0, 0, 0], 1)
+    const adim = 0.0155
+    // kıvrılırken uca doğru esneyen yerde noktalar sıklaşır, yaprak delik deşik görünmez
+    for (let u = 0.012; u < PW; u += adim / Math.hypot(1, u * 1.7 * Math.cos(u * PI))) for (let w = -PZ + 0.01; w < PZ; w += adim) {
+      const uu = u + (r() - 0.5) * adim * 0.4, ww = w + (r() - 0.5) * adim * 0.4
+      N(uu, 0.001, ww, tone(kagitRengi(uu, ww), sayfaTonu(uu, ww)), harf(), adim * 1.45, 0, duz(), 1 | 4)
     }
-    for (let s = 0; s < 15; s++) for (let u = 0.11; u < 0.91; u += 0.026) {
-      if (r() < 0.18) continue
-      N(u, 0.0025, -0.56 + s * 0.08, [52, 36, 26], harf(), 0.032, 0, [0, 0, 0, 0], 8)
+    cetvel(0.0015, sifir, duz, sabitDunya)
+    for (const y of yazilar) N(y.u, y.taraf ? 0 : 0.002, y.w, y.renk, y.h, 0.036, 0, duz(), 4 | 8 | (y.taraf ? 64 : 32))
+    nesne({ ad: "yaprak" + i, tur: "kati", parca: "yaprak", no: i, asm: [0, 1, 0, 2] })
+  }
+  /* Ayraç: sırtın tepesinden çıkan saten kurdele, cilt boşluğundan aşağı iner, alt kenardan sarkar. Yalnız kitabın
+     ortasında durur (BITIS.ayrac). Noktalar baştan uca sıralı: çizilen nokta sayısı kurdelenin boyudur. */
+  {
+    const BOY = PZ * 2, EN = 0.019, KUYRUK = 0.17
+    let sayfaSonu = 0
+    for (let s = 0; s < BOY + KUYRUK; s += 0.0042) {
+      const z = -PZ + s, k = kis(s / BOY), sark = Math.max(0, s - BOY)
+      if (!sark) sayfaSonu = veri.length / 14 - bas
+      const orta = 0.022 + 0.026 * k * k + 0.007 * Math.sin(s * 5.2)
+      for (let e = -EN; e <= EN + 1e-6; e += EN / 4) {
+        if (sark > KUYRUK - 0.03 && Math.abs(e) < (sark - KUYRUK + 0.03) * 0.62) continue   // kırlangıç kuyruğu uç
+        const parla = 0.84 + 0.3 * Math.pow(0.5 + 0.5 * Math.cos(e / EN * 2.1 + Math.sin(s * 9) * 0.9), 3) - (Math.abs(e) > EN * 0.9 ? 0.2 : 0)
+        const ton = parla * (0.82 + 0.18 * kis(k * 5)) * (1 - 0.25 * kis(sark / 0.03) * kis(1 - sark / 0.09))
+        // kenardan dönüp bloğun önünden aşağı düşer, ucu hafif öne kıvrılır
+        const dus = Math.max(0, sark - 0.012)
+        N(orta + e + 0.1 * sark, 0.005 - dus * 0.72, z - sark + Math.min(sark, 0.02) + dus * dus * 2.2, [138 * ton, 24 * ton, 30 * ton].map(Math.round), 1, 0.0085, 0, duz(), 1 | 4 | 8 | 16 | 32)
+      }
     }
-    nesne({ ad: "yaprak" + i, tur: "kati", parca: "yaprak", sira: i, asm: [0, 1, 0, 2] })
+    const o = nesne({ ad: "ayrac", tur: "kati", parca: "ayrac", asm: [0, 1, 0, 2] })
+    o.sayfaSonu = sayfaSonu
   }
 
   // 6) Mürekkep: her sayfa harfinden kalkan zerreler ("satir" bitişi); kalkana dek görünmez
@@ -487,6 +512,7 @@ function sahneUret() {
   return { veri: new Float32Array(veri), nesneler, yazilar, kapakBas }
 }
 const MUREKKEP = 20
+const YAPRAK = 6
 
 /* ═════════════════════════ MOTOR ═════════════════════════ */
 export function webglVarMi() {
@@ -497,10 +523,19 @@ export function webglVarMi() {
    gal: kapağın dağılması [t0, süre, yayılma]; hed: zerrelerin son ekranın çizgilerine inişi; ortu: asıl çizimin
    belirmesi [baş, son]; son: sahnenin bittiği an (sn). İlk 3,9 saniye aynıdır.
    samanyolu: yapraklar biter, kitap arka kapağı üste gelerek kapanır; galaksiye çözülür, şemse çekirdek kalır.
-   satir: kitap açık kalır, yazılar satır satır kalkıp çerçeveyi ve rozeti çizer. */
+   satir: kitap açık kalır, yazılar satır satır kalkıp çerçeveyi ve rozeti çizer.
+   cevir: çevrilen yapraklar [başlangıç, süre]; aralıklar yumuşak açılıp kapanır, arada hareketsiz an kalmaz.
+   ayrac: [kaçıncı yaprağın altından çıkar, kaçıncı yaprakla karşıya geçer (-1: ortada kalır)] */
 export const BITIS = {
-  samanyolu: { ad: "Samanyolu", kapan: true, gal: [4.95, 0.75, 0.55], hed: [6.25, 0.85, 0.5], ortu: [7.4, 7.85], son: 8.2 },
-  satir: { ad: "Satırların akışı", hed: [4.0, 1.15, 1.5], ortu: [6.5, 7.0], son: 7.4 },
+  samanyolu: {
+    ad: "Samanyolu", kapan: true,
+    cevir: [[2.75, 0.7], [2.88, 0.7], [3.03, 0.7], [3.21, 0.7], [3.46, 0.88], [3.66, 0.82], [3.81, 0.78], [3.94, 0.76]], ayrac: [3, 4],
+    gal: [4.95, 0.75, 0.55], hed: [6.25, 0.85, 0.5], ortu: [7.4, 7.85], son: 8.2,
+  },
+  satir: {
+    ad: "Satırların akışı", cevir: [[2.75, 0.72], [2.88, 0.72], [3.02, 0.72], [3.17, 0.72]], ayrac: [3, -1],
+    hed: [4.0, 1.15, 1.5], ortu: [6.5, 7.0], son: 7.4,
+  },
 }
 
 /**
@@ -590,17 +625,59 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
   boyutla()
 
   /* ── Zaman çizelgesi (ortak bölüm) ── */
-  const T = { kamEgim0: 1.47, kamEgim1: 0.68, kamBas: 1.55, kamBit: 2.85, ac0: 2.55, ac1: 3.45, yap0: 2.75, yapAra: 0.14, yapSure: 0.72, kap0: 4.05, kap1: 4.8, yap2: 3.5 }
+  const T = { kamEgim0: 1.47, kamEgim1: 0.68, kamBas: 1.55, kamBit: 2.85, ac0: 2.55, ac1: 3.45, kap0: 4.05, kap1: 4.85 }
   let B = BITIS[bitis] || BITIS.samanyolu, ad = BITIS[bitis] ? bitis : "samanyolu", hedefler = [], hazir = false
 
   /* ── Bitişin zerre başına hesabı ──
      Hedefler son ekranın çizgilerinden örneklenmiş noktalardır (cer: çerçeve, değilse rozet). Zerre–hedef eşlemesi
      açı sırasıyla yapılır: yollar birbirini kesmez, kollar kenarlara düzgün açılır. */
   const GDON = (t, ro) => Math.max(0, t) * (0.22 + 0.42 / (0.35 + ro))
-  function bitisKur() {
-    const r = uretec(786), F = new Float32Array(adet * 12), en = W / H
-    const px = W / canvas.clientWidth
+  let F = null, dis = [], sem = []
+  const yukle = (bas, son) => { gl.bindBuffer(gl.ARRAY_BUFFER, bbo); gl.bufferSubData(gl.ARRAY_BUFFER, bas * 48, F.subarray(bas * 12, son * 12)) }
+  /* 1. kısım (sahne başlamadan): ekrandan bağımsız olan her şey. Hepsi birden hedefler gelince yapılırken kitap
+     açılırken kısa bir takılma oluyordu; o ana yalnız eşleme kaldı */
+  const DIS_YETER = 30000
+  function bitisHazirla() {
+    const r = uretec(785)
+    F = new Float32Array(adet * 12); dis = []; sem = []; hazir = false
     for (let i = 0; i < adet; i++) { F[i * 12 + 10] = 1 + r() * 0.1; F[i * 12 + 11] = 1; F[i * 12 + 2] = 1 }
+    if (B.gal) {
+      const donus = (ro) => GDON(B.hed[0] + 0.3 - B.gal[0], ro)
+      const sarmal = (i, d) => {
+        // iki ana kollu logaritmik sarmal + dağınık disk; çekirdeği şemse tutar
+        const o = i * 12, s2 = r(), TABAN = 0.2
+        let ro, a
+        if (s2 < 0.07) { ro = TABAN + Math.abs(r() + r() - 1) * 0.2; a = r() * 2 * PI }
+        else {
+          do ro = TABAN + 0.05 - Math.log(1 - r()) * 0.29; while (ro > 1.05 + r() * 0.25)   // keskin dış sınır olmasın
+          const sac = (r() + r() + r() - 1.5) * (0.42 + 0.25 * ro)
+          a = s2 < 0.86 ? (r() < 0.5 ? 0 : PI) - 2.35 * Math.log(ro / 0.12) + sac * (r() < 0.3 ? 2 : 0.8) : r() * 2 * PI
+        }
+        F[o] = ro; F[o + 1] = a; F[o + 2] = kis(1 - d / 0.85) * 0.85 + r() * 0.15; F[o + 11] = 0
+        a += donus(ro)
+        return Math.atan2(Math.sin(a), Math.cos(a))
+      }
+      const sira = [kapakBas, ...nesneler.filter(o => o !== kapakBas && !o.yalniz && o.parca !== "ayrac")]   // önce görünen kapak
+      for (const o of sira) {
+        const kap = o === kapakBas, grup = []
+        for (let i = o.bas; i < o.bas + o.adet; i++) {
+          const x = veri[i * 14] - 0.5, z = veri[i * 14 + 2]
+          if (Math.hypot(x / 0.225, z / 0.32) < 1) {
+            F[i * 12 + 3] = 1; F[i * 12 + 1] = r() * 6.28; F[i * 12 + 11] = kap ? 1 : 0   // alttaki sayfa zerreleri inişe dek görünmez
+            if (kap || sem.length < DIS_YETER) { const a = Math.atan2(z, x) + 1.2; sem.push({ i, a: Math.atan2(Math.sin(a), Math.cos(a)) }) }
+          } else { const a = sarmal(i, Math.hypot(x, z)); if (dis.length + grup.length < DIS_YETER) grup.push({ i, a }) }
+        }
+        for (let k = grup.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [grup[k], grup[j]] = [grup[j], grup[k]] }
+        for (const g of grup) dis.push(g)
+      }
+      for (const g of dis) F[g.i * 12 + 11] = 1
+    }
+    yukle(0, adet)
+  }
+  function bitisKur() {
+    const r = uretec(786), en = W / H
+    const px = W / canvas.clientWidth
+    for (let i = 0; i < adet; i++) F[i * 12 + 6] = 0
     const ata = (i, h, gec, kx = 0, ky = 0) => { const o = i * 12; F[o + 4] = h.x; F[o + 5] = h.y; F[o + 6] = h.a; F[o + 7] = h.boy * px; F[o + 8] = kx; F[o + 9] = ky; F[o + 10] = gec }
     const aci = (h) => Math.atan2(-h.y, h.x * en)
     // Zerreleri ve hedefleri açıya göre sıralayıp eşler
@@ -612,35 +689,7 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
     }
     const cer = hedefler.filter(h => h.cer), roz = hedefler.filter(h => !h.cer)
     if (B.gal) {
-      const aday = []
-      for (const o of nesneler) {
-        if (o.yalniz) continue
-        for (let i = o.bas; i < o.bas + o.adet; i++) {
-          const x = veri[i * 14] - 0.5, z = veri[i * 14 + 2], d = Math.hypot(x, z)
-          aday.push({ i, x, z, d, sem: Math.hypot(x / 0.225, z / 0.32) < 1, kap: o === kapakBas })
-        }
-      }
-      const karis = (l) => { for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [l[k], l[j]] = [l[j], l[k]] } return l }
-      const sem = aday.filter(p => p.sem), dis = karis(aday.filter(p => !p.sem)).sort((a, b) => b.kap - a.kap)
-      const donus = (ro) => GDON(B.hed[0] + 0.3 - B.gal[0], ro)
-      sem.forEach(p => { F[p.i * 12 + 3] = 1; F[p.i * 12 + 1] = r() * 6.28; F[p.i * 12 + 11] = p.kap ? 1 : 0 })   // alttaki sayfa zerreleri inişe dek görünmez
-      // iki ana kollu logaritmik sarmal + dağınık disk; çekirdeği şemse tutar
-      const YILDIZ = Math.min(dis.length, cer.length + 15000), TABAN = 0.2
-      dis.forEach((p, k) => {
-        const o = p.i * 12, s2 = r()
-        let ro, a
-        if (s2 < 0.07) { ro = TABAN + Math.abs(r() + r() - 1) * 0.2; a = r() * 2 * PI }
-        else {
-          do ro = TABAN + 0.05 - Math.log(1 - r()) * 0.29; while (ro > 1.05 + r() * 0.25)   // keskin dış sınır olmasın
-          const sac = (r() + r() + r() - 1.5) * (0.42 + 0.25 * ro)
-          a = s2 < 0.86 ? (r() < 0.5 ? 0 : PI) - 2.35 * Math.log(ro / 0.12) + sac * (r() < 0.3 ? 2 : 0.8) : r() * 2 * PI
-        }
-        F[o] = ro; F[o + 1] = a; F[o + 2] = kis(1 - p.d / 0.85) * 0.85 + r() * 0.15; F[o + 11] = k < YILDIZ ? 1 : 0
-        a += donus(ro); p.a = Math.atan2(Math.sin(a), Math.cos(a))
-      })
       esle(dis.slice(0, cer.length), cer, () => r() * 0.7)
-      sem.sort((a, b) => b.kap - a.kap)
-      sem.forEach(p => { const a = Math.atan2(p.z, p.x) + 1.2; p.a = Math.atan2(Math.sin(a), Math.cos(a)) })
       esle(sem.slice(0, roz.length), roz, () => 0.3 + r() * 0.7)
     } else if (ad === "satir") {
       // Üst satırlar önce kalkar: ilk 11 satır kendi yanındaki çerçeveye (yukarıdan aşağı), son 4 satır rozete akar
@@ -665,9 +714,16 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
       for (const t of [0, 1]) yolla(sira(yazilar.filter(y => y.taraf === t && y.satir < 10)), yay(cer.filter(h => (h.x > 0) === !!t)))
       yolla(sira(yazilar.filter(y => y.satir >= 10)), yay(roz))
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, bbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F)
+    // yalnız hedef alan nesneler yeniden yüklenir
+    for (const o of nesneler) {
+      let var_ = o.parca === "ayrac" ? false : ad === "satir" && /Sayfa|murekkep/.test(o.ad)
+      for (let i = o.bas; !var_ && i < o.bas + o.adet; i++) var_ = F[i * 12 + 6] > 0 || kirli.has(o)
+      if (var_) { yukle(o.bas, o.bas + o.adet); kirli.add(o) }
+    }
     hazir = true
   }
+  const kirli = new Set()   // önceki eşlemede hedef almış nesneler (ekran ölçüsü değişince sıfırlanmaları gerekir)
+  bitisHazirla()
 
   // Kadraj: gereken genişlik/yüksekliği (dünya birimi) ekrana sığdıran uzaklık; dikey telefonda kamera geri çekilir
   const sigdir = (gen, yuk) => {
@@ -684,9 +740,9 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
     uzak = ara(uzak, acik, evre(t, 2.6, 3.5))
     hy = 0.07
     if (B.kapan) {   // kitap kapanırken arka kapağın tam üstüne (ilk kapakla aynı kadraj); galakside hafif yatık, inişte yeniden dik
-      const k = evre(t, T.kap0, T.kap1 + 0.15)
+      const k = evre(t, T.kap0, T.kap1 + 0.15), y = evre(t, T.kap0 - 0.75, T.kap1 + 0.15)   // yükseliş yapraklar sürerken başlar
       const yat = evre(t, B.gal[0] + 0.25, B.gal[0] + 1.05) * (1 - evre(t, B.hed[0] - 0.1, B.hed[0] + 0.9))
-      egim = ara(egim, 1.5, k) - 0.42 * yat
+      egim = ara(egim, 1.5, y) - 0.42 * yat
       uzak = ara(uzak, kapali, k) * (1 + 0.1 * yat); hy = ara(0.07, 0.2, k)
     }
     const g = [Math.cos(egim) * Math.sin(yaw) * uzak, Math.sin(egim) * uzak + hy, Math.cos(egim) * Math.cos(yaw) * uzak]
@@ -715,14 +771,23 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
     if (alfa <= 0.004) cizilsin = false
     else if (o.parca === "on") {
       const a = PI * acik
-      model = M.carp(kitap, M.tas(0, YH, 0)); hinge = [a, (o.sayfa ? 0.08 : 0.03) * Math.sin(acik * PI), o.sayfa ? kab : 0, 1]
+      model = M.carp(kitap, M.tas(0, YH, 0)); hinge = [a, (o.sayfa ? 0.08 : 0.03) * Math.sin(acik * PI), o.sayfa ? -kab : 0, 1]   // öbür yüz: kavis ters işaretle yine yukarı
     } else if (o.parca === "yaprak") {
-      const b1 = T.yap0 + o.sira * T.yapAra, b2 = T.yap2 + o.sira * T.yapAra
-      // kapanan bitişte aynı yapraklar bir tur daha çevrilir: kitabın kalanı okunup bitmiş gibi
-      const v = B.kapan && t > b2 ? evre(t, b2, b2 + 0.6) : evre(t, b1, b1 + T.yapSure)
-      // durağanken sayfayla çakışır; dağılmada yıldız olarak yeniden çizilir
+      // aynı yaprak, yerine oturduktan sonra yeniden sağdan kalkabilir (durağanken sayfayla çakışıktır)
+      let v = 0
+      B.cevir.forEach(([b, s], k) => { if (k % YAPRAK === o.no && t > b) v = evre(t, b, b + s) })
+      // dağılmada yıldız olarak yeniden çizilir
       if ((v <= 0.001 || v >= 0.999) && !(B.gal && t > B.gal[0])) cizilsin = false
-      model = M.carp(kitap, M.tas(0, YH + 0.002, 0)); hinge = [v * PI, Math.sin(v * PI) * 0.6, kab * v, 1]
+      model = M.carp(kitap, M.tas(0, YH + 0.002, 0)); hinge = [v * PI, Math.sin(v * PI) * 0.6, kab * (1 - 2 * v), 1]
+    } else if (o.parca === "ayrac") {
+      const [ust, tasir] = B.ayrac, [b, s] = B.cevir[ust]
+      const ac2 = evre(t, b, b + s), v = tasir < 0 ? 0 : evre(t, B.cevir[tasir][0], B.cevir[tasir][0] + B.cevir[tasir][1])
+      // üstündeki yaprak henüz onu örterken belirir; taşıyan yaprakla karşıya geçince iki sayfa arasında kalır
+      if (ac2 < 0.3 || v > 0.9) cizilsin = false
+      model = M.carp(kitap, M.tas(0, YH + 0.002, 0)); hinge = [v * PI, Math.sin(v * PI) * 0.6, kab * (1 - 2 * v), 1]
+      // ucu sayfadan kayıp aşağı düşer; taşınırken toplanır
+      const boy = tasir < 0 ? evre(t, b + s * 0.45, b + s * 0.45 + 0.6) : 0
+      return { model, hinge, alfa, isik, cizilsin, adet: Math.round(ara(o.sayfaSonu, o.adet, boy)) }
     }
     return { model, hinge, alfa, isik, cizilsin }
   }
@@ -760,7 +825,7 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
         gl.uniform4f(zerre.yer.u_hinge, d.hinge[0], d.hinge[1], d.hinge[2], d.hinge[3])
         gl.uniform4f(zerre.yer.u_asm, o.asm[0], o.asm[1], o.asm[2], o.asm[3])
         gl.uniform4f(zerre.yer.u_misc, t, kam.pxDunya, d.alfa, d.isik)
-        gl.drawArrays(gl.POINTS, o.bas, o.adet)
+        gl.drawArrays(gl.POINTS, o.bas, d.adet ?? o.adet)
       }
     }
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true)
@@ -816,7 +881,7 @@ export function acilisMotoru(canvas, { bitis = "samanyolu", olay = () => {}, ort
     kareCiz(t) { bitti = true; cancelAnimationFrame(rafId); ciz(t) },
     // Son ekranın çizgilerinden örneklenmiş noktalar: [{ x, y (NDC), a, boy (CSS px), cer }]
     hedefKur(l) { hedefler = l; boyutla(); bitisKur() },
-    bitisSec(yeni) { if (!BITIS[yeni]) return; ad = yeni; B = BITIS[yeni]; bitisKur() },
+    bitisSec(yeni) { if (!BITIS[yeni]) return; ad = yeni; B = BITIS[yeni]; bitisHazirla(); bitisKur() },
     renkSec,
     sure: () => B.son,
   }

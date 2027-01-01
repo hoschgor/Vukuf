@@ -394,6 +394,46 @@ export default function SayfaSahnesi({ children, etkin }) {
       birak(); yansimaTemizle()
     }
   }, [etkin])   // eslint-disable-line react-hooks/exhaustive-deps
+  // Yan menü kapalıyken sayfanın solundan ya da ortasından sağa sürüklemek menüyü açar; eşik aşılınca parmak
+  // kalkmadan açılır. Sağ üçte bir, ekranın en solu (iOS/Android geri hareketi), yazı alanları, kaydırıcılar, açık
+  // pencereler ve o yönde hâlâ kayabilen yatay şeritler hariç; dikeye dönen hareket iptal olur.
+  useEffect(() => {
+    if (!etkin || konum !== "yan" || acik) return
+    let bas = null
+    const engel = (el) => {
+      if (!(el instanceof Element) || !ref.current?.contains(el)) return true
+      if (el.closest('input, textarea, select, [contenteditable="true"], [role="slider"], [role="dialog"], [data-kaydirma-disi=""]')) return true
+      if (document.querySelector('[aria-modal="true"], .vukuf-panel, .okuma-panel, .yp-altsayfa')) return true
+      for (let e = el; e && e !== ref.current; e = e.parentElement) {
+        if (e.scrollLeft > 1 && e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true
+      }
+      return false
+    }
+    const basla = (e) => {
+      bas = null
+      if (e.touches.length !== 1 || d.current.mesgul || d.current.sabit) return
+      const t = e.touches[0]
+      if (t.clientX < 16 || t.clientX > window.innerWidth * 0.67 || engel(e.target)) return
+      bas = { x: t.clientX, y: t.clientY, z: performance.now() }
+    }
+    const surdur = (e) => {
+      if (!bas) return
+      const t = e.touches[0], dx = t.clientX - bas.x, dy = Math.abs(t.clientY - bas.y)
+      if (e.touches.length !== 1 || dx < -12 || (dy > 14 && dy > dx) || performance.now() - bas.z > 900) { bas = null; return }
+      if (dx < 52 || dx < dy * 1.8) return
+      bas = null
+      if (!String(window.getSelection?.() || "")) ac()   // metin seçimi sürüyorsa açılmaz
+    }
+    const iptal = () => { bas = null }
+    window.addEventListener("touchstart", basla, { passive: true })
+    window.addEventListener("touchmove", surdur, { passive: true })
+    window.addEventListener("touchend", iptal, { passive: true })
+    window.addEventListener("touchcancel", iptal, { passive: true })
+    return () => {
+      window.removeEventListener("touchstart", basla); window.removeEventListener("touchmove", surdur)
+      window.removeEventListener("touchend", iptal); window.removeEventListener("touchcancel", iptal)
+    }
+  }, [etkin, konum, acik, ac])
   // Yan menü açıkken sola kaydırmak menüyü kapatır (menüde ya da kartta, ≥60 px, yatay ağırlıklı)
   useEffect(() => {
     if (!acik) return

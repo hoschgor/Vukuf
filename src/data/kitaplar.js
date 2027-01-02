@@ -1,5 +1,7 @@
 /* بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
    وَبِهِ نَسْتَعِينُ * */
+import { KUCUK_ESERLER } from "./kucukEserler.js"
+
 export const kategoriler = [
   {
     id: "orijinal-eserler",
@@ -60,7 +62,7 @@ export const kategoriler = [
             { id: "ilk-donem-eserleri",          baslik: "İlk Dönem Eserleri",           gorsel: "/kitap-kapak/ilkdonem.webp",              yazar: "Bediüzzaman Said Nursî", dosya: "ilk-donem-eserleri-metin.json",          aciklama: "Münâzarât, Hutbe-i Şâmiye gibi erken dönem eserleri." },
           ],
       },
-      { id: "kucuk-eserler", isim: "Küçük Eserler", kitaplar: [] },
+      { id: "kucuk-eserler", isim: "Küçük Eserler", kitaplar: KUCUK_ESERLER },
       {
         id: "risale-i-nur-muhtelif",
         isim: "Risale-i Nur / Muhtelif Eserler",

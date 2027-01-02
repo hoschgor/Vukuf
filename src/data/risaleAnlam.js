@@ -97,6 +97,11 @@ export function risaleAnlamYukle(kitapId) {
   }
   return bellek.get(kitapId)
 }
+/** Küçük eserlerde anlamlar sayfanın alındığı külliyat eserinden gelir: { _derleme: { eserId: veri } } */
+export function derlemeAnlamYukle(eserler) {
+  return Promise.all(eserler.map(e => risaleAnlamYukle(e).then(v => [e, v])))
+    .then(l => { const var_ = l.filter(x => x[1]); return var_.length ? { _derleme: Object.fromEntries(var_) } : null })
+}
 // "çok, fazla" → "çok" · "gerçek; bir şeyin asıl mahiyeti" → "gerçek"
 export const ilkAnlam = (a) => String(a).split(/[,;]/)[0].trim()
 
@@ -149,8 +154,9 @@ function sayfaBul(veri, sayfaNo, metin) {
 }
 
 /** Okuma sayfasının [[söz, anlam], …] listesi (sayfa başına bir kez kurulur, aynı dizi döner) */
-export function sayfaAnlamlari(veri, sayfaNo, metin = "") {
+export function sayfaAnlamlari(veri, sayfaNo, metin = "", kaynak = null) {
   if (!veri) return null
+  if (veri._derleme) return kaynak ? sayfaAnlamlari(veri._derleme[kaynak.eser], kaynak.sayfa, kaynak.metin) : null
   const k = String(sayfaNo)
   if (veri._sayfa.has(k)) return veri._sayfa.get(k)
   const no = metin ? sayfaBul(veri, Number(sayfaNo), metin) : Number(sayfaNo)

@@ -11,7 +11,8 @@ import { okumaKaydet, trFold } from "../data/okumaKayit"
 import { esnekBul, esnekHazirla } from "../data/esnekArama"
 import { satirKutulari, dalArkaPlan, dalBoyu } from "../data/okumaIsaret"
 import { useOkunanGorunum } from "../data/okunanGorunum"
-import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi, useKelimeEtki, kelimeEtkiYaz, etkiRenkTercihi, KELIME_ETKILERI } from "../data/risaleAnlam"
+import { RISALE_ANLAM, useAltAnlam, altAnlamYaz, risaleAnlamYukle, derlemeAnlamYukle, sayfaAnlamlari, anlamHaritasiKur, ilkAnlam, anlamYuklemeHatasi, useKelimeEtki, kelimeEtkiYaz, etkiRenkTercihi, KELIME_ETKILERI } from "../data/risaleAnlam"
+import { derlemeKaynaklari, derlemeMetni, derlemeFihristi } from "../data/kucukEserler"
 import { ElmasCizgi } from "../components/AyarKarti"
 import { kavramRengi } from "../styles/themes"
 import { kelimeAltBekle } from "../data/kuranKelimeVeri"
@@ -1609,6 +1610,31 @@ function kisimSiralaOnbellekli(icindekiler) {
 }
 // Açılan eser metni oturum boyunca bellekte (aynı esere dönüşte yeniden indirilip ayrıştırılmaz)
 const METIN_BELLEK = new Map()
+function bellegeKoy(anahtar, veri) {
+  METIN_BELLEK.set(anahtar, veri)
+  if (METIN_BELLEK.size > 3) METIN_BELLEK.delete(METIN_BELLEK.keys().next().value)
+  return veri
+}
+function metinAl(dosya) {
+  if (METIN_BELLEK.has(dosya)) return Promise.resolve(METIN_BELLEK.get(dosya))
+  return fetch(`/kitap-metin/${dosya}`)
+    .then(r => r.text())
+    .then(t => {
+      // Bazı kaynak metinlerde Arapça, ÖNCEDEN-BİÇİMLENMİŞ harflerle (Arabic Presentation
+      // Forms U+FB50–FDFF / U+FE70–FEFF) kaydedilmiş. kfgqpc bu glyph'leri içermiyor →
+      // sistem fontuna düşüp harf bağını kırıyor ("ufak atlamalar"). Bu karakterleri NFKC ile
+      // TABAN Arapça harflere çeviriyoruz → kfgqpc kendi OpenType şekillendirmesiyle doğru bağlar
+      // (mushaftaki gibi). Yalnız presentation-form dizileri dokunulur; Latin/işaretler etkilenmez.
+      const norm = t.replace(/[\uFB50-\uFDFF\uFE70-\uFEFF]+/g, m => m.normalize("NFKC"))
+      return bellegeKoy(dosya, JSON.parse(norm))
+    })
+}
+const fihristDosyasi = (dosya) => fetch(`/bolumler/${dosya.replace(/-metin\.json$/, "-icindekiler.json")}`)
+  .then(r => r.ok ? r.json() : null)
+  .then(d => Array.isArray(d) ? d : null)
+// Küçük eserler (data/kucukEserler.js): kaynak eserler alınır, bölümler birleştirilir
+const kaynaklariAl = (parcalar, al) => Promise.all(derlemeKaynaklari(parcalar).map(e =>
+  al(kitaplar.find(k => k.id === e).dosya).then(v => [e, v]))).then(Object.fromEntries)
 // Risale kategorisindeki eserler (kendi lügati ve eşlemeli anlamlarıyla)
 const RISALE_KITAPLAR = new Set((() => {
   const k = kategoriler.find(x => x.id === "risale")
@@ -1923,7 +1949,7 @@ useEffect(() => {
 }, [genelLugat])   // eslint-disable-line react-hooks/exhaustive-deps
 // EŞLEMELİ LÜGAT + KELİME ALTINDA ANLAM (Risale) — veri lügat ya da alt anlam açıkken yüklenir;
 // yüklenince lügat bu eşlemeden çalışır (sözlükten kök tahmini yapılmaz)
-const anlamVar = RISALE_ANLAM.has(id)
+const anlamVar = RISALE_ANLAM.has(id) || !!kitap?.parcalar
 const altAnlamAcik = useAltAnlam()
 const hoverDestek = useHoverDestek()
 const hoverAcikRef = useRef(false)
@@ -1953,11 +1979,11 @@ useEffect(() => {
   if (!anlamGerek) return
   let iptal = false
   setAnlamHata(false)
-  risaleAnlamYukle(id).then(v => { if (iptal) return; if (v) setAnlamVeri(v); else setAnlamHata(true) })
+  ;(kitap?.parcalar ? derlemeAnlamYukle(derlemeKaynaklari(kitap.parcalar)) : risaleAnlamYukle(id)).then(v => { if (iptal) return; if (v) setAnlamVeri(v); else setAnlamHata(true) })
   return () => { iptal = true }
 }, [id, anlamGerek])
 useEffect(() => { setAnlamVeri(null) }, [id])
-const sayfaEslemeli = (sf) => (anlamGerek && anlamVeri ? sayfaAnlamlari(anlamVeri, sf.sayfa, sf.metin) : null)
+const sayfaEslemeli = (sf) => (anlamGerek && anlamVeri ? sayfaAnlamlari(anlamVeri, sf.sayfa, sf.metin, sf.kaynak) : null)
 const kitapIsaretleri = isaretler[id] || []
 
 // Son/Sık Okunanlar rafları için okuma kaydı
@@ -2588,32 +2614,23 @@ useEffect(() => {
 
 useEffect(() => {
   if (!kitap) return
-  const bellekte = METIN_BELLEK.get(kitap.dosya)
+  const anahtar = kitap.dosya || kitap.id
+  const bellekte = METIN_BELLEK.get(anahtar)
   if (bellekte) { setKitapMetni(bellekte); setYukleniyor(false); return }
-  fetch(`/kitap-metin/${kitap.dosya}`)
-    .then(r => r.text())
-    .then(t => {
-      // Bazı kaynak metinlerde Arapça, ÖNCEDEN-BİÇİMLENMİŞ harflerle (Arabic Presentation
-      // Forms U+FB50–FDFF / U+FE70–FEFF) kaydedilmiş. kfgqpc bu glyph'leri içermiyor →
-      // sistem fontuna düşüp harf bağını kırıyor ("ufak atlamalar"). Bu karakterleri NFKC ile
-      // TABAN Arapça harflere çeviriyoruz → kfgqpc kendi OpenType şekillendirmesiyle doğru bağlar
-      // (mushaftaki gibi). Yalnız presentation-form dizileri dokunulur; Latin/işaretler etkilenmez.
-      const norm = t.replace(/[ﭐ-﷿ﹰ-﻿]+/g, m => m.normalize("NFKC"))
-      const veri = JSON.parse(norm)
-      METIN_BELLEK.set(kitap.dosya, veri)
-      if (METIN_BELLEK.size > 3) METIN_BELLEK.delete(METIN_BELLEK.keys().next().value)
-      setKitapMetni(veri); setYukleniyor(false)
-    })
+  ;(kitap.parcalar
+    ? kaynaklariAl(kitap.parcalar, metinAl).then(m => bellegeKoy(anahtar, derlemeMetni(kitap.parcalar, m)))
+    : metinAl(kitap.dosya))
+    .then(veri => { setKitapMetni(veri); setYukleniyor(false) })
     .catch(() => setYukleniyor(false))
 }, [kitap])
 
 // İçindekiler dosyasını dene (varsa)
 useEffect(() => {
-  if (!kitap?.dosya) { setIcindekiler(null); return }
-  const dosya = kitap.dosya.replace(/-metin\.json$/, "-icindekiler.json")
-  fetch(`/bolumler/${dosya}`)
-    .then(r => r.ok ? r.json() : null)
-    .then(data => setIcindekiler(Array.isArray(data) ? data : null))
+  if (!kitap?.dosya && !kitap?.parcalar) { setIcindekiler(null); return }
+  ;(kitap.parcalar
+    ? kaynaklariAl(kitap.parcalar, fihristDosyasi).then(f => derlemeFihristi(kitap.parcalar, f))
+    : fihristDosyasi(kitap.dosya))
+    .then(setIcindekiler)
     .catch(() => setIcindekiler(null))
 }, [kitap])
 
@@ -5043,7 +5060,7 @@ const AyarlarPanel = ayarlarAcik && (
                   : !anlamVeri ? "Anlamlar yükleniyor…"
                   : (() => {
                       const sf = kitapMetni.find(x => x.sayfa === mevcutSayfa)
-                      const l = sf ? sayfaAnlamlari(anlamVeri, sf.sayfa, sf.metin) : null
+                      const l = sf ? sayfaAnlamlari(anlamVeri, sf.sayfa, sf.metin, sf.kaynak) : null
                       return l ? `Anlamlar hazır · bu sayfada ${l.length} söz eşlendi` : `Anlamlar hazır · ${mevcutSayfa}. sayfa veride bulunamadı`
                     })()}
               </span>
@@ -6278,7 +6295,7 @@ return (
 
         {/* Kitap başlığı */}
         {!kitapModu && <div style={{ textAlign: "center", marginBottom: "48px", paddingTop: "24px" }}>
-          <OtoFit as="h1" maxFont={isMobile ? 98 : 158} minFont={isMobile ? 20 : 36}
+          <OtoFit as="h1" maxFont={kitap.parcalar && kitap.baslik.length > 16 ? (isMobile ? 60 : 92) : (isMobile ? 98 : 158)} minFont={isMobile ? 20 : 36}
             style={{ color: theme.accent, marginBottom: "8px", lineHeight: 1.1, fontFamily: /Nurs[iî]/.test(kitap.yazar || "") ? "LivaNur, serif" : "PlayfairDisplay, serif" }}>
             {kitap.baslik}
           </OtoFit>

@@ -1395,7 +1395,7 @@ function DinamikRaf({ kitaplar: liste, rafId, theme, alimId, kitapSiralama }) {
             <div
               key={kitap.id}
               data-eser={kitap.id}
-              data-eser-tip={merkezMi ? "sade" : "sirt"}
+              data-eser-tip={merkezMi ? undefined : "sirt"}
               onClick={(e) => kapakTikla(i, merkezMi, e)}
               style={{
                 position: "absolute",

@@ -9,8 +9,7 @@
 
    Kitaplıkta bir kez çizilir, kapaklar tek tek dinlenmez. Kapağa data-eser="<id>" yazmak yeterli:
      data-eser-tip yok      → dal + levha
-     data-eser-tip="sade"   → yalnız dal (adı zaten yanında büyük yazan kapak)
-     data-eser-tip="sirt"   → yalnız levha (raftaki kitap sırtı)
+     data-eser-tip="sirt"   → yalnız levha (raftaki kitap sırtı, dinamik rafta yandaki kapak)
    ═══════════════════════════════════════════════════════════════════════════ */
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -148,7 +147,8 @@ export default function EserHover({ theme }) {
           levha.style.setProperty("--vk-kay", ustte ? "8px" : "-8px")
         }
         const x = Math.max(10, Math.min(window.innerWidth - w - 10, r.x + r.w / 2 - w / 2))
-        levha.style.transform = `translate(${Math.round(x)}px, ${Math.round(ustte ? r.y - h - 16 : Math.min(r.y + r.h + 14, window.innerHeight - h - 10))}px)`
+        levha.style.transform = `translate(${Math.round(x)}px, ${Math.round(ustte ? r.y - h - 16 : Math.min(r.y + r.h + (r.w > 160 ? 28 : 14),   // büyük kapağın altındaki adı tam örtsün
+           window.innerHeight - h - 10))}px)`
       }
       kare = requestAnimationFrame(yaz)
     }
@@ -174,30 +174,28 @@ export default function EserHover({ theme }) {
           <MiniDalCerceve theme={theme} olcek={acik.w > 160 ? 1 : 0.66} yaricap={acik.w > 160 ? 12 : 7} tasma={acik.w > 160 ? 9 : 6} ms={620} tohum={11} />
         </div>
       )}
-      {tip !== "sade" && (
-        <div key={`l-${kitap.id}`} ref={levhaRef} style={{ position: "absolute", left: 0, top: 0, maxWidth: "min(460px, calc(100vw - 20px))" }}>
-          <div className="vk-eser-levha vk-dal" style={{
-            ...dalRenkleri(theme), "--vk-ac": theme.accent,
-            padding: "14px 26px 13px", borderRadius: "14px", textAlign: "center",
-            background: theme.surface, border: `1px solid ${theme.accent}59`,
-            boxShadow: `inset 0 0 0 3px ${theme.surface}, inset 0 0 0 4px ${theme.accent}2e, 0 14px 34px rgba(0,0,0,${koyu ? 0.55 : 0.28})`,
-          }}>
-            {kitap.hat && (
-              <div className="vk-eser-hat" dir="rtl" lang="ar" style={{ fontFamily: "'Vukuf Nesih', Vukuf, 'Scheherazade New', serif", fontSize: "44px", lineHeight: 1.5, color: theme.accent }}>{kitap.hat}</div>
-            )}
-            <span ref={yaziRef} className="vk-eser-yazi" style={{
-              display: "inline-block", color: theme.accent,
-              fontFamily: risaleFont || "PlayfairDisplay, serif", fontWeight: risaleFont ? 400 : 700,
-              fontSize: risaleFont ? "40px" : "25px", lineHeight: risaleFont ? 1.12 : 1.25, textWrap: "balance",
-            }}>{kitap.baslik}</span>
-            <div style={{ height: "18px", margin: "5px 0 4px" }}>{yaziEn > 0 && <AltDal key={yaziEn} en={yaziEn} />}</div>
-            {(kitap.aciklama || kitap.yazar) && (
-              <div className="vk-eser-alt" style={{ fontSize: kitap.hat ? "13.5px" : "12.5px", lineHeight: kitap.hat ? 1.85 : 1.45, color: theme.textSecondary, maxWidth: kitap.hat ? "370px" : "340px", margin: "0 auto", textWrap: "balance" }}>
-                {isaretli(kitap.aciklama || kitap.yazar)}
-              </div>
-            )}
-          </div>
+      <div key={`l-${kitap.id}`} ref={levhaRef} style={{ position: "absolute", left: 0, top: 0, maxWidth: "min(460px, calc(100vw - 20px))" }}>
+        <div className="vk-eser-levha vk-dal" style={{
+          ...dalRenkleri(theme), "--vk-ac": theme.accent,
+          padding: "14px 26px 13px", borderRadius: "14px", textAlign: "center",
+          background: theme.surface, border: `1px solid ${theme.accent}59`,
+          boxShadow: `inset 0 0 0 3px ${theme.surface}, inset 0 0 0 4px ${theme.accent}2e, 0 14px 34px rgba(0,0,0,${koyu ? 0.55 : 0.28})`,
+        }}>
+          {kitap.hat && (
+            <div className="vk-eser-hat" dir="rtl" lang="ar" style={{ fontFamily: "'Vukuf Nesih', Vukuf, 'Scheherazade New', serif", fontSize: "44px", lineHeight: 1.5, color: theme.accent }}>{kitap.hat}</div>
+          )}
+          <span ref={yaziRef} className="vk-eser-yazi" style={{
+            display: "inline-block", color: theme.accent,
+            fontFamily: risaleFont || "PlayfairDisplay, serif", fontWeight: risaleFont ? 400 : 700,
+            fontSize: risaleFont ? "40px" : "25px", lineHeight: risaleFont ? 1.12 : 1.25, textWrap: "balance",
+          }}>{kitap.baslik}</span>
+          <div style={{ height: "18px", margin: "5px 0 4px" }}>{yaziEn > 0 && <AltDal key={yaziEn} en={yaziEn} />}</div>
+          {(kitap.aciklama || kitap.yazar) && (
+            <div className="vk-eser-alt" style={{ fontSize: kitap.hat ? "13.5px" : "12.5px", lineHeight: kitap.hat ? 1.85 : 1.45, color: theme.textSecondary, maxWidth: kitap.hat ? "370px" : "340px", margin: "0 auto", textWrap: "balance" }}>
+              {isaretli(kitap.aciklama || kitap.yazar)}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>, document.body)
 }

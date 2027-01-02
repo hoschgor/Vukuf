@@ -265,6 +265,8 @@ export const kitaplar = kategoriler.flatMap(k =>
   )
 )
 
+// Risale-i Nûr eserlerinin adı okuma ekranındaki gibi Liva yazısıyla
+export const eserFontu = (kitap) => (/Nurs[iî]/.test(kitap?.yazar || "") ? "LivaNur, serif" : null)
 export function kitapFontGetir(alimId) {
   if (alimId === "bediuzzaman") return "LivaNur, serif"
   return null

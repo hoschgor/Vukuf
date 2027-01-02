@@ -7,7 +7,8 @@ import { useMediaQuery } from "../data/hooks/useMediaQuery"
 import { HizbYildizi } from "../components/HoverSus"
 import { useApp } from "../AppContext"
 import { Link, useNavigate } from "react-router-dom"
-import { kategoriler, kitaplar, kitapFontGetir } from "../data/kitaplar"
+import { kategoriler, kitaplar, kitapFontGetir, eserFontu } from "../data/kitaplar"
+import EserHover from "../components/EserHover"
 import {
   okumaKayitOku, okumaKayitSil, kitapHavuzu, kuranKitabiGetir,
   sonOkunanlar, sikOkunanlar, ozelRaflarOku, ozelRaflarYaz,
@@ -733,6 +734,8 @@ function RafIci({ p, yuk, tam, detay, sirtlar, yataylar = [], kapak, onSirt, onY
             <span
               key={s.id}
               title={s.ad || undefined}
+              data-eser={tiklanir && s.veri?.id ? s.veri.id : undefined} data-eser-tip="sirt"
+              data-ipucu-yok={tiklanir && s.veri?.id ? "" : undefined}
               className={tiklanir ? "vk-sirt" : undefined}
               data-nodrag={tiklanir ? "1" : undefined}
               onClick={tiklanir ? (e) => { e.stopPropagation(); onSirt(s) } : undefined}
@@ -1077,6 +1080,7 @@ function KucukKapak({ kitap, theme, alimId, duzenlemeMode }) {
         <img
           src={kapakSrc}
           alt={kitap.baslik}
+          data-eser={duzenlemeMode ? undefined : kitap.id}
           draggable={duzenlemeMode ? false : undefined}
           style={{
             width: "80px",
@@ -1094,6 +1098,7 @@ function KucukKapak({ kitap, theme, alimId, duzenlemeMode }) {
         />
       ) : (
         <div
+          data-eser={duzenlemeMode ? undefined : kitap.id}
           style={{
             width: "80px",
             height: "128px",
@@ -1389,6 +1394,8 @@ function DinamikRaf({ kitaplar: liste, rafId, theme, alimId, kitapSiralama }) {
           return (
             <div
               key={kitap.id}
+              data-eser={kitap.id}
+              data-eser-tip={merkezMi ? "sade" : "sirt"}
               onClick={(e) => kapakTikla(i, merkezMi, e)}
               style={{
                 position: "absolute",
@@ -1422,8 +1429,8 @@ function DinamikRaf({ kitaplar: liste, rafId, theme, alimId, kitapSiralama }) {
       <div style={{ textAlign: "center", marginTop: "8px", minHeight: "38px" }}>
         <Link to={kitapYolu(merkez)} style={{ textDecoration: "none" }}>
           <div style={{
-            fontSize: isMobile ? "15px" : "17px",
-            fontFamily: kitapFontGetir(alimId) || "PlayfairDisplay, serif",
+            fontSize: eserFontu(merkez) ? (isMobile ? "27px" : "38px") : (isMobile ? "16px" : "22px"),
+            fontFamily: eserFontu(merkez) || "PlayfairDisplay, serif",
             color: theme.text,
             lineHeight: 1.3,
             padding: "0 44px",
@@ -3192,6 +3199,7 @@ export default function Kutuphane() {
       userSelect: "none", WebkitUserSelect: "none",
     }}>
       <style>{GOZ_UZERINE_CSS}</style>
+      <EserHover theme={theme} />
       <style>{`
         @keyframes vukuf-raf-ac {
           from { opacity: 0; transform: scale(0.965) translateY(-6px); }

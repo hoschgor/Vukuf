@@ -2051,6 +2051,7 @@ function SortableKategori({ kategori,
                 <Link to="/kuran" style={{ textDecoration: "none" }}>
                   <div ref={kuranRef} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: `${kuranW}px`, transition: "width 0.3s" }}>
                     <div
+                      data-eser={duzenlemeMode ? undefined : kategori.kuran.id}
                       style={{
                         width: `${kuranW}px`, height: `${kuranH}px`,
                         background: kategori.kuran.gorsel

@@ -33,8 +33,14 @@ const CSS = `
 .vk-eser-levha { animation: vkEserLevha .26s cubic-bezier(.2,.9,.3,1.15) both; }
 .vk-eser-yazi { animation: vkEserYazi .5s cubic-bezier(.4,0,.2,1) .06s both; }
 .vk-eser-alt { animation: vkEserBelir .35s ease .3s both; }
+@keyframes vkEserHat { from { clip-path: inset(-30% 0 -30% 100%) } to { clip-path: inset(-30% -5% -30% -5%) } }
+.vk-eser-hat { animation: vkEserHat .7s cubic-bezier(.4,0,.2,1) both; }
 .vk-eser-isik { animation: vkEserIsik .95s cubic-bezier(.4,0,.3,1) .12s both; }
-@media (prefers-reduced-motion: reduce) { .vk-eser-levha, .vk-eser-yazi, .vk-eser-alt { animation: none } .vk-eser-isik { display: none } }`
+@media (prefers-reduced-motion: reduce) { .vk-eser-levha, .vk-eser-yazi, .vk-eser-alt, .vk-eser-hat { animation: none } .vk-eser-isik { display: none } }`
+
+// ﷻ ve ﷺ her yazı tipinde yok; Vukuf yazısıyla ve biraz büyük yazılır
+const isaretli = (metin) => String(metin).split(/([ﷺﷻ])/).map((p, i) => (i % 2
+  ? <span key={i} style={{ fontFamily: "Vukuf, 'Scheherazade New', serif", fontSize: "1.35em", lineHeight: 0, verticalAlign: "-0.12em", margin: "0 1px", fontWeight: 400 }}>{p}</span> : p))
 
 const eserBul = (id) => kitaplar.find(k => k.id === id) || (id === "kuran" ? kuranKitabiGetir(kategoriler) : null)
 
@@ -85,7 +91,7 @@ export default function EserHover({ theme }) {
 
   useEffect(() => {
     if (!fare) return
-    try { document.fonts?.load("34px LivaNur") } catch { /* yoksay */ }
+    try { document.fonts?.load("34px LivaNur"); document.fonts?.load("44px 'Vukuf Nesih'", "ق") } catch { /* yoksay */ }
     let z = 0, bekleyen = null
     const kapat = () => {
       clearTimeout(z); bekleyen = null
@@ -142,7 +148,7 @@ export default function EserHover({ theme }) {
           levha.style.setProperty("--vk-kay", ustte ? "8px" : "-8px")
         }
         const x = Math.max(10, Math.min(window.innerWidth - w - 10, r.x + r.w / 2 - w / 2))
-        levha.style.transform = `translate(${Math.round(x)}px, ${Math.round(ustte ? r.y - h - 16 : r.y + r.h + 14)}px)`
+        levha.style.transform = `translate(${Math.round(x)}px, ${Math.round(ustte ? r.y - h - 16 : Math.min(r.y + r.h + 14, window.innerHeight - h - 10))}px)`
       }
       kare = requestAnimationFrame(yaz)
     }
@@ -176,6 +182,9 @@ export default function EserHover({ theme }) {
             background: theme.surface, border: `1px solid ${theme.accent}59`,
             boxShadow: `inset 0 0 0 3px ${theme.surface}, inset 0 0 0 4px ${theme.accent}2e, 0 14px 34px rgba(0,0,0,${koyu ? 0.55 : 0.28})`,
           }}>
+            {kitap.hat && (
+              <div className="vk-eser-hat" dir="rtl" lang="ar" style={{ fontFamily: "'Vukuf Nesih', Vukuf, 'Scheherazade New', serif", fontSize: "44px", lineHeight: 1.5, color: theme.accent }}>{kitap.hat}</div>
+            )}
             <span ref={yaziRef} className="vk-eser-yazi" style={{
               display: "inline-block", color: theme.accent,
               fontFamily: risaleFont || "PlayfairDisplay, serif", fontWeight: risaleFont ? 400 : 700,
@@ -183,8 +192,8 @@ export default function EserHover({ theme }) {
             }}>{kitap.baslik}</span>
             <div style={{ height: "18px", margin: "5px 0 4px" }}>{yaziEn > 0 && <AltDal key={yaziEn} en={yaziEn} />}</div>
             {(kitap.aciklama || kitap.yazar) && (
-              <div className="vk-eser-alt" style={{ fontSize: "12.5px", lineHeight: 1.45, color: theme.textSecondary, maxWidth: "340px", margin: "0 auto", textWrap: "balance" }}>
-                {kitap.aciklama || kitap.yazar}
+              <div className="vk-eser-alt" style={{ fontSize: kitap.hat ? "13.5px" : "12.5px", lineHeight: kitap.hat ? 1.85 : 1.45, color: theme.textSecondary, maxWidth: kitap.hat ? "370px" : "340px", margin: "0 auto", textWrap: "balance" }}>
+                {isaretli(kitap.aciklama || kitap.yazar)}
               </div>
             )}
           </div>

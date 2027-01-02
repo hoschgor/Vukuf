@@ -9,7 +9,8 @@ export const kategoriler = [
     kuran: {
       id: "kuran",
       baslik: "Kur'ân-ı Kerîm",
-      aciklama: "Yüce Allah ﷻ'ın, efendimiz Hz. Muhammed Mustafa ﷺ'e vahyettiği, tüm zamanların en büyük mucizesi",
+      hat: "القرآن الكريم",
+      aciklama: "Yüce Rabbimiz Allah ﷻ tarafından Efendimiz Hz. Muhammed Mustafa ﷺ'e indirilen, insanlığa hidayet rehberi olan ana kaynağımız.",
       dosya: "kuran.json",
       gorsel: "/kitap-kapak/kuran-icon.png",
     },
